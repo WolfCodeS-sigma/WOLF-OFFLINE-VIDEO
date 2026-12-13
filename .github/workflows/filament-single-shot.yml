@@ -113,8 +113,8 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p evidence
-          adb logcat -d > evidence/logcat.txt || true
-          adb shell getprop > evidence/getprop.txt || true
+          timeout 60 adb logcat -d > evidence/logcat.txt || true
+          timeout 60 adb shell getprop > evidence/getprop.txt || true
           cp -r app/build/outputs/androidTest-results/connected/debug evidence/androidtest-results || true
           cp -r app/build/reports/androidTests/connected/debug evidence/androidtest-html || true
           ls -la evidence || true

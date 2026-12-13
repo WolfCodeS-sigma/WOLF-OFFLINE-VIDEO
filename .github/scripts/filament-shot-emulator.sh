@@ -54,11 +54,11 @@ timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 kill "$LOGCAT_PID" 2>/dev/null || true
 sleep 1
-adb logcat -d -v threadtime > "${EVIDENCE}/logcat.txt" 2>/dev/null || true
+timeout 60 adb logcat -d -v threadtime > "${EVIDENCE}/logcat.txt" 2>/dev/null || true
 mark "stage-03-test-finished"
 
 echo "--- device evidence directory ---"
-adb shell ls -la "$EXT" || true
+timeout 60 adb shell ls -la "$EXT" || true
 
 pull_evidence() {
   local name="$1"
@@ -76,7 +76,7 @@ pull_evidence() {
   return 1
 }
 
-for name in $(adb shell ls "${EXT}" 2>/dev/null | tr -d '\r'); do
+for name in $(timeout 60 adb shell ls "${EXT}" 2>/dev/null | tr -d '\r'); do
   [ -n "$name" ] || continue
   pull_evidence "$name" || true
 done
