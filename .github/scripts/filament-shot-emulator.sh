@@ -2,6 +2,9 @@
 # Runs the Filament single-shot instrumented test on the emulator and pulls the
 # produced MP4, its render manifest, the decoded PNG frames and the text report
 # into $GITHUB_WORKSPACE/evidence so the workflow can commit them to the branch.
+#
+# Every stage writes a marker to the branch, so a run that dies silently can still
+# be diagnosed from the branch history alone.
 set -uo pipefail
 
 : "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
@@ -14,12 +17,35 @@ STATUS=0
 
 mkdir -p "$EVIDENCE"
 
-echo "Android API: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
-adb shell wm size
+mark() {
+  local name="$1"
+  {
+    echo "stage: $name"
+    echo "at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  } > "${EVIDENCE}/${name}.txt"
+  (
+    cd "$GITHUB_WORKSPACE" || exit 0
+    git config user.name "wolf-ci"
+    git config user.email "ci@wolfcodes.local"
+    git add -f "${EVIDENCE}/${name}.txt" || exit 0
+    git commit -q -m "ci: stage ${name} [skip ci]" || exit 0
+    for attempt in 1 2 3; do
+      git pull --rebase --quiet origin HEAD:refs/heads/tmp-sync 2>/dev/null || true
+      git push --quiet origin HEAD:"${GITHUB_REF_NAME}" && return 0
+      sleep 3
+    done
+  ) || true
+}
 
+mark "stage-01-emulator-ready"
+echo "Android API: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+adb shell wm size || true
+
+mark "stage-02-test-start"
 gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" || STATUS=$?
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
+mark "stage-03-test-finished"
 
 echo "--- device evidence directory ---"
 adb shell ls -la "$EXT" || true
