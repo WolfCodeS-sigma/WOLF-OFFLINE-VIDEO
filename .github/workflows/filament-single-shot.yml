@@ -55,6 +55,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Free disk space on the runner
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk || true
+          docker system prune -af || true
+          sudo apt-get clean || true
+          df -h /
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
@@ -91,7 +101,9 @@ jobs:
           profile: pixel_2
           disable-animations: true
           disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096
+          # -partition-size 2048 keeps the AVD userdata small enough for the runner disk;
+          # swiftshader_indirect is the software GL backend Filament runs on here.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
           emulator-boot-timeout: 1800
           working-directory: ${{ github.workspace }}
           script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-shot-emulator.sh"
@@ -123,6 +135,7 @@ jobs:
 
       - name: Upload evidence artifact
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: filament-single-shot-evidence
