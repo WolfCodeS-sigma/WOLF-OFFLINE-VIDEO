@@ -12,6 +12,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Device-side proof for the Filament milestone: one shot rendered by the Filament
@@ -44,14 +47,31 @@ class WolfFilamentShotMp4IntegrationTest {
             aspectRatio = "9:16"
         )
 
-        val result = WolfFilamentShotExporter.export(
-            context = context,
-            outputDir = outputDir,
-            spec = spec,
-            fps = 24,
-            bitRate = 6_000_000
-        ) { frame, total ->
-            if (frame == total) report.appendLine("progress: $frame/$total")
+        // The export runs on a daemon thread with a hard timeout: a stalled GPU driver
+        // must fail the test with a clear message instead of hanging the whole job.
+        val executor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "wolf-filament-export").apply { isDaemon = true }
+        }
+        val future = executor.submit<WolfFilamentShotExporter.Result> {
+            WolfFilamentShotExporter.export(
+                context = context,
+                outputDir = outputDir,
+                spec = spec,
+                fps = 24,
+                bitRate = 6_000_000
+            ) { frame, total ->
+                android.util.Log.i("WolfFilamentShot", "frame $frame/$total")
+                if (frame == total) report.appendLine("progress: $frame/$total")
+            }
+        }
+        val result = try {
+            future.get(10, TimeUnit.MINUTES)
+        } catch (timeout: TimeoutException) {
+            future.cancel(true)
+            File(outputDir, "filament-shot-report.txt").writeText(report.toString(), Charsets.UTF_8)
+            throw AssertionError("تصدير اللقطة اتعلّق أكتر من ١٠ دقايق من غير ما يخلص", timeout)
+        } finally {
+            executor.shutdownNow()
         }
 
         report.appendLine("mp4: ${result.file.absolutePath}")
