@@ -1,0 +1,166 @@
+package com.wolfcodes.offline
+
+import android.graphics.Bitmap
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Device-side proof for the Filament milestone: one shot rendered by the Filament
+ * engine inside the app, encoded to a real MP4 through MediaCodec/MediaMuxer, then
+ * re-opened and inspected frame by frame.
+ *
+ * Evidence files (MP4, render manifest, three decoded PNG frames, a text report) are
+ * written to the app's external files directory so CI can pull them off the emulator.
+ */
+@RunWith(AndroidJUnit4::class)
+class WolfFilamentShotMp4IntegrationTest {
+
+    @Test
+    fun testSingleFilamentShotProducesPlayableMp4() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
+        outputDir.mkdirs()
+        val report = StringBuilder()
+
+        val spec = WolfFilamentShotExporter.ShotSpec(
+            shotId = "S01-SH01",
+            clipId = "CLIP_01_STAND",
+            entityId = "entity-01",
+            seriesNumber = 1,
+            shotRevealLevel = 1,
+            cameraMovement = "PUSH_IN",
+            durationMs = 2_500,
+            seed = 20261213L,
+            aspectRatio = "9:16"
+        )
+
+        val result = WolfFilamentShotExporter.export(
+            context = context,
+            outputDir = outputDir,
+            spec = spec,
+            fps = 24,
+            bitRate = 6_000_000
+        ) { frame, total ->
+            if (frame == total) report.appendLine("progress: $frame/$total")
+        }
+
+        report.appendLine("mp4: ${result.file.absolutePath}")
+        report.appendLine("manifest: ${result.manifestFile.absolutePath}")
+        report.appendLine("bytes: ${result.file.length()}")
+        report.appendLine("expected frames: ${result.frameCount}")
+
+        assertTrue("ملف MP4 غير موجود", result.file.exists())
+        assertTrue("ملف MP4 صغير جدًا: ${result.file.length()}", result.file.length() > 50_000L)
+        assertTrue("ملف المانيفست غير موجود", result.manifestFile.exists())
+
+        // 1) The container opens with the platform's own retriever.
+        val retriever = MediaMetadataRetriever()
+        retriever.setDataSource(result.file.absolutePath)
+        val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toInt() ?: 0
+        val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toInt() ?: 0
+        val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0L
+        val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toInt() ?: 0
+        report.appendLine("retriever: ${width}x$height rotation=$rotation durationMs=$durationMs")
+        assertEquals("عرض الفيديو", result.width, width)
+        assertEquals("ارتفاع الفيديو", result.height, height)
+        assertTrue("مدة الفيديو غير منطقية: $durationMs", durationMs in 2_300L..2_700L)
+
+        // 2) The video track is H.264 and every frame is there at exactly 24 fps.
+        val extractor = MediaExtractor()
+        extractor.setDataSource(result.file.absolutePath)
+        val videoTrack = (0 until extractor.trackCount).firstOrNull {
+            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+        }
+        assertNotNull("مسار الفيديو غير موجود في الملف", videoTrack)
+        val track = videoTrack!!
+        extractor.selectTrack(track)
+        val trackFormat = extractor.getTrackFormat(track)
+        assertEquals("نوع ترميز الفيديو", MediaFormat.MIMETYPE_VIDEO_AVC, trackFormat.getString(MediaFormat.KEY_MIME))
+        var frames = 0
+        var previousPtsUs = -1L
+        var monotonic = true
+        val sample = MediaCodecSampleBuffer()
+        while (true) {
+            val size = extractor.readSampleData(sample.buffer, 0)
+            if (size < 0) break
+            val ptsUs = extractor.sampleTime
+            if (ptsUs <= previousPtsUs) monotonic = false
+            previousPtsUs = ptsUs
+            frames++
+            extractor.advance()
+        }
+        extractor.release()
+        report.appendLine("extractor frames: $frames lastPtsUs=$previousPtsUs monotonic=$monotonic")
+        assertEquals("عدد الإطارات في الملف", result.frameCount, frames)
+        assertTrue("الطوابع الزمنية غير متزايدة", monotonic)
+        val expectedLastUs = (result.frameCount - 1) * 1_000_000L / 24L
+        assertTrue(
+            "آخر طابع زمني $previousPtsUs بعيد عن $expectedLastUs",
+            kotlin.math.abs(previousPtsUs - expectedLastUs) <= 2_000L
+        )
+
+        // 3) Frames are real rendered pictures, not black or blank frames.
+        val checkpoints = listOf(0L, result.durationMs / 2L, result.durationMs.toLong() - 200L)
+        checkpoints.forEachIndexed { index, atMs ->
+            val bitmap = retriever.getFrameAtTime(atMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            assertNotNull("تعذر فك فريم عند $atMs مللي", bitmap)
+            val frame = bitmap!!
+            val stats = luminanceStats(frame)
+            report.appendLine("frame@${atMs}ms: ${frame.width}x${frame.height} mean=${stats.first} spread=${stats.second}")
+            assertTrue(
+                "الفريم عند $atMs مللي فاضي أو أسود (mean=${stats.first}, spread=${stats.second})",
+                stats.second > 25.0 && stats.first > 8.0
+            )
+            val png = File(outputDir, "filament-shot-frame-$index.png")
+            png.outputStream().use { stream ->
+                frame.compress(Bitmap.CompressFormat.PNG, 100, stream)
+            }
+            frame.recycle()
+        }
+        retriever.release()
+
+        File(outputDir, "filament-shot-report.txt").writeText(report.toString(), Charsets.UTF_8)
+    }
+
+    private class MediaCodecSampleBuffer {
+        val buffer = java.nio.ByteBuffer.allocateDirect(4 * 1024 * 1024)
+    }
+
+    /** Mean luminance and peak-to-peak spread over a sampled grid of pixels. */
+    private fun luminanceStats(bitmap: Bitmap): Pair<Double, Double> {
+        val stepX = (bitmap.width / 24).coerceAtLeast(1)
+        val stepY = (bitmap.height / 24).coerceAtLeast(1)
+        var sum = 0.0
+        var count = 0
+        var min = 255.0
+        var max = 0.0
+        var y = 0
+        while (y < bitmap.height) {
+            var x = 0
+            while (x < bitmap.width) {
+                val pixel = bitmap.getPixel(x, y)
+                val luminance = 0.2126 * ((pixel shr 16) and 0xFF) +
+                    0.7152 * ((pixel shr 8) and 0xFF) +
+                    0.0722 * (pixel and 0xFF)
+                sum += luminance
+                count++
+                if (luminance < min) min = luminance
+                if (luminance > max) max = luminance
+                x += stepX
+            }
+            y += stepY
+        }
+        val mean = if (count == 0) 0.0 else sum / count
+        return mean to (max - min)
+    }
+}

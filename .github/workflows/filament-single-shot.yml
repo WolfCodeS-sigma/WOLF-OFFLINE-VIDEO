@@ -1,0 +1,131 @@
+name: Filament single shot to MP4
+
+on:
+  push:
+    branches:
+      - 'milestone/**'
+  workflow_dispatch:
+
+concurrency:
+  group: filament-single-shot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  announce:
+    name: Mark that this run started
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Commit a start marker to the branch
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          {
+            echo "run_id: ${{ github.run_id }}"
+            echo "run_number: ${{ github.run_number }}"
+            echo "sha: ${{ github.sha }}"
+            echo "started_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > evidence/run-started.txt
+          git config user.name "wolf-ci"
+          git config user.email "ci@wolfcodes.local"
+          git add evidence/run-started.txt
+          git commit -m "ci: filament shot run started (${{ github.run_number }})"
+          git push origin HEAD:${{ github.ref_name }}
+
+  filament-shot:
+    name: Render one Filament shot on an Android 12 emulator and commit the MP4
+    needs: announce
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-31;google_apis;x86_64
+
+      - name: Enable KVM acceleration for the Android emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "This runner does not expose the KVM device required for the emulator." >&2
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+          cache-provider: basic
+
+      - name: Build the debug APK
+        run: gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug
+
+      - name: Run the Filament single-shot test on the emulator
+        id: emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096
+          emulator-boot-timeout: 1800
+          working-directory: ${{ github.workspace }}
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-shot-emulator.sh"
+
+      - name: Collect emulator diagnostics
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          adb logcat -d > evidence/logcat.txt || true
+          adb shell getprop > evidence/getprop.txt || true
+          cp -r app/build/outputs/androidTest-results/connected/debug evidence/androidtest-results || true
+          cp -r app/build/reports/androidTests/connected/debug evidence/androidtest-html || true
+          ls -la evidence || true
+
+      - name: Commit evidence to the branch
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "wolf-ci"
+          git config user.email "ci@wolfcodes.local"
+          git add -f evidence
+          if git diff --cached --quiet; then
+            echo "No evidence to commit."
+            exit 0
+          fi
+          git commit -m "ci: filament single shot evidence (${{ github.run_number }})"
+          git push origin HEAD:${{ github.ref_name }}
+
+      - name: Upload evidence artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: filament-single-shot-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
