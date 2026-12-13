@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" tests="1" failures="1" errors="0" skipped="0" time="13.188" timestamp="2026-12-13T23:56:43" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 12" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="testSingleFilamentShotProducesPlayableMp4" classname="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" time="1.453">
+    <failure></failure>
+  </testcase>
+  <system-err>Test run failed to complete. Instrumentation run failed due to Process crashed.
+</system-err>
+</testsuite>
