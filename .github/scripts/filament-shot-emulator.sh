@@ -41,10 +41,20 @@ mark "stage-01-emulator-ready"
 echo "Android API: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 adb shell wm size || true
 
+# Capture logcat continuously from before the test starts, so a stall still leaves a
+# trace in the evidence directory.
+adb logcat -c || true
+adb logcat -v threadtime > "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null &
+LOGCAT_PID=$!
+
 mark "stage-02-test-start"
-gradle --no-daemon :app:connectedDebugAndroidTest \
+# Hard ceiling: a hung GPU driver must not eat the whole job again.
+timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" || STATUS=$?
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
+kill "$LOGCAT_PID" 2>/dev/null || true
+sleep 1
+adb logcat -d -v threadtime > "${EVIDENCE}/logcat.txt" 2>/dev/null || true
 mark "stage-03-test-finished"
 
 echo "--- device evidence directory ---"
