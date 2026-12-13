@@ -3,8 +3,8 @@
 # produced MP4, its render manifest, the decoded PNG frames and the text report
 # into $GITHUB_WORKSPACE/evidence so the workflow can commit them to the branch.
 #
-# Every stage writes a marker to the branch, so a run that dies silently can still
-# be diagnosed from the branch history alone.
+# Every stage writes a local marker file; the workflow commits the whole evidence
+# directory once, at the end, on top of the current branch tip.
 set -uo pipefail
 
 : "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
@@ -23,18 +23,7 @@ mark() {
     echo "stage: $name"
     echo "at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   } > "${EVIDENCE}/${name}.txt"
-  (
-    cd "$GITHUB_WORKSPACE" || exit 0
-    git config user.name "wolf-ci"
-    git config user.email "ci@wolfcodes.local"
-    git add -f "${EVIDENCE}/${name}.txt" || exit 0
-    git commit -q -m "ci: stage ${name} [skip ci]" || exit 0
-    for attempt in 1 2 3; do
-      git pull --rebase --quiet origin HEAD:refs/heads/tmp-sync 2>/dev/null || true
-      git push --quiet origin HEAD:"${GITHUB_REF_NAME}" && return 0
-      sleep 3
-    done
-  ) || true
+  echo "[stage] ${name}"
 }
 
 mark "stage-01-emulator-ready"

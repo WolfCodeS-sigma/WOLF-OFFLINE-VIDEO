@@ -123,13 +123,17 @@ jobs:
           set -euo pipefail
           git config user.name "wolf-ci"
           git config user.email "ci@wolfcodes.local"
+          # The branch tip may have moved while this run was going, so rebuild the
+          # commit on top of the current tip instead of merging anything.
+          git fetch --quiet origin
+          git checkout -q -B "${{ github.ref_name }}" "origin/${{ github.ref_name }}"
           git add -f evidence
           if git diff --cached --quiet; then
             echo "No evidence to commit."
             exit 0
           fi
-          git commit -m "ci: filament single shot evidence (${{ github.run_number }})"
-          git push origin HEAD:${{ github.ref_name }}
+          git commit -q -m "ci: filament single shot evidence (${{ github.run_number }})"
+          git push --quiet origin "HEAD:${{ github.ref_name }}"
 
       - name: Upload evidence artifact
         if: always()
