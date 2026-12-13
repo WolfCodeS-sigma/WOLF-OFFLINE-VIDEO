@@ -44,6 +44,16 @@ internal class WolfFilamentShotRenderer(
 ) {
     private class Mesh(val vertexBuffer: VertexBuffer, val indexBuffer: IndexBuffer, val indexCount: Int)
 
+    /**
+     * Filament's Java classes are thin JNI bindings: the native library has to be loaded
+     * before the first native call, otherwise Engine.create() throws UnsatisfiedLinkError
+     * (the platform classes do not load it on their own).
+     */
+    private val nativeLibraryLoaded: Boolean = run {
+        System.loadLibrary("filament-jni")
+        true
+    }
+
     private val engine: Engine = Engine.create()
     private val renderer: Renderer = engine.createRenderer()
     private val scene: Scene = engine.createScene()
