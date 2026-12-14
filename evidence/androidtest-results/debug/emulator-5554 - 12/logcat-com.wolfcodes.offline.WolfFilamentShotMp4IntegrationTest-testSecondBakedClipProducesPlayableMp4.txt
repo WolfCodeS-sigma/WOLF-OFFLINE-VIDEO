@@ -1,335 +1,337 @@
-12-14 19:45:01.387  5579  5596 I TestRunner: started: testSecondBakedClipProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest)
-12-14 19:45:01.446  5579  8253 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
-12-14 19:45:01.453  5579  8255 D CCodec  : allocate(c2.android.avc.encoder)
-12-14 19:45:01.457  5579  8255 I CCodec  : setting up 'default' as default (vendor) store
-12-14 19:45:01.462   472   882 V C2Store : in init
-12-14 19:45:01.462   472   882 V C2Store : loading dll
-12-14 19:45:01.463   472   882 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--004) for field values of struct #Param::CoreIndex(F-12004)
-12-14 19:45:01.463   472   882 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--1812) for field values of struct #Param::CoreIndex(F-11812)
-12-14 19:45:01.463   472   882 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--004) for field values of struct #Param::CoreIndex(F-12004)
-12-14 19:45:01.463   472   882 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--1812) for field values of struct #Param::CoreIndex(F-11812)
-12-14 19:45:01.473  5579  8255 I CCodec  : Created component [c2.android.avc.encoder]
-12-14 19:45:01.476  5579  8255 D CCodecConfig: read media type: video/avc
-12-14 19:45:01.478  7306  8236 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 130 uptime_millis: 130 exec_start_elapsed_seconds: 835 [CONTEXT service_id=218 ]
-12-14 19:45:01.483  5579  8255 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
-12-14 19:45:01.483  5579  8255 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
-12-14 19:45:01.483  5579  8255 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
-12-14 19:45:01.483  5579  8255 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
-12-14 19:45:01.483  5579  8255 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
-12-14 19:45:01.483  5579  8255 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
-12-14 19:45:01.483  5579  8255 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
-12-14 19:45:01.490  5579  8255 D ReflectedParamUpdater: ignored struct field coding.gop.values
-12-14 19:45:01.490  5579  8255 D ReflectedParamUpdater: ignored struct field coding.qp.values
-12-14 19:45:01.491  5579  8255 D CCodecConfig: ignoring local param raw.color (0xc2001809) as it is already supported
-12-14 19:45:01.493  5579  8255 I CCodecConfig: query failed after returning 12 values (BAD_INDEX)
-12-14 19:45:01.493  5579  8255 D CCodecConfig: c2 config diff is Dict {
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::float coded.frame-rate.value = 1
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coded.pl.level = 20492
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coding.intra-refresh.mode = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::float coding.intra-refresh.period = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 coding.request-sync-frame.value = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::i64 coding.sync-frame-interval.value = 1000000
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 input.delay.value = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   string input.media-type.value = "video/raw"
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   string output.media-type.value = "video/avc"
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 raw.color.matrix = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 raw.color.primaries = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 raw.color.range = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 raw.color.transfer = 0
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 raw.size.height = 16
-12-14 19:45:01.493  5579  8255 D CCodecConfig:   c2::u32 raw.size.width = 16
-12-14 19:45:01.493  5579  8255 D CCodecConfig: }
-12-14 19:45:01.493  5579  8255 W ColorUtils: expected specified color aspects (0:0:0:0)
-12-14 19:45:01.503  5579  8253 D VQApply : minquality by QP: inject video-qp-max=45
-12-14 19:45:01.503  5579  8253 D MediaCodec: shapeMediaFormat: deltas(5): AMessage(what = 0x00000000) = {
-12-14 19:45:01.503  5579  8253 D MediaCodec:     int32_t android._encoding-quality-level = 0
-12-14 19:45:01.503  5579  8253 D MediaCodec:     int32_t video-qp-max = 45
-12-14 19:45:01.503  5579  8253 D MediaCodec:     int32_t video-qp-i-max = 45
-12-14 19:45:01.503  5579  8253 D MediaCodec:     int32_t video-qp-p-max = 48
-12-14 19:45:01.503  5579  8253 D MediaCodec:     int32_t video-qp-b-max = 51
-12-14 19:45:01.503  5579  8253 D MediaCodec:   }
-12-14 19:45:01.504  5579  8255 D CCodec  : [c2.android.avc.encoder] buffers are bound to CCodec for this session
-12-14 19:45:01.505  5579  8255 D CCodecConfig: no c2 equivalents for color-format
-12-14 19:45:01.506  5579  8255 D CCodecConfig: no c2 equivalents for video-qp-max
-12-14 19:45:01.506  5579  8255 D CCodecConfig: no c2 equivalents for video-qp-i-max
-12-14 19:45:01.506  5579  8255 D CCodecConfig: no c2 equivalents for video-qp-p-max
-12-14 19:45:01.506  5579  8255 D CCodecConfig: no c2 equivalents for video-qp-b-max
-12-14 19:45:01.506  5579  8255 D CCodecConfig: no c2 equivalents for flags
-12-14 19:45:01.506  5579  8255 D CCodecConfig: no c2 equivalents for encoder
-12-14 19:45:01.508  5579  8255 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 6000000
-12-14 19:45:01.508  5579  8255 D CCodecConfig:   c2::float coded.frame-rate.value = 24
-12-14 19:45:01.508  5579  8255 D CCodecConfig:   c2::u32 raw.size.height = 1080
-12-14 19:45:01.508  5579  8255 D CCodecConfig:   c2::u32 raw.size.width = 1920
-12-14 19:45:01.508  5579  8255 W ColorUtils: expected specified color aspects (0:0:0:0)
-12-14 19:45:01.514   361  1372 D goldfish-address-space: claimShared: Ask to claim region [0x3fdfa4000 0x3fe29c000]
-12-14 19:45:01.515  5579  8255 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x73c0ea284958 cached: 0/0M, 0/0% in use; allocs: 1, 0% recycled; transfers: 0, 0% unfetched
-12-14 19:45:01.519  5579  8255 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
-12-14 19:45:01.519  5579  8255 D CCodec  :   Rect crop(0, 0, 1919, 1079)
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t color-standard = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t color-range = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t color-transfer = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t frame-rate = 24
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t height = 1080
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t intra-refresh-period = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   string mime = "video/raw"
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t width = 1920
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t android._dataspace = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t using-sw-read-often = 1
-12-14 19:45:01.519  5579  8255 D CCodec  :   int64_t android._C2MemoryUsage = 1
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t color-format = 2135033992
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t android._color-format = 19
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t stride = 1920
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t slice-height = 1080
-12-14 19:45:01.519  5579  8255 D CCodec  : }
-12-14 19:45:01.519  5579  8255 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t bitrate = 6000000
-12-14 19:45:01.519  5579  8255 D CCodec  :   Rect crop(0, 0, 1919, 1079)
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t color-standard = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t color-range = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t color-transfer = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t frame-rate = 24
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t height = 1080
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t intra-refresh-period = 0
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t level = 4096
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t max-bitrate = 6000000
-12-14 19:45:01.519  5579  8255 D CCodec  :   string mime = "video/avc"
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t profile = 65536
-12-14 19:45:01.519  5579  8255 D CCodec  :   int32_t width = 1920
-12-14 19:45:01.519  5579  8255 D CCodec  : }
-12-14 19:45:01.519  5579  8255 I CCodecConfig: query failed after returning 13 values (BAD_INDEX)
-12-14 19:45:01.519  5579  8255 W Codec2Client: query -- param skipped: index = 1342179345.
-12-14 19:45:01.519  5579  8255 W Codec2Client: query -- param skipped: index = 2415921170.
-12-14 19:45:01.519  5579  8255 D CCodecBufferChannel: [c2.android.avc.encoder#569] Using basic input block pool with poolID 1 => got 1 - OK (0)
-12-14 19:45:01.523  5579  8255 I CCodecBufferChannel: [c2.android.avc.encoder#569] Created output block pool with allocatorID 16 => poolID 27 - OK
-12-14 19:45:01.523  5579  8255 D CCodecBufferChannel: [c2.android.avc.encoder#569] Configured output block pool ids 27 => OK
-12-14 19:45:01.523   466  1549 W ResourceManagerService: Ignoring request to add new resource entry with value <= 0
-12-14 19:45:01.526   361  1372 D goldfish-address-space: claimShared: Ask to claim region [0x3fdfa4000 0x3fe29c000]
-12-14 19:45:01.526  5579  8255 D CCodecBuffers: [c2.android.avc.encoder#569:2D-BB-Input] updating image-data
-12-14 19:45:01.526  5579  8255 D CCodecBuffers: [c2.android.avc.encoder#569:2D-BB-Input] updating stride = 1920, width: 1920, height: 1080
-12-14 19:45:01.526  5579  8255 D CCodecBuffers: [c2.android.avc.encoder#569:2D-BB-Input] updating vstride = 1080
-12-14 19:45:01.527   361   380 D goldfish-address-space: claimShared: Ask to claim region [0x3fe29c000 0x3fe594000]
-12-14 19:45:01.527   361   361 D goldfish-address-space: claimShared: Ask to claim region [0x3fe594000 0x3fe88c000]
-12-14 19:45:01.528   361   361 D goldfish-address-space: claimShared: Ask to claim region [0x3fe88c000 0x3feb84000]
-12-14 19:45:01.533   472  8256 D SimpleC2Component: Using output block pool with poolID 27 => got 27 - 0
-12-14 19:45:01.533   472  8256 D C2SoftAvcEnc: Params width 1920 height 1080 level 41 colorFormat 0 bframes 0
-12-14 19:45:01.534  5579  8255 D CCodecBuffers: [c2.android.avc.encoder#569:2D-BB-Input[N]] updating image-data
-12-14 19:45:01.534  5579  8255 D CCodecBuffers: [c2.android.avc.encoder#569:2D-BB-Input[N]] updating stride = 1920, width: 1920, height: 1080
-12-14 19:45:01.534  5579  8255 D CCodecBuffers: [c2.android.avc.encoder#569:2D-BB-Input[N]] updating vstride = 1080
-12-14 19:45:01.534   472  8256 E C2SoftAvcEnc: Unable to set air params = 0x1ad
-12-14 19:45:01.564  5579  8253 D MPEG4Writer: PreAllocation enabled
-12-14 19:45:01.581  5579  8253 I Filament: FEngine (64 bits) created at 0x73c16a24e430 (threading is enabled)
-12-14 19:45:01.581  5579  8258 D Filament: Using ASurfaceTexture
-12-14 19:45:01.581  5579  8258 I Filament: FEngine resolved backend: OpenGL
-12-14 19:45:01.587  5579  8258 D HostConnection: createUnique: call
-12-14 19:45:01.588  5579  8258 D HostConnection: HostConnection::get() New Host Connection established 0x73c09a253190, tid 8258
-12-14 19:45:01.599  5579  8258 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 19:45:01.608  5579  8258 D EGL_emulation: eglCreateContext: 0x73c09a247e50: maj 3 min 1 rcv 4
-12-14 19:45:01.615  5579  8258 D EGL_emulation: eglMakeCurrent: 0x73c09a247e50: ver 3 1 (tinfo 0x73c2b9768080) (first time)
-12-14 19:45:01.620  5579  8258 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
-12-14 19:45:01.623  5579  8258 V Filament: Feature level: 1
-12-14 19:45:01.623  5579  8258 V Filament: Active workarounds:
-12-14 19:45:01.626  5579  8253 I Filament: Backend feature level: 1
-12-14 19:45:01.627  5579  8253 I Filament: FEngine feature level: 1
-12-14 19:45:01.645  5579  8253 I WolfFilamentShot: stage: engine ready on thread wolf-filament-export
-12-14 19:45:01.646  5579  8253 I WolfFilamentShot: stage: box mesh built at (0.0,-0.05,0.0) size (10.0,0.1,20.0)
-12-14 19:45:01.646  5579  8253 I WolfFilamentShot: stage: renderable-0 entity created
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-0 material instance ready
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-0 builder ready
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-0 renderable built
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-0 added to scene
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: box mesh built at (0.0,2.0,-6.0) size (12.0,4.0,0.1)
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-1 entity created
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-1 material instance ready
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-1 builder ready
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-1 renderable built
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: renderable-1 added to scene
-12-14 19:45:01.647  5579  8253 I WolfFilamentShot: stage: box mesh built at (0.0,2.0,4.0) size (12.0,4.0,0.1)
-12-14 19:45:01.648  5579  8253 I WolfFilamentShot: stage: renderable-2 entity created
-12-14 19:45:01.648  5579  8253 I WolfFilamentShot: stage: renderable-2 material instance ready
-12-14 19:45:01.648  5579  8253 I WolfFilamentShot: stage: renderable-2 builder ready
-12-14 19:45:01.648  5579  8253 I WolfFilamentShot: stage: renderable-2 renderable built
-12-14 19:45:01.648  5579  8253 I WolfFilamentShot: stage: renderable-2 added to scene
-12-14 19:45:01.648  5579  8253 I WolfFilamentShot: stage: box mesh built at (-5.0,2.0,-1.0) size (0.1,4.0,20.0)
-12-14 19:45:01.649  5579  8253 I WolfFilamentShot: stage: renderable-3 entity created
-12-14 19:45:01.649  5579  8253 I WolfFilamentShot: stage: renderable-3 material instance ready
-12-14 19:45:01.649  5579  8253 I WolfFilamentShot: stage: renderable-3 builder ready
-12-14 19:45:01.649  5579  8253 I WolfFilamentShot: stage: renderable-3 renderable built
-12-14 19:45:01.650  5579  8253 I WolfFilamentShot: stage: renderable-3 added to scene
-12-14 19:45:01.650  5579  8253 I WolfFilamentShot: stage: box mesh built at (5.0,2.0,-1.0) size (0.1,4.0,20.0)
-12-14 19:45:01.650  5579  8253 I WolfFilamentShot: stage: renderable-4 entity created
-12-14 19:45:01.650  5579  8253 I WolfFilamentShot: stage: renderable-4 material instance ready
-12-14 19:45:01.651  5579  8253 I WolfFilamentShot: stage: renderable-4 builder ready
-12-14 19:45:01.651  5579  8253 I WolfFilamentShot: stage: renderable-4 renderable built
-12-14 19:45:01.651  5579  8253 I WolfFilamentShot: stage: renderable-4 added to scene
-12-14 19:45:01.651  5579  8253 I WolfFilamentShot: stage: box mesh built at (0.0,4.0,-1.0) size (12.0,0.1,20.0)
-12-14 19:45:01.651  5579  8253 I WolfFilamentShot: stage: renderable-5 entity created
-12-14 19:45:01.651  5579  8253 I WolfFilamentShot: stage: renderable-5 material instance ready
-12-14 19:45:01.651  5579  8253 I WolfFilamentShot: stage: renderable-5 builder ready
-12-14 19:45:01.652  5579  8253 I WolfFilamentShot: stage: renderable-5 renderable built
-12-14 19:45:01.652  5579  8253 I WolfFilamentShot: stage: renderable-5 added to scene
-12-14 19:45:01.652  5579  8253 I WolfFilamentShot: stage: environment built
-12-14 19:45:01.669  7306  7422 I NetworkScheduler: ignoring stale queue check message
+12-14 19:46:30.384  5260  5327 I TestRunner: started: testSecondBakedClipProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest)
+12-14 19:46:30.406  6149  6985 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 399 [CONTEXT service_id=218 ]
+12-14 19:46:30.416  5260  7102 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+12-14 19:46:30.418  6149  6962 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 23 uptime_millis: 23 exec_start_elapsed_seconds: 399 [CONTEXT service_id=218 ]
+12-14 19:46:30.421  5260  7104 D CCodec  : allocate(c2.android.avc.encoder)
+12-14 19:46:30.422  5260  7104 I CCodec  : setting up 'default' as default (vendor) store
+12-14 19:46:30.423   471   828 V C2Store : in init
+12-14 19:46:30.423   471   828 V C2Store : loading dll
+12-14 19:46:30.423   471   828 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--004) for field values of struct #Param::CoreIndex(F-12004)
+12-14 19:46:30.423   471   828 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--1812) for field values of struct #Param::CoreIndex(F-11812)
+12-14 19:46:30.424   471   828 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--004) for field values of struct #Param::CoreIndex(F-12004)
+12-14 19:46:30.424   471   828 I mediaswcodec: missing struct descriptor #Param::CoreIndex(--1812) for field values of struct #Param::CoreIndex(F-11812)
+12-14 19:46:30.424  5260  7104 I CCodec  : Created component [c2.android.avc.encoder]
+12-14 19:46:30.424  5260  7104 D CCodecConfig: read media type: video/avc
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: ignored struct field coding.gop.values
+12-14 19:46:30.425  5260  7104 D ReflectedParamUpdater: ignored struct field coding.qp.values
+12-14 19:46:30.425  5260  7104 D CCodecConfig: ignoring local param raw.color (0xc2001809) as it is already supported
+12-14 19:46:30.426  5260  7104 I CCodecConfig: query failed after returning 12 values (BAD_INDEX)
+12-14 19:46:30.426  5260  7104 D CCodecConfig: c2 config diff is Dict {
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::float coded.frame-rate.value = 1
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coded.pl.level = 20492
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coding.intra-refresh.mode = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::float coding.intra-refresh.period = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 coding.request-sync-frame.value = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::i64 coding.sync-frame-interval.value = 1000000
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 input.delay.value = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   string input.media-type.value = "video/raw"
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   string output.media-type.value = "video/avc"
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 raw.color.range = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 raw.color.transfer = 0
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 raw.size.height = 16
+12-14 19:46:30.426  5260  7104 D CCodecConfig:   c2::u32 raw.size.width = 16
+12-14 19:46:30.426  5260  7104 D CCodecConfig: }
+12-14 19:46:30.426  5260  7104 W ColorUtils: expected specified color aspects (0:0:0:0)
+12-14 19:46:30.431  5260  7102 D VQApply : minquality by QP: inject video-qp-max=45
+12-14 19:46:30.436  5260  7102 D MediaCodec: shapeMediaFormat: deltas(5): AMessage(what = 0x00000000) = {
+12-14 19:46:30.436  5260  7102 D MediaCodec:     int32_t android._encoding-quality-level = 0
+12-14 19:46:30.436  5260  7102 D MediaCodec:     int32_t video-qp-max = 45
+12-14 19:46:30.436  5260  7102 D MediaCodec:     int32_t video-qp-i-max = 45
+12-14 19:46:30.436  5260  7102 D MediaCodec:     int32_t video-qp-p-max = 48
+12-14 19:46:30.436  5260  7102 D MediaCodec:     int32_t video-qp-b-max = 51
+12-14 19:46:30.436  5260  7102 D MediaCodec:   }
+12-14 19:46:30.437  5260  7104 D CCodec  : [c2.android.avc.encoder] buffers are bound to CCodec for this session
+12-14 19:46:30.437  5260  7104 D CCodecConfig: no c2 equivalents for color-format
+12-14 19:46:30.438  5260  7104 D CCodecConfig: no c2 equivalents for video-qp-max
+12-14 19:46:30.438  5260  7104 D CCodecConfig: no c2 equivalents for video-qp-i-max
+12-14 19:46:30.438  5260  7104 D CCodecConfig: no c2 equivalents for video-qp-p-max
+12-14 19:46:30.438  5260  7104 D CCodecConfig: no c2 equivalents for video-qp-b-max
+12-14 19:46:30.438  5260  7104 D CCodecConfig: no c2 equivalents for flags
+12-14 19:46:30.438  5260  7104 D CCodecConfig: no c2 equivalents for encoder
+12-14 19:46:30.438  5260  7104 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 6000000
+12-14 19:46:30.438  5260  7104 D CCodecConfig:   c2::float coded.frame-rate.value = 24
+12-14 19:46:30.438  5260  7104 D CCodecConfig:   c2::u32 raw.size.height = 1080
+12-14 19:46:30.438  5260  7104 D CCodecConfig:   c2::u32 raw.size.width = 1920
+12-14 19:46:30.438  5260  7104 W ColorUtils: expected specified color aspects (0:0:0:0)
+12-14 19:46:30.439   343   374 D goldfish-address-space: claimShared: Ask to claim region [0x3fa3ce000 0x3fa6c6000]
+12-14 19:46:30.439  5260  7104 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x768694df2d88 cached: 0/0M, 0/0% in use; allocs: 1, 0% recycled; transfers: 0, 0% unfetched
+12-14 19:46:30.439  5260  7104 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-14 19:46:30.439  5260  7104 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t color-standard = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t color-range = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t color-transfer = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t frame-rate = 24
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t height = 1080
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t intra-refresh-period = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   string mime = "video/raw"
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t width = 1920
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t android._dataspace = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t using-sw-read-often = 1
+12-14 19:46:30.439  5260  7104 D CCodec  :   int64_t android._C2MemoryUsage = 1
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t color-format = 2135033992
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t android._color-format = 19
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t stride = 1920
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t slice-height = 1080
+12-14 19:46:30.439  5260  7104 D CCodec  : }
+12-14 19:46:30.439  5260  7104 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t bitrate = 6000000
+12-14 19:46:30.439  5260  7104 D CCodec  :   Rect crop(0, 0, 1919, 1079)
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t color-standard = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t color-range = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t color-transfer = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t frame-rate = 24
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t height = 1080
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t intra-refresh-period = 0
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t level = 4096
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t max-bitrate = 6000000
+12-14 19:46:30.439  5260  7104 D CCodec  :   string mime = "video/avc"
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t profile = 65536
+12-14 19:46:30.439  5260  7104 D CCodec  :   int32_t width = 1920
+12-14 19:46:30.439  5260  7104 D CCodec  : }
+12-14 19:46:30.439  5260  7104 I CCodecConfig: query failed after returning 13 values (BAD_INDEX)
+12-14 19:46:30.440  5260  7104 W Codec2Client: query -- param skipped: index = 1342179345.
+12-14 19:46:30.440  5260  7104 W Codec2Client: query -- param skipped: index = 2415921170.
+12-14 19:46:30.440  5260  7104 D CCodecBufferChannel: [c2.android.avc.encoder#842] Using basic input block pool with poolID 1 => got 1 - OK (0)
+12-14 19:46:30.441  5260  7104 I CCodecBufferChannel: [c2.android.avc.encoder#842] Created output block pool with allocatorID 16 => poolID 27 - OK
+12-14 19:46:30.441  5260  7104 D CCodecBufferChannel: [c2.android.avc.encoder#842] Configured output block pool ids 27 => OK
+12-14 19:46:30.441   343   374 D goldfish-address-space: claimShared: Ask to claim region [0x3fa3ce000 0x3fa6c6000]
+12-14 19:46:30.441  5260  7104 D CCodecBuffers: [c2.android.avc.encoder#842:2D-BB-Input] updating image-data
+12-14 19:46:30.442  5260  7104 D CCodecBuffers: [c2.android.avc.encoder#842:2D-BB-Input] updating stride = 1920, width: 1920, height: 1080
+12-14 19:46:30.442  5260  7104 D CCodecBuffers: [c2.android.avc.encoder#842:2D-BB-Input] updating vstride = 1080
+12-14 19:46:30.442   463  3410 W ResourceManagerService: Ignoring request to add new resource entry with value <= 0
+12-14 19:46:30.442   343   374 D goldfish-address-space: claimShared: Ask to claim region [0x3f9841000 0x3f9b39000]
+12-14 19:46:30.443   343   374 D goldfish-address-space: claimShared: Ask to claim region [0x3ffb28000 0x3ffe20000]
+12-14 19:46:30.446   343   374 D goldfish-address-space: claimShared: Ask to claim region [0x3ff60a000 0x3ff902000]
+12-14 19:46:30.449   471  7105 D SimpleC2Component: Using output block pool with poolID 27 => got 27 - 0
+12-14 19:46:30.449   471  7105 D C2SoftAvcEnc: Params width 1920 height 1080 level 41 colorFormat 0 bframes 0
+12-14 19:46:30.451  5260  7104 D CCodecBuffers: [c2.android.avc.encoder#842:2D-BB-Input[N]] updating image-data
+12-14 19:46:30.452  5260  7104 D CCodecBuffers: [c2.android.avc.encoder#842:2D-BB-Input[N]] updating stride = 1920, width: 1920, height: 1080
+12-14 19:46:30.452  5260  7104 D CCodecBuffers: [c2.android.avc.encoder#842:2D-BB-Input[N]] updating vstride = 1080
+12-14 19:46:30.452   471  7105 E C2SoftAvcEnc: Unable to set air params = 0x1ad
+12-14 19:46:30.464  5260  7102 D MPEG4Writer: PreAllocation enabled
+12-14 19:46:30.475  5260  7102 I Filament: FEngine (64 bits) created at 0x768714dce220 (threading is enabled)
+12-14 19:46:30.478  5260  7107 D Filament: Using ASurfaceTexture
+12-14 19:46:30.484  5260  7107 I Filament: FEngine resolved backend: OpenGL
+12-14 19:46:30.484  5260  7107 D HostConnection: createUnique: call
+12-14 19:46:30.489  5260  7107 D HostConnection: HostConnection::get() New Host Connection established 0x768644ddf050, tid 7107
+12-14 19:46:30.491   520   531 I system_server: Background young concurrent copying GC freed 259281(12MB) AllocSpace objects, 51(1768KB) LOS objects, 34% free, 25MB/39MB, paused 401us,41us total 159.310ms
+12-14 19:46:30.501  5260  7107 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 19:46:30.509  5260  7107 D EGL_emulation: eglCreateContext: 0x768644de0610: maj 3 min 1 rcv 4
+12-14 19:46:30.511  5260  7107 D EGL_emulation: eglMakeCurrent: 0x768644de0610: ver 3 1 (tinfo 0x76885ca70080) (first time)
+12-14 19:46:30.518  5260  7107 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
+12-14 19:46:30.551  5260  7107 V Filament: Feature level: 1
+12-14 19:46:30.551  5260  7107 V Filament: Active workarounds:
+12-14 19:46:30.564  5260  7102 I Filament: Backend feature level: 1
+12-14 19:46:30.564  5260  7102 I Filament: FEngine feature level: 1
+12-14 19:46:30.581  5260  7102 I WolfFilamentShot: stage: engine ready on thread wolf-filament-export
+12-14 19:46:30.581  5260  7102 I WolfFilamentShot: stage: box mesh built at (0.0,-0.05,0.0) size (10.0,0.1,20.0)
+12-14 19:46:30.582  5260  7102 I WolfFilamentShot: stage: renderable-0 entity created
+12-14 19:46:30.582  5260  7102 I WolfFilamentShot: stage: renderable-0 material instance ready
+12-14 19:46:30.583  5260  7102 I WolfFilamentShot: stage: renderable-0 builder ready
+12-14 19:46:30.583  5260  7102 I WolfFilamentShot: stage: renderable-0 renderable built
+12-14 19:46:30.583  5260  7102 I WolfFilamentShot: stage: renderable-0 added to scene
+12-14 19:46:30.583  5260  7102 I WolfFilamentShot: stage: box mesh built at (0.0,2.0,-6.0) size (12.0,4.0,0.1)
+12-14 19:46:30.583  5260  7102 I WolfFilamentShot: stage: renderable-1 entity created
+12-14 19:46:30.583  5260  7102 I WolfFilamentShot: stage: renderable-1 material instance ready
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: renderable-1 builder ready
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: renderable-1 renderable built
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: renderable-1 added to scene
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: box mesh built at (0.0,2.0,4.0) size (12.0,4.0,0.1)
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: renderable-2 entity created
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: renderable-2 material instance ready
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: renderable-2 builder ready
+12-14 19:46:30.584  5260  7102 I WolfFilamentShot: stage: renderable-2 renderable built
+12-14 19:46:30.585  5260  7102 I WolfFilamentShot: stage: renderable-2 added to scene
+12-14 19:46:30.585  5260  7102 I WolfFilamentShot: stage: box mesh built at (-5.0,2.0,-1.0) size (0.1,4.0,20.0)
+12-14 19:46:30.585  5260  7102 I WolfFilamentShot: stage: renderable-3 entity created
+12-14 19:46:30.585  5260  7102 I WolfFilamentShot: stage: renderable-3 material instance ready
+12-14 19:46:30.585  5260  7102 I WolfFilamentShot: stage: renderable-3 builder ready
+12-14 19:46:30.585  5260  7102 I WolfFilamentShot: stage: renderable-3 renderable built
+12-14 19:46:30.585  5260  7102 I WolfFilamentShot: stage: renderable-3 added to scene
+12-14 19:46:30.587  5260  7102 I WolfFilamentShot: stage: box mesh built at (5.0,2.0,-1.0) size (0.1,4.0,20.0)
+12-14 19:46:30.587  5260  7102 I WolfFilamentShot: stage: renderable-4 entity created
+12-14 19:46:30.588  5260  7102 I WolfFilamentShot: stage: renderable-4 material instance ready
+12-14 19:46:30.588  5260  7102 I WolfFilamentShot: stage: renderable-4 builder ready
+12-14 19:46:30.588  5260  7102 I WolfFilamentShot: stage: renderable-4 renderable built
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: renderable-4 added to scene
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: box mesh built at (0.0,4.0,-1.0) size (12.0,0.1,20.0)
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: renderable-5 entity created
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: renderable-5 material instance ready
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: renderable-5 builder ready
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: renderable-5 renderable built
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: renderable-5 added to scene
+12-14 19:46:30.589  5260  7102 I WolfFilamentShot: stage: environment built
+12-14 19:46:30.609  6149  6985 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 399 [CONTEXT service_id=218 ]
+12-14 19:46:30.620  6149  6986 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 19 uptime_millis: 19 exec_start_elapsed_seconds: 399 [CONTEXT service_id=218 ]
 --------- beginning of crash
-12-14 19:45:01.779  5579  8253 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x73d19a25f6d0 in tid 8253 (wolf-filament-e), pid 5579 (lfcodes.offline)
-12-14 19:45:01.838  8263  8263 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
-12-14 19:45:01.841   240   240 I tombstoned: received crash request for pid 8253
-12-14 19:45:01.843  8263  8263 I crash_dump64: performing dump of process 5579 (target tid = 8253)
-12-14 19:45:01.855  8263  8263 E DEBUG   : failed to read /proc/uptime: Permission denied
-12-14 19:45:01.944  8263  8263 W unwind  : Failed to initialize DEX file support: dlopen failed: library "libdexfile.so" not found
-12-14 19:45:02.160  8263  8263 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
-12-14 19:45:02.160  8263  8263 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emulator64_x86_64_arm64:12/SE1A.220826.008/10564458:userdebug/dev-keys'
-12-14 19:45:02.160  8263  8263 F DEBUG   : Revision: '0'
-12-14 19:45:02.160  8263  8263 F DEBUG   : ABI: 'x86_64'
-12-14 19:45:02.160  8263  8263 F DEBUG   : Timestamp: 2026-12-14 19:45:01.854836119+0000
-12-14 19:45:02.160  8263  8263 F DEBUG   : Process uptime: 0s
-12-14 19:45:02.161  8263  8263 F DEBUG   : Cmdline: com.wolfcodes.offline
-12-14 19:45:02.161  8263  8263 F DEBUG   : pid: 5579, tid: 8253, name: wolf-filament-e  >>> com.wolfcodes.offline <<<
-12-14 19:45:02.161  8263  8263 F DEBUG   : uid: 10145
-12-14 19:45:02.161  8263  8263 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x73d19a25f6d0
-12-14 19:45:02.161  8263  8263 F DEBUG   :     rax 0000000000000000  rbx 000073c16a24e738  rcx 000073c1ba261ad0  rdx 000073d19a25f6d0
-12-14 19:45:02.161  8263  8263 F DEBUG   :     r8  000073c4b4261190  r9  000073c1ba261848  r10 000073bfa0527828  r11 000073bf97545730
-12-14 19:45:02.161  8263  8263 F DEBUG   :     r12 000073c04a2ac920  r13 000073c17a27d690  r14 00000000000000ea  r15 000073c0ca26e930
-12-14 19:45:02.161  8263  8263 F DEBUG   :     rdi 000073c1ba263150  rsi 000073c1ba261c88
-12-14 19:45:02.161  8263  8263 F DEBUG   :     rbp 00000000000000ea  rsp 000073bf9edff1b0  rip 000073bf9757a178
-12-14 19:45:02.161  8263  8263 F DEBUG   : backtrace:
-12-14 19:45:02.161  8263  8263 F DEBUG   :       #00 pc 0000000000139178  /data/app/~~cYAD_We04SSXzbwrUNAKow==/com.wolfcodes.offline-kCJc1bE37MldZZBxiX_NGg==/base.apk!libfilament-jni.so (BuildId: 925e41fd45cb3fe6a3edd157e724605b18c05265)
-12-14 19:45:02.176   240   240 E tombstoned: Tombstone written to: tombstone_00
-12-14 19:45:02.236   472   889 V C2Store : in ~ComponentModule
-12-14 19:45:02.237   466  1549 E mediaserver: unlinkToDeath: removed reference to death recipient but unlink failed.
-12-14 19:45:02.237   466  1549 E IPCThreadState: attemptIncStrongHandle(2): Not supported
-12-14 19:45:02.237   472   889 V C2Store : unloading dll
-12-14 19:45:02.238   472   889 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7e364e9e97b8 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
-12-14 19:45:02.238   472   889 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7e364e9e6038 cached: 0/0M, 0/0% in use; allocs: 61, 2% recycled; transfers: 60, 0% unfetched
-12-14 19:45:02.240   527   576 I libprocessgroup: Successfully killed process cgroup uid 10145 pid 5579 in 0ms
-12-14 19:45:02.245   330   330 I Zygote  : Process 5579 exited due to signal 11 (Segmentation fault)
-12-14 19:45:02.280  5566  5566 I app_process: System.exit called, status: 0
-12-14 19:45:02.281  5566  5566 I AndroidRuntime: VM exiting with result code 0.
-12-14 19:45:03.294  7320  8276 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
-12-14 19:45:03.320  7320  8276 I GmsDebugLogger: [73] 1801
-12-14 19:45:03.323  7320  8276 W ZappDownloader: No successful module downloads for requested features [vision.ocr].
-12-14 19:45:03.323  7320  8276 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[MlkitOcrCommon.optional:225014100800],[TfliteDynamiteDynamite.integ:264010405100800]
-12-14 19:45:03.326  7320  8276 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
-12-14 19:45:03.326  7320  8276 I GmsDebugLogger: [83] 1 [vision.ocr]
-12-14 19:45:03.327  7320  8275 W Vision  : Request for optional module download of ocr failed. Request again.
-12-14 19:45:03.328  7320  8275 I Vision  : Schedule retrying download ocr at 837987 with backoff 160 seconds
-12-14 19:45:05.392   527  1737 D WifiNl80211Manager: Scan result ready event
-12-14 19:45:05.393   527  1737 D WifiNative: Scan result ready event
-12-14 19:45:05.455   466  8232 D BufferPoolAccessor2.0: bufferpool2 0x780fd7610a68 : 0(0 size) total buffers - 0(0 size) used buffers - 0/4 (recycle/alloc) - 3/3 (fetch/transfer)
-12-14 19:45:05.455   466  8232 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
-12-14 19:45:06.456   466  8232 D BufferPoolAccessor2.0: bufferpool2 0x780fd760ec58 : 0(0 size) total buffers - 0(0 size) used buffers - 1/5 (recycle/alloc) - 3/3 (fetch/transfer)
-12-14 19:45:06.456   466  8232 D BufferPoolAccessor2.0: bufferpool2 0x780fd7611158 : 0(0 size) total buffers - 0(0 size) used buffers - 1/6 (recycle/alloc) - 3/3 (fetch/transfer)
-12-14 19:45:06.456   466  8232 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 2
-12-14 19:45:06.956   472   817 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
-12-14 19:45:07.956   472   817 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 0
-12-14 19:45:11.561  5113  5113 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10121; state: ENABLED
-12-14 19:45:11.581   527  2566 D ConnectivityService: requestNetwork for uid/pid:10121/5113 activeRequest: null callbackRequest: 150 [NetworkRequest [ REQUEST id=151, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]] callback flags: 0 priority: 2147483647
-12-14 19:45:11.582   527   719 D ConnectivityService: NetReassign [151 : null → 101]
-12-14 19:45:11.587   527   712 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=151, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]
-12-14 19:45:11.588   527   712 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=151, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]
-12-14 19:45:11.588   527   712 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=151, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]
-12-14 19:45:11.630  5113  8308 I XmpUtil : XMP parse: only JPEG file is supported
-12-14 19:45:11.631  5113  8307 I XmpUtil : XMP parse: only JPEG file is supported
-12-14 19:45:11.806  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-2 (1).png. Uid: 10121
-12-14 19:45:11.809  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-1 (1).png. Uid: 10121
-12-14 19:45:11.845  5113  8309 I XmpUtil : XMP parse: only JPEG file is supported
-12-14 19:45:11.852  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-0 (1).png. Uid: 10121
-12-14 19:45:11.855   330   330 D Zygote  : Forked child process 8310
-12-14 19:45:11.860  5113  8307 I XmpUtil : XMP parse: only JPEG file is supported
-12-14 19:45:11.864  8310  8310 W metadataservic: Unexpected CPU variant for X86 using defaults: x86_64
-12-14 19:45:11.869   422   458 I adbd    : jdwp connection from 8310
-12-14 19:45:11.878  8310  8310 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10121; state: ENABLED
-12-14 19:45:11.885  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-2.png. Uid: 10121
-12-14 19:45:11.889  8310  8310 D nativeloader: classloader namespace configured for unbundled product apk. library_path=/product/app/Photos/lib/x86_64:/product/app/Photos/Photos.apk!/lib/x86_64:/product/lib64:/system/product/lib64
-12-14 19:45:11.893  8310  8310 V GraphicsEnvironment: ANGLE Developer option for 'com.google.android.apps.photos' set to: 'default'
-12-14 19:45:11.893  8310  8310 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
-12-14 19:45:11.894  8310  8310 D NetworkSecurityConfig: No Network Security Config specified, using platform default
-12-14 19:45:11.895  8310  8310 D NetworkSecurityConfig: No Network Security Config specified, using platform default
-12-14 19:45:11.899  5113  8309 I XmpUtil : XMP parse: only JPEG file is supported
-12-14 19:45:11.904  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-1.png. Uid: 10121
-12-14 19:45:11.906  8310  8310 W metadataservic: Accessing hidden field Ljava/util/Collections$SynchronizedCollection;->mutex:Ljava/lang/Object; (max-target-o, reflection, denied)
-12-14 19:45:11.906  8310  8310 W metadataservic: Accessing hidden method Ljava/util/Collections$SynchronizedSet;-><init>(Ljava/util/Set;Ljava/lang/Object;)V (max-target-o, reflection, denied)
-12-14 19:45:11.906  8310  8310 W metadataservic: Accessing hidden method Ljava/util/Collections$SynchronizedCollection;-><init>(Ljava/util/Collection;Ljava/lang/Object;)V (max-target-o, reflection, denied)
-12-14 19:45:11.911  5113  8307 I XmpUtil : XMP parse: only JPEG file is supported
-12-14 19:45:11.915  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-0.png. Uid: 10121
-12-14 19:45:11.957  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:11.962  1644  1656 W MediaProvider: Failed to fetch original file descriptor
-12-14 19:45:11.962  1644  1656 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
-12-14 19:45:11.962  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
-12-14 19:45:11.962  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
-12-14 19:45:11.962  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
-12-14 19:45:11.962  1644  1656 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
-12-14 19:45:11.962  1644  1656 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
-12-14 19:45:11.962  1644  1656 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
-12-14 19:45:11.962  1644  1656 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
-12-14 19:45:11.977  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:11.978  8310  8331 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
-12-14 19:45:11.993  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:11.995  1644  1656 W MediaProvider: Failed to fetch original file descriptor
-12-14 19:45:11.995  1644  1656 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
-12-14 19:45:11.995  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
-12-14 19:45:11.995  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
-12-14 19:45:11.995  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
-12-14 19:45:11.995  1644  1656 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
-12-14 19:45:11.995  1644  1656 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
-12-14 19:45:11.995  1644  1656 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
-12-14 19:45:11.995  1644  1656 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
-12-14 19:45:12.007  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:12.009  8310  8331 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
-12-14 19:45:12.023  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:12.024  1644  1656 W MediaProvider: Failed to fetch original file descriptor
-12-14 19:45:12.024  1644  1656 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
-12-14 19:45:12.024  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
-12-14 19:45:12.024  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
-12-14 19:45:12.024  1644  1656 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
-12-14 19:45:12.024  1644  1656 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
-12-14 19:45:12.024  1644  1656 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
-12-14 19:45:12.024  1644  1656 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
-12-14 19:45:12.024  1644  1656 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
-12-14 19:45:12.045  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:12.047  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:12.053  1644  1655 W MediaProvider: Failed to fetch original file descriptor
-12-14 19:45:12.053  1644  1655 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
-12-14 19:45:12.053  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
-12-14 19:45:12.053  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
-12-14 19:45:12.053  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
-12-14 19:45:12.053  1644  1655 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
-12-14 19:45:12.053  1644  1655 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
-12-14 19:45:12.053  1644  1655 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
-12-14 19:45:12.053  1644  1655 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
-12-14 19:45:12.056  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:12.072  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:12.076  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:12.076  8310  8335 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
-12-14 19:45:12.078  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:12.089  1644  1656 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:12.089  8310  8335 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
-12-14 19:45:12.090  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:12.103  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:12.112  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9.mp4. Uid: 10121
-12-14 19:45:12.114  1644  1655 W MediaProvider: Failed to fetch original file descriptor
-12-14 19:45:12.114  1644  1655 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
-12-14 19:45:12.114  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
-12-14 19:45:12.114  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
-12-14 19:45:12.114  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
-12-14 19:45:12.114  1644  1655 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
-12-14 19:45:12.114  1644  1655 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
-12-14 19:45:12.114  1644  1655 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
-12-14 19:45:12.114  1644  1655 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
-12-14 19:45:12.126  1644  1655 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_193531_16x9 (1).mp4. Uid: 10121
-12-14 19:45:12.128  1644  1655 W MediaProvider: Failed to fetch original file descriptor
-12-14 19:45:12.128  1644  1655 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
-12-14 19:45:12.128  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
-12-14 19:45:12.128  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
-12-14 19:45:12.128  1644  1655 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
-12-14 19:45:12.128  1644  1655 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
-12-14 19:45:12.128  1644  1655 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
-12-14 19:45:12.128  1644  1655 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
-12-14 19:45:12.128  1644  1655 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
-12-14 19:45:12.220   330   330 I Zygote  : Process 7942 exited due to signal 9 (Killed)
-12-14 19:45:12.252   527   576 I libprocessgroup: Successfully killed process cgroup uid 10099 pid 7942 in 45ms
+12-14 19:46:30.714  5260  7102 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x769744dea710 in tid 7102 (wolf-filament-e), pid 5260 (lfcodes.offline)
+12-14 19:46:30.722  6149  6985 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 400 [CONTEXT service_id=218 ]
+12-14 19:46:30.727  6149  6962 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 10 uptime_millis: 10 exec_start_elapsed_seconds: 400 [CONTEXT service_id=218 ]
+12-14 19:46:30.758  7112  7112 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-14 19:46:30.762   236   236 I tombstoned: received crash request for pid 7102
+12-14 19:46:30.765  7112  7112 I crash_dump64: performing dump of process 5260 (target tid = 7102)
+12-14 19:46:30.770  7112  7112 E DEBUG   : failed to read /proc/uptime: Permission denied
+12-14 19:46:31.079  7112  7112 W unwind  : Failed to initialize DEX file support: dlopen failed: library "libdexfile.so" not found
+12-14 19:46:31.496  7112  7112 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-14 19:46:31.496  7112  7112 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emulator64_x86_64_arm64:12/SE1A.220826.008/10564458:userdebug/dev-keys'
+12-14 19:46:31.496  7112  7112 F DEBUG   : Revision: '0'
+12-14 19:46:31.496  7112  7112 F DEBUG   : ABI: 'x86_64'
+12-14 19:46:31.496  7112  7112 F DEBUG   : Timestamp: 2026-12-14 19:46:30.769761557+0000
+12-14 19:46:31.496  7112  7112 F DEBUG   : Process uptime: 0s
+12-14 19:46:31.496  7112  7112 F DEBUG   : Cmdline: com.wolfcodes.offline
+12-14 19:46:31.496  7112  7112 F DEBUG   : pid: 5260, tid: 7102, name: wolf-filament-e  >>> com.wolfcodes.offline <<<
+12-14 19:46:31.496  7112  7112 F DEBUG   : uid: 10145
+12-14 19:46:31.496  7112  7112 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x769744dea710
+12-14 19:46:31.496  7112  7112 F DEBUG   :     rax 0000000000000000  rbx 0000768714dce528  rcx 0000768764decb10  rdx 0000769744dea710
+12-14 19:46:31.496  7112  7112 F DEBUG   :     r8  0000768a5edec1d0  r9  0000768764dec888  r10 0000768550b36828  r11 000076854c009730
+12-14 19:46:31.496  7112  7112 F DEBUG   :     r12 00007685f4e30eb0  r13 0000768724e04260  r14 00000000000000ea  r15 0000768674df52f0
+12-14 19:46:31.496  7112  7112 F DEBUG   :     rdi 0000768764dee190  rsi 0000768764deccc8
+12-14 19:46:31.496  7112  7112 F DEBUG   :     rbp 00000000000000ea  rsp 000076854f3741b0  rip 000076854c03e178
+12-14 19:46:31.496  7112  7112 F DEBUG   : backtrace:
+12-14 19:46:31.496  7112  7112 F DEBUG   :       #00 pc 0000000000139178  /data/app/~~QZu_YmM7fXO2RCwEM2zalQ==/com.wolfcodes.offline-wrVD9AUvp1mCxGhvp_XiLA==/base.apk!libfilament-jni.so (BuildId: 925e41fd45cb3fe6a3edd157e724605b18c05265)
+12-14 19:46:31.506   236   236 E tombstoned: Tombstone written to: tombstone_00
+12-14 19:46:31.530   471   828 V C2Store : in ~ComponentModule
+12-14 19:46:31.530   471   828 V C2Store : unloading dll
+12-14 19:46:31.530   471   828 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7e7b4281da08 cached: 0/0M, 0/0% in use; allocs: 0, 0% recycled; transfers: 0, 0% unfetched
+12-14 19:46:31.530   471   828 D BufferPoolAccessor2.0: Destruction - bufferpool2 0x7e7b4281a288 cached: 0/0M, 0/0% in use; allocs: 61, 98% recycled; transfers: 60, 98% unfetched
+12-14 19:46:31.532   463  3921 E mediaserver: unlinkToDeath: removed reference to death recipient but unlink failed.
+12-14 19:46:31.536   327   327 I Zygote  : Process 5260 exited due to signal 11 (Segmentation fault)
+12-14 19:46:31.537   463  3921 E IPCThreadState: attemptIncStrongHandle(5): Not supported
+12-14 19:46:31.556  5244  5244 I app_process: System.exit called, status: 0
+12-14 19:46:31.557  5244  5244 I AndroidRuntime: VM exiting with result code 0.
+12-14 19:46:31.574   520   567 I libprocessgroup: Successfully killed process cgroup uid 10145 pid 5260 in 43ms
+12-14 19:46:31.574   520   567 I libprocessgroup: Successfully killed process cgroup uid 10126 pid 6710 in 0ms
+12-14 19:46:31.621  5564  5564 I A       : Trimming objects from memory, since app is in the background.
+12-14 19:46:31.622  1396  1396 I AppBase : AppBase.onTrimMemory():782 onTrimMemory(): 15
+12-14 19:46:31.637  1396  1396 I GoogleInputMethodService: GoogleInputMethodService.onTrimMemory():4623 onTrimMemory(): 15
+12-14 19:46:31.647   327   327 I Zygote  : Process 6710 exited due to signal 9 (Killed)
+12-14 19:46:31.658  5361  5380 W Bugle   : TextClassifierLibManagerImpl: Reclaiming memory at level: 40
+12-14 19:46:33.595  6186  6360 I FastPair: ServiceBindHelper: auto unpin triggered, uri = content://com.google.android.gms.nearby.fastpair/method_bind_service_for_discovery_item?is_bind=false
+12-14 19:46:33.595  6186  6360 I FastPair: ServiceBindHelper.onSliceUnpinned, unpin slice, uri = content://com.google.android.gms.nearby.fastpair/method_bind_service_for_discovery_item?is_bind=false
+12-14 19:46:34.735   463  7085 D BufferPoolAccessor2.0: bufferpool2 0x702e55d2bf08 : 0(0 size) total buffers - 0(0 size) used buffers - 0/5 (recycle/alloc) - 3/3 (fetch/transfer)
+12-14 19:46:34.735   463  7085 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-14 19:46:35.735   463  7085 D BufferPoolAccessor2.0: bufferpool2 0x702e55d2a0f8 : 0(0 size) total buffers - 0(0 size) used buffers - 0/4 (recycle/alloc) - 3/3 (fetch/transfer)
+12-14 19:46:35.735   463  7085 D BufferPoolAccessor2.0: bufferpool2 0x702e55d264d8 : 0(0 size) total buffers - 0(0 size) used buffers - 1/6 (recycle/alloc) - 3/3 (fetch/transfer)
+12-14 19:46:35.735   463  7085 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 2
+12-14 19:46:36.759   471   795 D BufferPoolAccessor2.0: evictor expired: 2, evicted: 0
+12-14 19:46:40.676  5628  5628 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10121; state: ENABLED
+12-14 19:46:40.696   520  3150 D ConnectivityService: requestNetwork for uid/pid:10121/5628 activeRequest: null callbackRequest: 140 [NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]] callback flags: 0 priority: 2147483647
+12-14 19:46:40.696   520   698 D ConnectivityService: NetReassign [141 : null → 101]
+12-14 19:46:40.698   520   691 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]
+12-14 19:46:40.698   520   691 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]
+12-14 19:46:40.698   520   691 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=141, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10121 RequestorUid: 10121 RequestorPkg: com.google.android.apps.photos] ]
+12-14 19:46:40.717  1516  6211 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-1 (1).png. Uid: 10121
+12-14 19:46:40.717  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-2 (1).png. Uid: 10121
+12-14 19:46:40.751  5628  7156 I XmpUtil : XMP parse: only JPEG file is supported
+12-14 19:46:40.752  5628  7157 I XmpUtil : XMP parse: only JPEG file is supported
+12-14 19:46:40.867  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121
+12-14 19:46:40.867  1516  6211 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-0 (1).png. Uid: 10121
+12-14 19:46:40.870  5628  7156 I XmpUtil : XMP parse: only JPEG file is supported
+12-14 19:46:40.875  1516  6211 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121
+12-14 19:46:40.875  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-2.png. Uid: 10121
+12-14 19:46:40.878  5628  7157 I XmpUtil : XMP parse: only JPEG file is supported
+12-14 19:46:40.881  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121
+12-14 19:46:40.891   327   327 D Zygote  : Forked child process 7159
+12-14 19:46:40.893  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-1.png. Uid: 10121
+12-14 19:46:40.897  5628  7156 I XmpUtil : XMP parse: only JPEG file is supported
+12-14 19:46:40.899  7159  7159 W metadataservic: Unexpected CPU variant for X86 using defaults: x86_64
+12-14 19:46:40.903   420   446 I adbd    : jdwp connection from 7159
+12-14 19:46:40.907  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/filament-shot-frame-walk-0.png. Uid: 10121
+12-14 19:46:40.908  7159  7159 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10121; state: ENABLED
+12-14 19:46:40.913  7159  7159 D nativeloader: classloader namespace configured for unbundled product apk. library_path=/product/app/Photos/lib/x86_64:/product/app/Photos/Photos.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-14 19:46:40.914  5628  7157 I XmpUtil : XMP parse: only JPEG file is supported
+12-14 19:46:40.922  7159  7159 V GraphicsEnvironment: ANGLE Developer option for 'com.google.android.apps.photos' set to: 'default'
+12-14 19:46:40.922  7159  7159 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-14 19:46:40.923  7159  7159 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-14 19:46:40.923  7159  7159 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-14 19:46:40.923  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121
+12-14 19:46:40.931  7159  7159 W metadataservic: Accessing hidden field Ljava/util/Collections$SynchronizedCollection;->mutex:Ljava/lang/Object; (max-target-o, reflection, denied)
+12-14 19:46:40.931  7159  7159 W metadataservic: Accessing hidden method Ljava/util/Collections$SynchronizedSet;-><init>(Ljava/util/Set;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+12-14 19:46:40.931  7159  7159 W metadataservic: Accessing hidden method Ljava/util/Collections$SynchronizedCollection;-><init>(Ljava/util/Collection;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+12-14 19:46:40.938  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121
+12-14 19:46:40.939  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121
+12-14 19:46:40.957  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121
+12-14 19:46:40.965  7159  7180 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
+12-14 19:46:40.976  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121
+12-14 19:46:40.977  7159  7180 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
+12-14 19:46:40.988  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121
+12-14 19:46:40.990  1516  6459 W MediaProvider: Failed to fetch original file descriptor
+12-14 19:46:40.990  1516  6459 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
+12-14 19:46:40.990  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
+12-14 19:46:40.990  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
+12-14 19:46:40.990  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
+12-14 19:46:40.990  1516  6459 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
+12-14 19:46:40.990  1516  6459 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
+12-14 19:46:40.990  1516  6459 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
+12-14 19:46:40.990  1516  6459 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
+12-14 19:46:40.999  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121
+12-14 19:46:41.000  7159  7180 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
+12-14 19:46:41.008  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121
+12-14 19:46:41.009  1516  6459 W MediaProvider: Failed to fetch original file descriptor
+12-14 19:46:41.009  1516  6459 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
+12-14 19:46:41.009  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
+12-14 19:46:41.009  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
+12-14 19:46:41.009  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
+12-14 19:46:41.009  1516  6459 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
+12-14 19:46:41.009  1516  6459 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
+12-14 19:46:41.009  1516  6459 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
+12-14 19:46:41.009  1516  6459 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
+12-14 19:46:41.021  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121
+12-14 19:46:41.021  7159  7180 W FileSource: offset/length adjusted from 0/576460752303423487 to 0/2976363
+12-14 19:46:41.033  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121
+12-14 19:46:41.035  1516  6459 W MediaProvider: Failed to fetch original file descriptor
+12-14 19:46:41.035  1516  6459 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
+12-14 19:46:41.035  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
+12-14 19:46:41.035  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
+12-14 19:46:41.035  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
+12-14 19:46:41.035  1516  6459 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
+12-14 19:46:41.035  1516  6459 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
+12-14 19:46:41.035  1516  6459 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
+12-14 19:46:41.035  1516  6459 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
+12-14 19:46:41.046  1516  6459 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121
+12-14 19:46:41.047  1516  6459 W MediaProvider: Failed to fetch original file descriptor
+12-14 19:46:41.047  1516  6459 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
+12-14 19:46:41.047  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
+12-14 19:46:41.047  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
+12-14 19:46:41.047  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
+12-14 19:46:41.047  1516  6459 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
+12-14 19:46:41.047  1516  6459 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
+12-14 19:46:41.047  1516  6459 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
+12-14 19:46:41.047  1516  6459 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
+12-14 19:46:41.100  1516  6459 D MediaProvider: Open with FUSE. FilePath: /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9.mp4. Uid: 10121. Media Capabilities Uid: 0. ShouldRedact: false. ShouldTranscode: false
+12-14 19:46:41.103  1516  6459 W MediaProvider: Failed to fetch original file descriptor
+12-14 19:46:41.103  1516  6459 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
+12-14 19:46:41.103  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
+12-14 19:46:41.103  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
+12-14 19:46:41.103  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
+12-14 19:46:41.103  1516  6459 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
+12-14 19:46:41.103  1516  6459 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
+12-14 19:46:41.103  1516  6459 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
+12-14 19:46:41.103  1516  6459 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
+12-14 19:46:41.116  1516  6459 D MediaProvider: Open with FUSE. FilePath: /storage/emulated/0/Download/WolfFilament/WOLF_1_entity-01_20261214_194226_16x9 (1).mp4. Uid: 10121. Media Capabilities Uid: 0. ShouldRedact: false. ShouldTranscode: false
+12-14 19:46:41.118  1516  6459 W MediaProvider: Failed to fetch original file descriptor
+12-14 19:46:41.118  1516  6459 W MediaProvider: java.io.FileNotFoundException: Input file descriptor is already original
+12-14 19:46:41.118  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.getOriginalMediaFormatFileDescriptor(MediaProvider.java:5718)
+12-14 19:46:41.118  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFileCommon(MediaProvider.java:7134)
+12-14 19:46:41.118  1516  6459 W MediaProvider: 	at com.android.providers.media.MediaProvider.openTypedAssetFile(MediaProvider.java:7115)
+12-14 19:46:41.118  1516  6459 W MediaProvider: 	at android.content.ContentProvider$Transport.openTypedAssetFile(ContentProvider.java:548)
+12-14 19:46:41.118  1516  6459 W MediaProvider: 	at android.content.ContentProviderNative.onTransact(ContentProviderNative.java:327)
+12-14 19:46:41.118  1516  6459 W MediaProvider: 	at android.os.Binder.execTransactInternal(Binder.java:1179)
+12-14 19:46:41.118  1516  6459 W MediaProvider: 	at android.os.Binder.execTransact(Binder.java:1143)
+12-14 19:46:41.158   327   327 I Zygote  : Process 5515 exited due to signal 9 (Killed)
+12-14 19:46:41.191   520   567 I libprocessgroup: Successfully killed process cgroup uid 10113 pid 5515 in 43ms
