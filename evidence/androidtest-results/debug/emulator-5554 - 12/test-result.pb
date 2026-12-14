@@ -2,7 +2,7 @@
 
 emulator-5554primary½
 œ
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42è ÿØ€‰Œõ:ì¢ÿØÀùŠûB
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42„¤ÿØÀĞ×Õ:Ÿ¥ÿØ€ª‰B
 emulator-5554primary"‡
 
 logcatandroidñ
@@ -17,7 +17,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo—
 ‰
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2ì¢ÿØ€è­”:í¢ÿØ€ìÁ…B
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2Ÿ¥ÿØÀ¢µ¦:Ÿ¥ÿØÀïâÃB
 emulator-5554primary"ô
 
 logcatandroidŞ
@@ -32,7 +32,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo•
 ˆ
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2í¢ÿØÀ¸Ï:í¢ÿØ€²¿šB
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2Ÿ¥ÿØ€òÌÑ:Ÿ¥ÿØÀö‰ÒB
 emulator-5554primary"ó
 
 logcatandroidİ
@@ -45,9 +45,9 @@
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/meminfo"®
 
 device-info.cpuinfoandroid‹
-ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo±
-–
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2í¢ÿØÀ´©¨:í¢ÿØ€°õ¡B
+ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo°
+•
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2Ÿ¥ÿØÀµàØ: ¥ÿØ€…ÔB
 emulator-5554primary"
 
 logcatandroidë
