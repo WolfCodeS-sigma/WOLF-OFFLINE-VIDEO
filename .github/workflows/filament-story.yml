@@ -11,6 +11,11 @@ name: Filament story to MP4
 
 on:
   workflow_dispatch:
+    inputs:
+      segments:
+        description: 'JSON array of segment numbers to render, e.g. [1] for a smoke test'
+        required: false
+        default: '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30]'
 
 permissions:
   contents: write
@@ -49,7 +54,7 @@ jobs:
       fail-fast: false
       max-parallel: 30
       matrix:
-        segment: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+        segment: ${{ fromJSON(github.event.inputs.segments) }}
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
