@@ -108,8 +108,19 @@ internal class WolfFilamentShotRenderer(
             Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE or Texture.Usage.BLIT_SRC
         )
         .build(engine)
+    // The color pass needs a depth attachment to run at all; a COLOR0-only render target
+    // left the texture untouched on this backend.
+    private val depthTexture: Texture = Texture.Builder()
+        .width(width)
+        .height(height)
+        .levels(1)
+        .sampler(Texture.Sampler.SAMPLER_2D)
+        .format(Texture.InternalFormat.DEPTH24)
+        .usage(Texture.Usage.DEPTH_ATTACHMENT)
+        .build(engine)
     private val renderTarget: RenderTarget = RenderTarget.Builder()
         .texture(RenderTarget.AttachmentPoint.COLOR, colorTexture)
+        .texture(RenderTarget.AttachmentPoint.DEPTH, depthTexture)
         .build(engine)
 
     // Renderer.beginFrame() takes a swap chain in this binding even when the view draws
@@ -375,6 +386,7 @@ internal class WolfFilamentShotRenderer(
         }
         try {
             engine.destroyRenderTarget(renderTarget)
+            engine.destroyTexture(depthTexture)
             engine.destroyTexture(colorTexture)
         } catch (_: Exception) {
         }
