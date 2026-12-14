@@ -157,7 +157,12 @@ class WolfFilamentShotMp4IntegrationTest {
         report.appendLine("retriever: ${width}x$height rotation=$rotation durationMs=$durationMs")
         assertEquals("عرض الفيديو", result.width, width)
         assertEquals("ارتفاع الفيديو", result.height, height)
-        assertTrue("مدة الفيديو غير منطقية: $durationMs", durationMs in 2_300L..2_700L)
+        // The shot length is now an input, so the tolerance follows it instead of assuming
+        // the 2.5 s default that every run used to have.
+        assertTrue(
+            "مدة الفيديو $durationMs مللي بعيدة عن ${spec.durationMs} مللي",
+            kotlin.math.abs(durationMs - spec.durationMs) <= 200L
+        )
 
         // 2) The video track is H.264 and every frame is there at exactly 24 fps.
         val extractor = MediaExtractor()
