@@ -78,10 +78,10 @@ class WolfFilamentShotMp4IntegrationTest {
     }
 
     /** Shot length in milliseconds; `-e shotDurationMs 1000` gives a 24-frame probe. */
-    private fun wantedDurationMs(): Long {
+    private fun wantedDurationMs(): Int {
         val raw = InstrumentationRegistry.getArguments().getString("shotDurationMs")
-        val parsed = raw?.toLongOrNull() ?: 2_500L
-        return parsed.coerceIn(500L, 60_000L)
+        val parsed = raw?.toIntOrNull() ?: 2_500
+        return parsed.coerceIn(500, 60_000)
     }
 
     private fun runShot(characterAsset: String, evidenceName: String) {
