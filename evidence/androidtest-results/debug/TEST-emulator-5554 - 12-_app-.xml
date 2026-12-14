@@ -1,13 +1,15 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" tests="1" failures="1" errors="0" skipped="0" time="12.891" timestamp="2026-12-14T00:39:00" hostname="localhost">
+<testsuite name="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" tests="1" failures="1" errors="0" skipped="0" time="74.028" timestamp="2026-12-14T00:56:27" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 12" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="testSingleFilamentShotProducesPlayableMp4" classname="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" time="1.324">
-    <failure></failure>
+  <testcase name="testSingleFilamentShotProducesPlayableMp4" classname="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" time="71.365">
+    <failure>java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=248.12320000000116, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)
+</failure>
   </testcase>
-  <system-err>Test run failed to complete. Instrumentation run failed due to Process crashed.
-</system-err>
 </testsuite>

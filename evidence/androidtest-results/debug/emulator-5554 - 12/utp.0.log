@@ -37,8 +37,16 @@ INFO: Installing [/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/bu
 INFO: Start logcat streaming.
 INFO: Running Android Instrumentation driver.
 INFO: Copying files from device to host: /sdcard/Android/media/com.wolfcodes.offline/additional_test_output to /home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/emulator-5554 - 12
-WARNING: Failed to retrieve logcat for some test cases. We retrieved logcat for 0 test cases out of 1 tests.
 INFO: Stop logcat streaming.
 INFO: Uninstalling com.wolfcodes.offline for device emulator-5554.
 INFO: Uninstalling com.wolfcodes.offline.test for device emulator-5554.
 SEVERE: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4: FAILED
+java.lang.AssertionError: java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=248.12320000000116, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)
+
+java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=248.12320000000116, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)

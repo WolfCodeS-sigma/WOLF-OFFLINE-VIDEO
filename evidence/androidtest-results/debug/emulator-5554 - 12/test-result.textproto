@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T00:39:00.954234721Z:
+# 2026-12-14T00:56:27.680631811Z:
 test_suite_meta_data {
   scheduled_test_case_count: 1
   device {
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797208727
-      nanos: 819000000
+      seconds: 1797209713
+      nanos: 399000000
     }
     end_time {
-      seconds: 1797208729
-      nanos: 253000000
+      seconds: 1797209784
+      nanos: 822000000
     }
     device {
       id: "emulator-5554"
@@ -27,6 +27,11 @@ test_result {
     }
   }
   test_status: FAILED
+  error {
+    error_message: "java.lang.AssertionError: \330\247\331\204\331\201\330\261\331\212\331\205 \330\271\331\206\330\257 0 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=248.12320000000116, spread=0.0)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)\n"
+    error_type: "java.lang.AssertionError"
+    stack_trace: "java.lang.AssertionError: \330\247\331\204\331\201\330\261\331\212\331\205 \330\271\331\206\330\257 0 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=248.12320000000116, spread=0.0)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)\n"
+  }
   output_artifact {
     label {
       label: "logcat"
@@ -74,13 +79,4 @@ output_artifact {
   }
   type: TEST_DATA
   mime_type: "text/plain"
-}
-issue {
-  namespace {
-    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
-  }
-  severity: SEVERE
-  code: 1
-  name: "INSTRUMENTATION_FAILED"
-  message: "Test run failed to complete. Instrumentation run failed due to Process crashed."
 }
