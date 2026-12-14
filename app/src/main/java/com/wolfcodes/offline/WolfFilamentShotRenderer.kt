@@ -336,14 +336,14 @@ internal class WolfFilamentShotRenderer(
     }
 
     /**
-     * Sets the hard key spot's intensity in lux and logs the level, so one run can walk a
+     * Sets the key light's intensity in lumens and logs the level, so one run can walk a
      * ladder of levels and the frames say which one lands the figure where it belongs.
      */
     private fun setKeyLevel(keyLux: Float) {
         val manager = engine.lightManager
         if (keyLightEntity != 0) manager.setIntensity(keyLightEntity, keyLux)
         currentKeyLux = keyLux
-        Log.i(TAG, "stage: key level $keyLux lux")
+        Log.i(TAG, "stage: key level $keyLux lumen")
     }
 
     /** The camera exposure that the whole shot is graded against. */
@@ -449,20 +449,23 @@ internal class WolfFilamentShotRenderer(
         // why the previous pass read as a bright studio with a pale figure in it. The rim
         // comes from behind the figure so the silhouette separates from the wall, and a dim
         // warm fill from the camera side keeps the floor from being a void.
+        // A punctual key rather than a spot: the point light path is the one measured to
+        // reach the character on this software backend, and a light close to the figure
+        // falls off with distance the same way, which is the whole point of using it. Spot
+        // and point intensities are lumens, not lux - the 60,000 lumen diagnostic lamp at
+        // 1.5 m that used to dominate the shot is the anchor for the ladder below.
         val key = entityManager.create()
-        LightManager.Builder(LightManager.Type.SPOT)
+        LightManager.Builder(LightManager.Type.POINT)
             .color(0.62f, 0.74f, 1.0f)
-            .intensity(40_000f)
-            .position(2.6f, 3.4f, 0.4f)
-            .direction(-0.518f, -0.468f, -0.717f)
-            .falloff(9.0f)
-            .spotLightCone(0.40f, 0.62f)
-            .castShadows(true)
+            .intensity(200_000f)
+            .position(1.6f, 3.0f, -1.4f)
+            .falloff(8.0f)
+            .castShadows(false)
             .build(engine, key)
         scene.addEntity(key)
         lights += key
         keyLightEntity = key
-        Log.i(TAG, "stage: key spot built")
+        Log.i(TAG, "stage: key light built")
 
         val rim = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
@@ -855,7 +858,14 @@ internal class WolfFilamentShotRenderer(
          * frames themselves say which level puts the figure at the target luma instead of
          * one guessed value per run.
          */
-        private val KEY_LEVELS = floatArrayOf(40_000f, 20_000f, 10_000f, 5_000f, 2_500f, 1_250f)
+        private val KEY_LEVELS = floatArrayOf(
+            200_000f,
+            100_000f,
+            50_000f,
+            25_000f,
+            12_500f,
+            6_000f
+        )
 
         const val TAG = "WolfFilamentShot"
     }
