@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T22:46:14.419009233Z:
+# 2026-12-14T22:48:52.759521941Z:
 test_suite_meta_data {
   scheduled_test_case_count: 1
   device {
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "exportStoryScene"
     start_time {
-      seconds: 1797286804
-      nanos: 967000000
+      seconds: 1797286801
+      nanos: 411000000
     }
     end_time {
-      seconds: 1797288372
-      nanos: 683000000
+      seconds: 1797288531
+      nanos: 315000000
     }
     device {
       id: "emulator-5554"
@@ -28,9 +28,9 @@ test_result {
   }
   test_status: FAILED
   error {
-    error_message: "java.lang.AssertionError: \331\201\330\261\331\212\331\205 \330\247\331\204\331\205\331\202\330\267\330\271 \330\271\331\206\330\257 8300 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=6.854901388888885, spread=86.42399999999999)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)\n"
+    error_message: "java.lang.AssertionError: \331\201\330\261\331\212\331\205 \330\247\331\204\331\205\331\202\330\267\330\271 \330\271\331\206\330\257 9217 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=6.777176736111105, spread=86.42399999999999)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)\n"
     error_type: "java.lang.AssertionError"
-    stack_trace: "java.lang.AssertionError: \331\201\330\261\331\212\331\205 \330\247\331\204\331\205\331\202\330\267\330\271 \330\271\331\206\330\257 8300 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=6.854901388888885, spread=86.42399999999999)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)\n"
+    stack_trace: "java.lang.AssertionError: \331\201\330\261\331\212\331\205 \330\247\331\204\331\205\331\202\330\267\330\271 \330\271\331\206\330\257 9217 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=6.777176736111105, spread=86.42399999999999)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)\n"
   }
   output_artifact {
     label {
