@@ -1,0 +1,83 @@
+name: Filament backend matrix
+
+# Temporary experiment workflow: boots one emulator per (API level, GL backend) pair and
+# runs only the isolated Filament surface probe, so one push answers "does Filament put any
+# pixel on a surface here" for every free combination at once. It commits nothing and
+# uploads no artifacts; the probe line is printed straight into the job log.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/filament-backend-matrix.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: api ${{ matrix.api }} / ${{ matrix.gpu }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        api: [31, 34]
+        gpu: [swiftshader_indirect, angle_indirect, guest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-${{ matrix.api }};google_apis;x86_64
+
+      - name: Enable KVM acceleration for the Android emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "This runner does not expose the KVM device required by the emulator." >&2
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+          cache-provider: basic
+
+      - name: Run the isolated surface probe
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
+          emulator-boot-timeout: 1800
+          working-directory: ${{ github.workspace }}
+          script: |
+            set -uo pipefail
+            echo "=== probe on api ${{ matrix.api }} gpu ${{ matrix.gpu }}"
+            adb shell getprop ro.build.version.sdk || true
+            adb shell getprop ro.opengles.version || true
+            gradle --no-daemon :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest || true
+            adb logcat -d > /tmp/probe-log.txt || true
+            echo "=== filament lines"
+            grep -aE "WolfFilamentProbe|Filament: \[|Feature level|FEngine" /tmp/probe-log.txt | tail -40 || true
+            echo "=== probe result line"
+            grep -a "WolfFilamentProbe: probe: image" /tmp/probe-log.txt | tail -1 || echo "no probe result line"
