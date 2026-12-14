@@ -19,13 +19,13 @@
 <tr>
 <td>
 <div class="infoBox" id="tests">
-<div class="counter">0</div>
+<div class="counter">1</div>
 <p>tests</p>
 </div>
 </td>
 <td>
 <div class="infoBox" id="failures">
-<div class="counter">0</div>
+<div class="counter">1</div>
 <p>failures</p>
 </div>
 </td>
@@ -37,7 +37,7 @@
 </td>
 <td>
 <div class="infoBox" id="duration">
-<div class="counter">-</div>
+<div class="counter">22.167s</div>
 <p>duration</p>
 </div>
 </td>
@@ -46,9 +46,9 @@
 </div>
 </td>
 <td>
-<div class="infoBox success" id="successRate">
-<div class="percent">-</div>
-<p>N/A</p>
+<div class="infoBox failures" id="successRate">
+<div class="percent">0%</div>
+<p>successful</p>
 </div>
 </td>
 </tr>
@@ -57,106 +57,64 @@
 <div id="tabs">
 <ul class="tabLinks">
 <li>
-<a href="#tab0">Tool failures</a>
+<a href="#tab0">Failed tests</a>
 </li>
 <li>
-<a href="#tab1">Classes</a>
+<a href="#tab1">Packages</a>
+</li>
+<li>
+<a href="#tab2">Classes</a>
 </li>
 </ul>
 <div id="tab0" class="tab">
-<h2>Tool failures</h2>
-<h2>emulator-5554 - 12</h2>
-<span class="code">
-<pre>ErrorName: UNKNOWN
-NameSpace: DdmlibAndroidDeviceController
-ErrorCode: 1
-ErrorType: TEST
-Message: Failed to install split APK(s): [/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/apk/debug/app-debug.apk]
-Failed to install split APK(s): [/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/apk/debug/app-debug.apk]
-'package install-create -r -t --user 0 -S 61181975' returns error 'Unknown failure: Exception occurred while executing 'install-create':
-java.lang.IllegalStateException: Cannot access system provider: 'settings' before system providers are installed!
-at com.android.server.am.ContentProviderHelper.getContentProviderImpl(ContentProviderHelper.java:337)
-at com.android.server.am.ContentProviderHelper.getContentProvider(ContentProviderHelper.java:125)
-at com.android.server.am.ActivityManagerService.getContentProvider(ActivityManagerService.java:6002)
-at android.app.ActivityThread.acquireProvider(ActivityThread.java:6973)
-at android.app.ContextImpl$ApplicationContentResolver.acquireProvider(ContextImpl.java:3318)
-at android.content.ContentResolver.acquireProvider(ContentResolver.java:2510)
-at android.provider.Settings$ContentProviderHolder.getProvider(Settings.java:2737)
-at android.provider.Settings$NameValueCache.getStringForUser(Settings.java:2910)
-at android.provider.Settings$Global.getStringForUser(Settings.java:15036)
-at android.provider.Settings$Global.getString(Settings.java:15024)
-at android.provider.Settings$Global.getInt(Settings.java:15229)
-at com.android.internal.content.PackageHelper$1.getForceAllowOnExternalSetting(PackageHelper.java:108)
-at com.android.internal.content.PackageHelper.resolveInstallVolume(PackageHelper.java:187)
-at com.android.internal.content.PackageHelper.resolveInstallVolume(PackageHelper.java:147)
-at com.android.internal.content.PackageHelper.resolveInstallVolume(PackageHelper.java:162)
-at com.android.server.pm.PackageInstallerService.createSessionInternal(PackageInstallerService.java:776)
-at com.android.server.pm.PackageInstallerService.createSession(PackageInstallerService.java:561)
-at com.android.server.pm.PackageManagerShellCommand.doCreateSession(PackageManagerShellCommand.java:3143)
-at com.android.server.pm.PackageManagerShellCommand.runInstallCreate(PackageManagerShellCommand.java:1456)
-at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:204)
-at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
-at android.os.ShellCommand.exec(ShellCommand.java:38)
-at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:24627)
-at android.os.Binder.shellCommand(Binder.java:950)
-at android.os.Binder.onTransact(Binder.java:834)
-at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4818)
-at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:8506)
-at android.os.Binder.execTransactInternal(Binder.java:1184)
-at android.os.Binder.execTransact(Binder.java:1143)'
-com.android.ddmlib.InstallException: 'package install-create -r -t --user 0 -S 61181975' returns error 'Unknown failure: Exception occurred while executing 'install-create':
-java.lang.IllegalStateException: Cannot access system provider: 'settings' before system providers are installed!
-at com.android.server.am.ContentProviderHelper.getContentProviderImpl(ContentProviderHelper.java:337)
-at com.android.server.am.ContentProviderHelper.getContentProvider(ContentProviderHelper.java:125)
-at com.android.server.am.ActivityManagerService.getContentProvider(ActivityManagerService.java:6002)
-at android.app.ActivityThread.acquireProvider(ActivityThread.java:6973)
-at android.app.ContextImpl$ApplicationContentResolver.acquireProvider(ContextImpl.java:3318)
-at android.content.ContentResolver.acquireProvider(ContentResolver.java:2510)
-at android.provider.Settings$ContentProviderHolder.getProvider(Settings.java:2737)
-at android.provider.Settings$NameValueCache.getStringForUser(Settings.java:2910)
-at android.provider.Settings$Global.getStringForUser(Settings.java:15036)
-at android.provider.Settings$Global.getString(Settings.java:15024)
-at android.provider.Settings$Global.getInt(Settings.java:15229)
-at com.android.internal.content.PackageHelper$1.getForceAllowOnExternalSetting(PackageHelper.java:108)
-at com.android.internal.content.PackageHelper.resolveInstallVolume(PackageHelper.java:187)
-at com.android.internal.content.PackageHelper.resolveInstallVolume(PackageHelper.java:147)
-at com.android.internal.content.PackageHelper.resolveInstallVolume(PackageHelper.java:162)
-at com.android.server.pm.PackageInstallerService.createSessionInternal(PackageInstallerService.java:776)
-at com.android.server.pm.PackageInstallerService.createSession(PackageInstallerService.java:561)
-at com.android.server.pm.PackageManagerShellCommand.doCreateSession(PackageManagerShellCommand.java:3143)
-at com.android.server.pm.PackageManagerShellCommand.runInstallCreate(PackageManagerShellCommand.java:1456)
-at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:204)
-at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
-at android.os.ShellCommand.exec(ShellCommand.java:38)
-at com.android.server.pm.PackageManagerService.onShellCommand(PackageManagerService.java:24627)
-at android.os.Binder.shellCommand(Binder.java:950)
-at android.os.Binder.onTransact(Binder.java:834)
-at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4818)
-at com.android.server.pm.PackageManagerService.onTransact(PackageManagerService.java:8506)
-at android.os.Binder.execTransactInternal(Binder.java:1184)
-at android.os.Binder.execTransact(Binder.java:1143)'
-	at com.android.ddmlib.SplitApkInstallerBase.createMultiInstallSession(SplitApkInstallerBase.java:124)
-	at com.android.ddmlib.SplitApkInstaller.install(SplitApkInstaller.java:68)
-	at com.android.ddmlib.IDeviceSharedImpl.installPackages(IDeviceSharedImpl.java:395)
-	at com.android.ddmlib.internal.DeviceImpl.lambda$installPackages$34(DeviceImpl.java:1491)
-	at com.android.ddmlib.internal.DeviceImpl.logRun3(DeviceImpl.java:1833)
-	at com.android.ddmlib.internal.DeviceImpl.installPackages(DeviceImpl.java:1488)
-	at com.android.ddmlib.internal.DeviceImpl.lambda$installPackages$35(DeviceImpl.java:1503)
-	at com.android.ddmlib.internal.DeviceImpl.logRun3(DeviceImpl.java:1833)
-	at com.android.ddmlib.internal.DeviceImpl.installPackages(DeviceImpl.java:1499)
-	at com.android.tools.utp.plugins.deviceprovider.ddmlib.DdmlibAndroidDevice.installPackages(DdmlibAndroidDevice.kt:76)
-	at com.android.tools.utp.plugins.deviceprovider.ddmlib.DdmlibAndroidDeviceController$executeAsync$deferred$1.invokeSuspend(DdmlibAndroidDeviceController.kt:259)
-	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
-	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:584)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:793)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:697)
-	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:684)
-
-</pre>
-</span>
+<h2>Failed tests</h2>
+<ul class="linkList">
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Test</th>
+</tr>
+</thead>
+<tr>
+<td class="failures">
+<a href="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.html">WolfFilamentShotMp4IntegrationTest</a>
+</td>
+<td class="failures">
+<a href="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.html#testSingleFilamentShotProducesPlayableMp4">testSingleFilamentShotProducesPlayableMp4</a>
+</td>
+</tr>
+</table>
+</ul>
 </div>
 <div id="tab1" class="tab">
+<h2>Packages</h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Tests</th>
+<th>Failures</th>
+<th>Skipped</th>
+<th>Duration</th>
+<th>Success rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="failures">
+<a href="com.wolfcodes.offline.html">com.wolfcodes.offline</a>
+</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>22.167s</td>
+<td class="failures">0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="tab2" class="tab">
 <h2>Classes</h2>
 <table>
 <thead>
@@ -169,13 +127,23 @@ at android.os.Binder.execTransact(Binder.java:1143)'
 <th>Success rate</th>
 </tr>
 </thead>
-<tbody/>
+<tbody>
+<tr>
+<td class="failures"/>
+<a href="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.html">com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest</a>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>22.167s</td>
+<td class="failures">0%</td>
+</tr>
+</tbody>
 </table>
 </div>
 </div>
 <div id="footer">
 <p>Generated by 
-<a href="http://www.gradle.org">Gradle 8.13</a> at Dec 14, 2026, 1:11:22 AM</p>
+<a href="http://www.gradle.org">Gradle 8.13</a> at Dec 14, 2026, 1:34:38 AM</p>
 </div>
 </div>
 </body>

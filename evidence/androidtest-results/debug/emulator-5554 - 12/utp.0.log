@@ -33,13 +33,20 @@ apks_to_install {
 
 INFO: No installables found in test fixture. Nothing to install.
 INFO: Installing [/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/apk/debug/app-debug.apk] on device emulator-5554.
-SEVERE: Test execution failed with fatal error!
+INFO: Installing [/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk] on device emulator-5554.
+INFO: Start logcat streaming.
+INFO: Running Android Instrumentation driver.
 INFO: Copying files from device to host: /sdcard/Android/media/com.wolfcodes.offline/additional_test_output to /home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/emulator-5554 - 12
-INFO: /sdcard/Android/media/com.wolfcodes.offline/additional_test_output is not a directory
 INFO: Stop logcat streaming.
 INFO: Uninstalling com.wolfcodes.offline for device emulator-5554.
-WARNING: Device emulator-5554 failed to uninstall test APK com.wolfcodes.offline.
-[Failure [DELETE_FAILED_INTERNAL_ERROR]]
 INFO: Uninstalling com.wolfcodes.offline.test for device emulator-5554.
-WARNING: Device emulator-5554 failed to uninstall test APK com.wolfcodes.offline.test.
-[Failure [DELETE_FAILED_INTERNAL_ERROR]]
+SEVERE: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4: FAILED
+java.lang.AssertionError: java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
+
+java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)

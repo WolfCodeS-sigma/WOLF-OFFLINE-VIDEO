@@ -10,29 +10,29 @@ INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentShotMp4Integrati
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=1
-INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=248.12320000000116, spread=0.0)
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 
 INSTRUMENTATION_STATUS: stream=
 Error in testSingleFilamentShotProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest):
-java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=248.12320000000116, spread=0.0)
+java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 
 INSTRUMENTATION_STATUS: test=testSingleFilamentShotProducesPlayableMp4
 INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_RESULT: stream=
 
-Time: 71.434
+Time: 22.375
 There was 1 failure:
 1) testSingleFilamentShotProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest)
-java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=248.12320000000116, spread=0.0)
+java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:140)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 
 FAILURES!!!
 Tests run: 1,  Failures: 1
