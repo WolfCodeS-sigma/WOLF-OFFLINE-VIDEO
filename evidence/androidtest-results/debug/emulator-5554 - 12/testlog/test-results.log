@@ -58,7 +58,7 @@ INSTRUMENTATION_STATUS: test=filamentClearColourReachesADisplaySurface
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 316.572
+Time: 596.573
 
 OK (4 tests)
 
