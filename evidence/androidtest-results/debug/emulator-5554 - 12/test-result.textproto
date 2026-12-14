@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T19:46:43.591759513Z:
+# 2026-12-14T19:47:05.875624295Z:
 test_suite_meta_data {
   scheduled_test_case_count: 5
   device {
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797277346
-      nanos: 621000000
+      seconds: 1797277353
+      nanos: 438000000
     }
     end_time {
-      seconds: 1797277590
-      nanos: 868000000
+      seconds: 1797277613
+      nanos: 500000000
     }
     device {
       id: "emulator-5554"
@@ -70,12 +70,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSecondBakedClipProducesPlayableMp4"
     start_time {
-      seconds: 1797277590
-      nanos: 916000000
+      seconds: 1797277613
+      nanos: 545000000
     }
     end_time {
-      seconds: 1797277592
-      nanos: 25000000
+      seconds: 1797277614
+      nanos: 200000000
     }
     device {
       id: "emulator-5554"

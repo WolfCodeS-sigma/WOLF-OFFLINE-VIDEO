@@ -2,7 +2,7 @@
 
 emulator-5554primary½
 œ
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42¢ÙÀê¨:–Ù€ÂòB
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42©Ù€³íĞ:­Ù€ÊµîB
 emulator-5554primary"‡
 
 logcatandroidñ
@@ -17,7 +17,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo¶
 ˜
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline&testSecondBakedClipProducesPlayableMp42–Ù€šä´:˜ÙÀğõB
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline&testSecondBakedClipProducesPlayableMp42­ÙÀ”ğƒ:®Ù€„¯_B
 emulator-5554primary"„
 
 logcatandroidî
