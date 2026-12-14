@@ -437,12 +437,13 @@ internal class WolfFilamentShotRenderer(
                         // The lit side read (212, 201, 191) against an albedo ratio of
                         // 1 : 0.69 : 0.56, so a neutral term of about a third of the value
                         // was sitting on top of the diffuse and washing the skin out. A
-                        // deeper, more saturated albedo at full roughness and zero specular
-                        // intensity takes the sheen off and lets the hue show.
+                        // deeper, more saturated albedo at full roughness lets the hue show.
+                        // These three are the only uniforms shot_lit declares: asking for
+                        // one it does not have aborts the engine thread inside Filament's
+                        // native layer, which runCatching cannot catch.
                         instance.setParameter("baseColorFactor", 0.40f, 0.24f, 0.16f, 1.0f)
                         instance.setParameter("roughnessFactor", 1.0f)
                         instance.setParameter("metallicFactor", 0.0f)
-                        instance.setParameter("specularIntensity", 0.0f)
                     }.onFailure { Log.w(TAG, "stage: material override failed: ${it.message}") }
                 }
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
