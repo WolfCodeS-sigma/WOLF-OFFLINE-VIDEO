@@ -139,6 +139,16 @@ for a in list(bpy.data.actions):
         bpy.data.actions.remove(a)
 bpy.data.objects.remove(src, do_unlink=True)
 
+# MPFB keeps helper geometry (clothing proxies, eyelashes, teeth) hidden behind a MASK
+# modifier called "Hide helpers". export_apply=False means that mask never reaches the
+# GLB, so the helpers shipped as a robe around the body and slabs at the head.
+for mo in list(human.modifiers):
+    if mo.type == 'MASK':
+        bpy.context.view_layer.objects.active = human
+        human.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=mo.name)
+        print("APPLIED_MASK_MODIFIER:", mo.name, "-> tris", sum(len(p.vertices) - 2 for p in human.data.polygons))
+
 for o in list(bpy.data.objects):
     if o.type == 'MESH' and o is not human and o not in added_objects:
         print("PURGED_NON_CHARACTER_MESH:", o.name, tuple(round(v, 3) for v in o.dimensions))

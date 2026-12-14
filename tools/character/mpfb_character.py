@@ -60,6 +60,16 @@ for img in bpy.data.images:
 total = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 print("TOTAL_TRIS:", total)
 
+# MPFB keeps helper geometry (clothing proxies, eyelashes, teeth) hidden behind a MASK
+# modifier called "Hide helpers". export_apply=False means that mask never reaches the
+# GLB, so the helpers shipped as a robe around the body and slabs at the head.
+for mo in list(human.modifiers):
+    if mo.type == 'MASK':
+        bpy.context.view_layer.objects.active = human
+        human.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=mo.name)
+        print("APPLIED_MASK_MODIFIER:", mo.name, "-> tris", sum(len(p.vertices) - 2 for p in human.data.polygons))
+
 # MPFB leaves a 2 m icosphere proxy in the scene; exporting it puts the character
 # inside a ball (that is what made the Filament frames read as a robe).
 for o in list(bpy.data.objects):
