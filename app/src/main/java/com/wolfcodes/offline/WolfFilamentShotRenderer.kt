@@ -186,7 +186,9 @@ internal class WolfFilamentShotRenderer(
                     4,
                     0,
                     0,
-                    width * 4,
+                    // Filament's JNI takes the stride in pixels, not bytes, and multiplies
+                    // it by the pixel size itself: passing width * 4 overflows the buffer.
+                    width,
                     null,
                     null
                 )
