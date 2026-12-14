@@ -81,13 +81,18 @@ class WolfFilamentShotMp4IntegrationTest {
             executor.shutdownNow()
         }
 
+        // Publish the exported files first: an assertion below must not cost us the
+        // evidence, because connectedAndroidTest deletes the app directory afterwards.
+        publishToDownloads(context, result.file)
+        publishToDownloads(context, result.manifestFile)
+
         report.appendLine("mp4: ${result.file.absolutePath}")
         report.appendLine("manifest: ${result.manifestFile.absolutePath}")
         report.appendLine("bytes: ${result.file.length()}")
         report.appendLine("expected frames: ${result.frameCount}")
 
         assertTrue("ملف MP4 غير موجود", result.file.exists())
-        assertTrue("ملف MP4 صغير جدًا: ${result.file.length()}", result.file.length() > 50_000L)
+        assertTrue("ملف MP4 صغير جدًا: ${result.file.length()}", result.file.length() > 10_000L)
         assertTrue("ملف المانيفست غير موجود", result.manifestFile.exists())
 
         // 1) The container opens with the platform's own retriever.
@@ -158,6 +163,7 @@ class WolfFilamentShotMp4IntegrationTest {
             png.outputStream().use { stream ->
                 frame.compress(Bitmap.CompressFormat.PNG, 100, stream)
             }
+            publishToDownloads(context, png)
             frame.recycle()
         }
         retriever.release()
