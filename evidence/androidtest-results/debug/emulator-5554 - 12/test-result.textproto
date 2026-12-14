@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T06:12:17.062638950Z:
+# 2026-12-14T06:24:21.084139076Z:
 test_suite_meta_data {
   scheduled_test_case_count: 4
   device {
@@ -7,31 +7,26 @@ test_suite_meta_data {
     friendly_name: "primary"
   }
 }
-test_status: FAILED
+test_status: PASSED
 test_result {
   test_case {
     test_class: "WolfFilamentShotMp4IntegrationTest"
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797228597
-      nanos: 98000000
+      seconds: 1797229378
+      nanos: 397000000
     }
     end_time {
-      seconds: 1797228734
-      nanos: 482000000
+      seconds: 1797229457
+      nanos: 733000000
     }
     device {
       id: "emulator-5554"
       friendly_name: "primary"
     }
   }
-  test_status: FAILED
-  error {
-    error_message: "java.lang.AssertionError: \330\247\331\204\331\201\330\261\331\212\331\205 \330\271\331\206\330\257 2300 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=240.8061503472228, spread=20.19659999999999)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)\n"
-    error_type: "java.lang.AssertionError"
-    stack_trace: "java.lang.AssertionError: \330\247\331\204\331\201\330\261\331\212\331\205 \330\271\331\206\330\257 2300 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=240.8061503472228, spread=20.19659999999999)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)\n"
-  }
+  test_status: PASSED
   output_artifact {
     label {
       label: "logcat"
@@ -75,12 +70,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "filamentClearOnTheMainThread"
     start_time {
-      seconds: 1797228734
-      nanos: 524000000
+      seconds: 1797229457
+      nanos: 767000000
     }
     end_time {
-      seconds: 1797228735
-      nanos: 10000000
+      seconds: 1797229458
+      nanos: 425000000
     }
     device {
       id: "emulator-5554"
@@ -131,12 +126,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "plainEglClearProducesPixels"
     start_time {
-      seconds: 1797228735
-      nanos: 19000000
+      seconds: 1797229458
+      nanos: 427000000
     }
     end_time {
-      seconds: 1797228735
-      nanos: 52000000
+      seconds: 1797229458
+      nanos: 454000000
     }
     device {
       id: "emulator-5554"
@@ -187,12 +182,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "filamentClearColourReachesADisplaySurface"
     start_time {
-      seconds: 1797228735
-      nanos: 60000000
+      seconds: 1797229458
+      nanos: 489000000
     }
     end_time {
-      seconds: 1797228735
-      nanos: 299000000
+      seconds: 1797229459
+      nanos: 72000000
     }
     device {
       id: "emulator-5554"
