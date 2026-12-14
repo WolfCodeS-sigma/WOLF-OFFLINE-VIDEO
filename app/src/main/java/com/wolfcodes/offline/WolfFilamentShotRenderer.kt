@@ -900,13 +900,17 @@ internal class WolfFilamentShotRenderer(
          * read a body luma of 56, 800,000 read 72 to 76, and 1,600,000 read 88 to 95 with
          * shadows on, which is the band the shot is graded to.
          */
-        private val KEY_LEVELS = floatArrayOf(1_400_000f)
+        private val KEY_LEVELS = floatArrayOf(1_800_000f)
 
         /** The key sits high on the camera side so the cast shadow runs back and left. */
         private const val KEY_X = 1.8f
         private const val KEY_Y = 3.2f
         private const val KEY_Z = -1.6f
-        private const val KEY_FALLOFF = 6.5f
+        // The far wall sits about 4.4 m from the key and the figure about 3.1 m. At a
+        // falloff of 6.5 the wall still received 70 percent of the light and read as a
+        // soft lit backdrop; 5.0 takes it to 16 percent while the figure keeps 72, and the
+        // intensity is raised to hold the figure at the same luma.
+        private const val KEY_FALLOFF = 5.0f
 
         const val TAG = "WolfFilamentShot"
     }
