@@ -99,6 +99,7 @@ internal class WolfFilamentShotRenderer(
     private var characterAssetLoader: AssetLoader? = null
     private var characterResourceLoader: ResourceLoader? = null
     private var characterAsset: FilamentAsset? = null
+    private var stillCharacterAsset: FilamentAsset? = null
     private var characterAnimator: Animator? = null
     private val characterMaterialSummary = StringBuilder()
 
@@ -127,10 +128,13 @@ internal class WolfFilamentShotRenderer(
     private val characterMaterial: Material = Material.Builder()
         .payload(characterMaterialBuffer, characterMaterialPayload.size)
         .build(engine)
+    // The exact material the control sphere renders with: same shader, same lights. If the
+    // character still comes out flat with this instance, the renderable is the problem and
+    // no character material will fix it.
     private val characterMaterialInstance: MaterialInstance =
-        characterMaterial.createInstance().apply {
+        material.createInstance().apply {
             setParameter("baseColor", 0.52f, 0.36f, 0.29f, 1.0f)
-            setParameter("roughness", 0.85f)
+            setParameter("roughness", 0.6f)
             setParameter("metallic", 0.0f)
         }
     private val meshes = mutableListOf<Mesh>()
@@ -411,8 +415,8 @@ internal class WolfFilamentShotRenderer(
             for (p in 0 until primitives) {
                 // Shadows are half the look: the figure has to cast on the floor and
                 // receive the key, so both flags go on explicitly.
-                renderables.setCastShadows(ri, true)
-                renderables.setReceiveShadows(ri, true)
+                renderables.setCastShadows(ri, false)
+                renderables.setReceiveShadows(ri, false)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
                 renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
@@ -429,6 +433,38 @@ internal class WolfFilamentShotRenderer(
                 }
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
             }
+        }
+        // Second copy of the same GLB, never given an Animator: it stays in the bind pose.
+        // If the still body shades and the animated one does not, skinning is what breaks
+        // the shading normals.
+        characterPayloadBuffer.rewind()
+        val stillAsset = assetLoader.createAsset(characterPayloadBuffer)
+        if (stillAsset != null) {
+            resourceLoader.loadResources(stillAsset)
+            scene.addEntities(stillAsset.entities)
+            val stillRoot = stillAsset.root
+            if (stillRoot != 0) {
+                engine.transformManager.setTransform(
+                    stillRoot,
+                    floatArrayOf(
+                        1f, 0f, 0f, 0f,
+                        0f, 1f, 0f, 0f,
+                        0f, 0f, 1f, 0f,
+                        -0.95f, 0f, -3.2f, 1f
+                    )
+                )
+            }
+            for (entity in stillAsset.entities) {
+                val ri = renderables.getInstance(entity)
+                if (ri == 0) continue
+                renderables.setCastShadows(ri, false)
+                renderables.setReceiveShadows(ri, false)
+                for (p in 0 until renderables.getPrimitiveCount(ri)) {
+                    renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
+                }
+            }
+            stillCharacterAsset = stillAsset
+            Log.i(TAG, "stage: still character loaded, ${stillAsset.entities.size} entities")
         }
         asset.releaseSourceData()
         characterAsset = asset
@@ -571,6 +607,14 @@ internal class WolfFilamentShotRenderer(
             } catch (_: Exception) {
             }
         }
+        stillCharacterAsset?.let { asset ->
+            try {
+                scene.removeEntities(asset.entities)
+                characterAssetLoader?.destroyAsset(asset)
+            } catch (_: Exception) {
+            }
+        }
+        stillCharacterAsset = null
         // Logged again at the end: logcat keeps only the tail, and this line has to survive.
         Log.i(TAG, "stage: character materials: $characterMaterialSummary")
         characterAsset = null
