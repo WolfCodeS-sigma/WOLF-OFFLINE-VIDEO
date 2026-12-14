@@ -100,6 +100,14 @@ internal class WolfFilamentShotRenderer(
         // avoid the post-processing and shadow passes that are enabled by default.
         view.setPostProcessingEnabled(false)
         view.setShadowingEnabled(false)
+        // A distinctive clear colour makes "nothing was drawn" distinguishable from
+        // "something was drawn but the scene is black" in the exported frames.
+        renderer.setClearOptions(
+            Renderer.ClearOptions().apply {
+                clearColor = floatArrayOf(0.10f, 0.20f, 0.35f, 1f)
+                clear = true
+            }
+        )
         camera.setProjection(
             45.0,
             width.toDouble() / height.toDouble(),
@@ -125,7 +133,10 @@ internal class WolfFilamentShotRenderer(
         // Renderer.setPresentationTime() is deliberately not used: on the emulator's
         // software EGL it dereferences a null surface inside eglPresentationTimeANDROID
         // and kills the engine thread.
-        renderer.beginFrame(swapChain, frameTimeNanos)
+        val frameStarted = renderer.beginFrame(swapChain, frameTimeNanos)
+        if (frameIndex == 0) {
+            Log.i(TAG, "stage: beginFrame returned $frameStarted")
+        }
         renderer.render(view)
         renderer.endFrame()
         // The encoder Surface is consumed by MediaCodec, not by a display: wait for the
