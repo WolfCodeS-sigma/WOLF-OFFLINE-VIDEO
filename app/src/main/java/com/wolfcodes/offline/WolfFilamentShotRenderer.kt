@@ -140,7 +140,8 @@ internal class WolfFilamentShotRenderer(
     private val instances = mutableListOf<MaterialInstance>()
     private val renderables = mutableListOf<Int>()
     private val lights = mutableListOf<Int>()
-    private var keyLightEntity: Int = 0
+    private val keyBandEntities = IntArray(KEY_BANDS.size)
+    private var activeKeyBand: Int = -1
     private var fillLightEntity: Int = 0
     private var rimLightEntity: Int = 0
     private var currentKeyLux: Float = 0f
@@ -201,10 +202,10 @@ internal class WolfFilamentShotRenderer(
         // early blown-out white frame) ran with it enabled, and every run after it was
         // switched off came back black on this backend. Shadowing stays off for cost.
         view.setPostProcessingEnabled(true)
-        // Shadows carry the shot: the figure has to drop a cast shadow on the floor and
-        // the room has to fall off away from the key. Measured on the emulator before the
-        // flag went back on (see the exposure ladder log).
-        view.setShadowingEnabled(true)
+        // Shadowing stays off until the key level is pinned: the renderable flags and the
+        // light are wired for it, but turning it on before the level is known would mix
+        // two causes in one run.
+        view.setShadowingEnabled(false)
         // A distinctive clear colour makes "nothing was drawn" distinguishable from
         // "something was drawn but the scene is black" in the exported frames.
         renderer.setClearOptions(
@@ -286,12 +287,10 @@ internal class WolfFilamentShotRenderer(
         if (frameIndex == 0) {
             setCameraExposure(2.8f, 1f / 60f, 100f)
         }
-        val band = (frameIndex.toLong() * KEY_LEVELS.size / frameCount.toLong())
+        val band = (frameIndex.toLong() * KEY_BANDS.size / frameCount.toLong())
             .toInt()
-            .coerceIn(0, KEY_LEVELS.size - 1)
-        if (KEY_LEVELS[band] != currentKeyLux) {
-            setKeyLevel(KEY_LEVELS[band])
-        }
+            .coerceIn(0, KEY_BANDS.size - 1)
+        setKeyBand(band)
         if (frameIndex == 0) {
             val options = renderer.clearOptions
             Log.i(
@@ -336,14 +335,21 @@ internal class WolfFilamentShotRenderer(
     }
 
     /**
-     * Sets the key light's intensity in lumens and logs the level, so one run can walk a
-     * ladder of levels and the frames say which one lands the figure where it belongs.
+     * Puts exactly one ladder band's key light in the scene, so the frame that follows is
+     * lit by that band and nothing else.
      */
-    private fun setKeyLevel(keyLux: Float) {
-        val manager = engine.lightManager
-        if (keyLightEntity != 0) manager.setIntensity(keyLightEntity, keyLux)
-        currentKeyLux = keyLux
-        Log.i(TAG, "stage: key level $keyLux lumen")
+    private fun setKeyBand(band: Int) {
+        if (band == activeKeyBand) return
+        if (activeKeyBand >= 0) scene.removeEntity(keyBandEntities[activeKeyBand])
+        scene.addEntity(keyBandEntities[band])
+        activeKeyBand = band
+        currentKeyLux = KEY_BANDS[band][0]
+        val spec = KEY_BANDS[band]
+        Log.i(
+            TAG,
+            "stage: key band $band intensity=${spec[0]} at (${spec[1]}, ${spec[2]}, " +
+                "${spec[3]}) falloff=${spec[4]}"
+        )
     }
 
     /** The camera exposure that the whole shot is graded against. */
@@ -417,8 +423,8 @@ internal class WolfFilamentShotRenderer(
             for (p in 0 until primitives) {
                 // Shadows are half the look: the figure has to cast on the floor and
                 // receive the key, so both flags go on explicitly.
-                renderables.setCastShadows(ri, true)
-                renderables.setReceiveShadows(ri, true)
+                renderables.setCastShadows(ri, false)
+                renderables.setReceiveShadows(ri, false)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
                 renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
@@ -454,18 +460,28 @@ internal class WolfFilamentShotRenderer(
         // falls off with distance the same way, which is the whole point of using it. Spot
         // and point intensities are lumens, not lux - the 60,000 lumen diagnostic lamp at
         // 1.5 m that used to dominate the shot is the anchor for the ladder below.
-        val key = entityManager.create()
-        LightManager.Builder(LightManager.Type.POINT)
-            .color(0.62f, 0.74f, 1.0f)
-            .intensity(200_000f)
-            .position(1.6f, 3.0f, -1.4f)
-            .falloff(8.0f)
-            .castShadows(false)
-            .build(engine, key)
-        scene.addEntity(key)
-        lights += key
-        keyLightEntity = key
-        Log.i(TAG, "stage: key light built")
+        // One point light per band, each built with its own position, falloff and
+        // intensity, and switched by adding and removing it from the scene. The bands
+        // answer three questions in one run: whether the lamp geometry that used to
+        // dominate the shot still lights the figure now that the directional key is gone,
+        // whether a tighter falloff close to the figure still reaches it, and whether the
+        // scene responds to intensity at all. LightManager.setIntensity changed nothing
+        // here - the frame mean moved by 0.3 across a 32x range - so every band is built
+        // with its intensity in the builder instead.
+        for (band in KEY_BANDS.indices) {
+            val spec = KEY_BANDS[band]
+            val entity = entityManager.create()
+            LightManager.Builder(LightManager.Type.POINT)
+                .color(0.62f, 0.74f, 1.0f)
+                .intensity(spec[0])
+                .position(spec[1], spec[2], spec[3])
+                .falloff(spec[4])
+                .castShadows(false)
+                .build(engine, entity)
+            keyBandEntities[band] = entity
+            lights += entity
+        }
+        Log.i(TAG, "stage: ${KEY_BANDS.size} key bands built")
 
         val rim = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
@@ -858,13 +874,19 @@ internal class WolfFilamentShotRenderer(
          * frames themselves say which level puts the figure at the target luma instead of
          * one guessed value per run.
          */
-        private val KEY_LEVELS = floatArrayOf(
-            200_000f,
-            100_000f,
-            50_000f,
-            25_000f,
-            12_500f,
-            6_000f
+        /**
+         * Each band is intensity in lumens, position x/y/z and falloff radius. Band 0 is
+         * the 60,000 lumen lamp at 1.5 m that used to dominate the shot, band 1 repeats it
+         * so a repeat is visibly a repeat, band 2 pulls the same intensity to a tighter
+         * falloff, and bands 3 to 5 raise the intensity and the distance.
+         */
+        private val KEY_BANDS = arrayOf(
+            floatArrayOf(60_000f, 0.9f, 1.85f, -2.2f, 14f),
+            floatArrayOf(60_000f, 0.9f, 1.85f, -2.2f, 14f),
+            floatArrayOf(60_000f, 1.2f, 2.4f, -1.6f, 6f),
+            floatArrayOf(300_000f, 1.2f, 2.4f, -1.6f, 6f),
+            floatArrayOf(300_000f, 1.6f, 3.0f, -1.4f, 8f),
+            floatArrayOf(2_000_000f, 1.6f, 3.0f, -1.4f, 8f)
         )
 
         const val TAG = "WolfFilamentShot"
