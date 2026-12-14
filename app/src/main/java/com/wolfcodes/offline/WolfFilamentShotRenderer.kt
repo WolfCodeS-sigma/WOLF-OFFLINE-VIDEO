@@ -192,13 +192,12 @@ internal class WolfFilamentShotRenderer(
         // software EGL it dereferences a null surface inside eglPresentationTimeANDROID
         // and kills the engine thread.
         val frameStarted = renderer.beginFrame(swapChain, frameTimeNanos)
-        // Filament is photometric: a directional light's intensity is in lux and the
-        // camera applies a photographic exposure, so a 2.6 lux key light renders as pure
-        // black. The three bands calibrate the useful range in one run.
-        when (frameIndex) {
-            0 -> setExposureLevel(20_000f, 2.8f, 1f / 60f, 400f)
-            20 -> setExposureLevel(20_000f, 2.8f, 1f / 30f, 800f)
-            40 -> setExposureLevel(20_000f, 2.8f, 1f / 15f, 1600f)
+        // Filament is photometric: light intensity is in lux and the camera applies a
+        // photographic exposure. This pair was measured on device - 20,000 lux with
+        // f/2.8, 1/60 s, ISO 400 lands the shot at mean luma 94 with real detail, while
+        // the default exposure (f/16, 1/125, ISO 100) renders the same scene black.
+        if (frameIndex == 0) {
+            setExposureLevel(20_000f, 2.8f, 1f / 60f, 400f)
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
@@ -281,7 +280,7 @@ internal class WolfFilamentShotRenderer(
     private fun buildEntity() {
         val entityColor = floatArrayOf(0.42f, 0.40f, 0.38f, 1f)
         addRenderable(
-            sphereMesh(0f, 1.05f, 0f, 0.45f, 1.05f, 0.45f, rings = 16, segments = 24),
+            sphereMesh(0f, 0.48f, 0f, 0.30f, 0.48f, 0.30f, rings = 16, segments = 24),
             entityColor,
             0.55f,
             0f
@@ -375,9 +374,11 @@ internal class WolfFilamentShotRenderer(
      * face culling the whole frame comes out black.
      */
     private fun updateCamera(progress: Float) {
-        val eyeZ = 2.6 - 0.7 * progress
-        val eyeY = 1.5 + 0.05 * progress
-        camera.lookAt(0.0, eyeY, eyeZ, 0.0, 1.05, 0.0, 0.0, 1.0, 0.0)
+        // Push-in from z = 2.9 to z = 2.2: the entity is 0.96 m tall, so at this distance
+        // it fills about a third of the frame height and the room stays readable behind it.
+        val eyeZ = 2.9 - 0.7 * progress
+        val eyeY = 1.35 + 0.05 * progress
+        camera.lookAt(0.0, eyeY, eyeZ, 0.0, 0.55, 0.0, 0.0, 1.0, 0.0)
     }
 
     fun release() {
