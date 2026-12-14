@@ -2,7 +2,7 @@
 
 emulator-5554primary½
 œ
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42‰çüØ€Û®:‹çüØÀ×õéB
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ĞîüØ€Èâû:ÑîüØÀ‘ÏB
 emulator-5554primary"‡
 
 logcatandroidñ
