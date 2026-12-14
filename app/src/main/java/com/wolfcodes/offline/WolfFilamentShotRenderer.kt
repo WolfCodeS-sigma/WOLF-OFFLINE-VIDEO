@@ -133,7 +133,9 @@ internal class WolfFilamentShotRenderer(
     // no character material will fix it.
     private val characterMaterialInstance: MaterialInstance =
         material.createInstance().apply {
-            setParameter("baseColor", 0.52f, 0.36f, 0.29f, 1.0f)
+            // Pure red: if the body does not turn red, this instance is not the one the
+            // character is drawing with.
+            setParameter("baseColor", 1.0f, 0.0f, 0.0f, 1.0f)
             setParameter("roughness", 0.6f)
             setParameter("metallic", 0.0f)
         }
@@ -420,6 +422,8 @@ internal class WolfFilamentShotRenderer(
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
                 renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
+                val after = renderables.getMaterialInstanceAt(ri, p)
+                characterMaterialSummary.append("->${after?.name}")
                 characterMaterialSummary.append("${asset.getName(entity)}:$name ")
                 // Force the skin's PBR values onto whatever material gltfio bound. If the
                 // body still renders black after this, the material itself is unusable and
@@ -461,6 +465,8 @@ internal class WolfFilamentShotRenderer(
                 renderables.setReceiveShadows(ri, false)
                 for (p in 0 until renderables.getPrimitiveCount(ri)) {
                     renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
+                val after = renderables.getMaterialInstanceAt(ri, p)
+                characterMaterialSummary.append("->${after?.name}")
                 }
             }
             stillCharacterAsset = stillAsset
