@@ -1,20 +1,9 @@
 
 
-emulator-5554primary¡
+emulator-5554primary¼
 ›
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ÎÁÙ€êå:ùÂÙÀÎòîB
-emulator-5554primaryâ
-¡java.lang.AssertionError: Ù…Ø¯Ø© Ø§Ù„ÙÙŠØ¯ÙŠÙˆ ØºÙŠØ± Ù…Ù†Ø·Ù‚ÙŠØ©: 1000
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.runShot(WolfFilamentShotMp4IntegrationTest.kt:160)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:41)
-java.lang.AssertionError¡java.lang.AssertionError: Ù…Ø¯Ø© Ø§Ù„ÙÙŠØ¯ÙŠÙˆ ØºÙŠØ± Ù…Ù†Ø·Ù‚ÙŠØ©: 1000
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.runShot(WolfFilamentShotMp4IntegrationTest.kt:160)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:41)
-"‡
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ÍÎÙÀşÃ(:ÛÏÙ€ÑåöB
+emulator-5554primary"‡
 
 logcatandroidñ
 î/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/logcat-com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest-testSingleFilamentShotProducesPlayableMp4.txt"­
@@ -28,7 +17,7 @@ at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentSh
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfoî)
 ™
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline&testSecondBakedClipProducesPlayableMp42ùÂÙ€õÄ€:ùÂÙ€³ƒB
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline&testSecondBakedClipProducesPlayableMp42ÛÏÙÀ‰¬Š:ÛÏÙÀ¤šB
 emulator-5554primaryÍ(
 org.junit.AssumptionViolatedException: the run clip was not requested
 at org.junit.Assume.assumeTrue(Assume.java:68)
@@ -104,7 +93,7 @@ at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:463)
 at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
 —
 ‰
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2ùÂÙ€™­„:ùÂÙÀ·¼ÅB
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2ÛÏÙÀÈ‚‘:ÜÏÙ€ Ô’B
 emulator-5554primary"ô
 
 logcatandroidŞ
@@ -119,7 +108,7 @@ at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:22
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo•
 ˆ
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2ùÂÙÀÉ°Ç:ùÂÙ€Ã ÔB
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2ÜÏÙÀ­‹”:ÜÏÙ€²È”B
 emulator-5554primary"ó
 
 logcatandroidİ
@@ -134,7 +123,7 @@ at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:22
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo±
 –
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2ùÂÙÀÙÑÖ:úÂÙÀ¡êB
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2ÜÏÙ€ßª™:ÜÏÙ€õÍúB
 emulator-5554primary"
 
 logcatandroidë
