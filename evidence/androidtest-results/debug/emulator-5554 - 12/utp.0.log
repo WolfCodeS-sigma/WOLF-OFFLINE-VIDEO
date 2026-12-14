@@ -41,12 +41,12 @@ INFO: Stop logcat streaming.
 INFO: Uninstalling com.wolfcodes.offline for device emulator-5554.
 INFO: Uninstalling com.wolfcodes.offline.test for device emulator-5554.
 SEVERE: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4: FAILED
-java.lang.AssertionError: java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
+java.lang.AssertionError: java.lang.AssertionError: الفريم عند 2300 مللي فاضي أو أسود (mean=240.8061503472228, spread=20.19659999999999)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
 at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 
-java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
+java.lang.AssertionError: الفريم عند 2300 مللي فاضي أو أسود (mean=240.8061503472228, spread=20.19659999999999)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
 at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
