@@ -23,6 +23,7 @@ bpy.context.view_layer.objects.active = human
 human.select_set(True)
 if human.data.shape_keys:
     bpy.ops.object.shape_key_remove(all=True)
+added_objects = []
 for sub, typ, needle, kind in [
     ("eyes", "mhclo", "High-poly", "Eyes"),
     ("eyebrows", "mhclo", "Eyebrow001", "Eyebrows"),
@@ -33,6 +34,8 @@ for sub, typ, needle, kind in [
         continue
     try:
         obj = HumanService.add_mhclo_asset(path, human, asset_type=kind)
+        if obj:
+            added_objects.append(obj)
         print("ADDED:", kind, name, obj.name if obj else None,
               sum(len(p.vertices) - 2 for p in obj.data.polygons) if obj else 0)
     except Exception as exc:
@@ -136,11 +139,13 @@ for a in list(bpy.data.actions):
         bpy.data.actions.remove(a)
 bpy.data.objects.remove(src, do_unlink=True)
 
+for o in list(bpy.data.objects):
+    if o.type == 'MESH' and o is not human and o not in added_objects:
+        print("PURGED_NON_CHARACTER_MESH:", o.name, tuple(round(v, 3) for v in o.dimensions))
+        bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
-for o in bpy.data.objects:
-    if o.type == 'MESH' and not o.hide_viewport:
-        o.select_set(True)
-rig.select_set(True)
+for o in [human] + added_objects + [rig]:
+    o.select_set(True)
 bpy.context.view_layer.objects.active = rig
 bpy.ops.export_scene.gltf(filepath=os.path.join(out, "wolf-character-walk.glb"),
                           export_format='GLB', use_selection=True,

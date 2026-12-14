@@ -23,6 +23,7 @@ if human.data.shape_keys:
     bpy.ops.object.shape_key_remove(all=True)
 print("HUMAN_TRIS:", sum(len(p.vertices) - 2 for p in human.data.polygons))
 
+added_objects = []
 for sub, typ, needle, kind in [
     ("eyes", "mhclo", "High-poly", "Eyes"),
     ("eyebrows", "mhclo", "Eyebrow001", "Eyebrows"),
@@ -33,6 +34,8 @@ for sub, typ, needle, kind in [
         continue
     try:
         obj = HumanService.add_mhclo_asset(path, human, asset_type=kind)
+        if obj:
+            added_objects.append(obj)
         print("ADDED:", kind, name, obj.name if obj else None,
               sum(len(p.vertices) - 2 for p in obj.data.polygons) if obj else 0)
     except Exception as exc:
@@ -57,7 +60,16 @@ for img in bpy.data.images:
 total = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 print("TOTAL_TRIS:", total)
 
-bpy.ops.object.select_all(action='SELECT')
+# MPFB leaves a 2 m icosphere proxy in the scene; exporting it puts the character
+# inside a ball (that is what made the Filament frames read as a robe).
+for o in list(bpy.data.objects):
+    if o.type == 'MESH' and o is not human and o not in added_objects:
+        print("PURGED_NON_CHARACTER_MESH:", o.name, tuple(round(v, 3) for v in o.dimensions))
+        bpy.data.objects.remove(o, do_unlink=True)
+bpy.ops.object.select_all(action='DESELECT')
+for o in [human] + added_objects + [rig]:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = human
 bpy.ops.export_scene.gltf(filepath=os.path.join(out, "wolf-character.glb"), export_format='GLB',
                           use_selection=True, export_apply=False,
                           export_image_format='AUTO')
@@ -117,7 +129,16 @@ for o in bpy.data.objects:
         print("EYE_MATERIAL:", o.name)
 total = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 print("TOTAL_TRIS_FINAL:", total)
-bpy.ops.object.select_all(action='SELECT')
+# MPFB leaves a 2 m icosphere proxy in the scene; exporting it puts the character
+# inside a ball (that is what made the Filament frames read as a robe).
+for o in list(bpy.data.objects):
+    if o.type == 'MESH' and o is not human and o not in added_objects:
+        print("PURGED_NON_CHARACTER_MESH:", o.name, tuple(round(v, 3) for v in o.dimensions))
+        bpy.data.objects.remove(o, do_unlink=True)
+bpy.ops.object.select_all(action='DESELECT')
+for o in [human] + added_objects + [rig]:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = human
 bpy.ops.export_scene.gltf(filepath=os.path.join(out, "wolf-character.glb"), export_format='GLB',
                           use_selection=True, export_apply=False,
                           export_image_format='AUTO')
