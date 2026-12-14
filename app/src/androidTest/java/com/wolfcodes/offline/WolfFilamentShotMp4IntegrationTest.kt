@@ -34,6 +34,10 @@ class WolfFilamentShotMp4IntegrationTest {
 
     @Test
     fun testSingleFilamentShotProducesPlayableMp4() {
+        org.junit.Assume.assumeTrue(
+            "the run clip was not requested",
+            wantedClips().contains("walk")
+        )
         runShot(
             characterAsset = WolfFilamentShotExporter.CHARACTER_ASSET,
             evidenceName = "walk"
@@ -47,10 +51,37 @@ class WolfFilamentShotMp4IntegrationTest {
      */
     @Test
     fun testSecondBakedClipProducesPlayableMp4() {
+        org.junit.Assume.assumeTrue(
+            "the run clip was not requested",
+            wantedClips().contains("run")
+        )
         runShot(
             characterAsset = WolfFilamentShotExporter.CHARACTER_ASSET_RUN,
             evidenceName = "run"
         )
+    }
+
+    /**
+     * Which clips this run should render.
+     *
+     * The shot used to always render both clips, so a framing change cost 35 minutes
+     * before anyone could look at a single frame. `-e shotClip walk` renders just the walk
+     * clip, which is the one every story segment uses.
+     */
+    private fun wantedClips(): Set<String> {
+        val raw = InstrumentationRegistry.getArguments().getString("shotClip") ?: "both"
+        return when (raw) {
+            "walk" -> setOf("walk")
+            "run" -> setOf("run")
+            else -> setOf("walk", "run")
+        }
+    }
+
+    /** Shot length in milliseconds; `-e shotDurationMs 1000` gives a 24-frame probe. */
+    private fun wantedDurationMs(): Long {
+        val raw = InstrumentationRegistry.getArguments().getString("shotDurationMs")
+        val parsed = raw?.toLongOrNull() ?: 2_500L
+        return parsed.coerceIn(500L, 60_000L)
     }
 
     private fun runShot(characterAsset: String, evidenceName: String) {
@@ -67,7 +98,7 @@ class WolfFilamentShotMp4IntegrationTest {
             seriesNumber = 1,
             shotRevealLevel = 1,
             cameraMovement = "PUSH_IN",
-            durationMs = 2_500,
+            durationMs = wantedDurationMs(),
             seed = 20261213L,
             aspectRatio = "16:9",
             characterAsset = characterAsset
@@ -180,6 +211,14 @@ class WolfFilamentShotMp4IntegrationTest {
                 "الفريم عند $atMs مللي فاضي أو أسود (mean=${stats.first}, spread=${stats.second})",
                 stats.second > 25.0 && stats.first > 8.0
             )
+            val box = measureCharacter(frame)
+            report.appendLine("frame@${atMs}ms character: $box")
+            if (evidenceName == "walk") {
+                // The walk clip is the one every story segment renders, so it has to show a
+                // figure in frame, not a lit room. The run clip is a known empty-room defect
+                // parked for the motion-library pass and is only recorded here.
+                assertCharacterInFrame(box, "كليب المشي عند $atMs مللي")
+            }
             val png = File(outputDir, "filament-shot-frame-$evidenceName-$index.png")
             png.outputStream().use { stream ->
                 frame.compress(Bitmap.CompressFormat.PNG, 100, stream)

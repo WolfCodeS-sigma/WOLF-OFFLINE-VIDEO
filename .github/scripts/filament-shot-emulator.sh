@@ -41,8 +41,19 @@ LOGCAT_PID=$!
 
 mark "stage-02-test-start"
 # Hard ceiling: a hung GPU driver must not eat the whole job again.
+# WOLF_SHOT_CLIP and WOLF_SHOT_DURATION_MS come from shot-render.json through the
+# workflow: a framing probe only needs the walk clip and a couple of dozen frames.
+EXTRA_ARGS=()
+if [ -n "${WOLF_SHOT_CLIP:-}" ]; then
+  EXTRA_ARGS+=("-Pandroid.testInstrumentationRunnerArguments.shotClip=${WOLF_SHOT_CLIP}")
+fi
+if [ -n "${WOLF_SHOT_DURATION_MS:-}" ]; then
+  EXTRA_ARGS+=("-Pandroid.testInstrumentationRunnerArguments.shotDurationMs=${WOLF_SHOT_DURATION_MS}")
+fi
+echo "shot clip=${WOLF_SHOT_CLIP:-both} durationMs=${WOLF_SHOT_DURATION_MS:-2500}"
 timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" || STATUS=$?
+  -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
+  "${EXTRA_ARGS[@]}" || STATUS=$?
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 kill "$LOGCAT_PID" 2>/dev/null || true
 sleep 1

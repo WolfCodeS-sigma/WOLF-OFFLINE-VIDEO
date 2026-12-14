@@ -4,6 +4,13 @@ on:
   push:
     branches:
       - 'milestone/**'
+    # The shot workflow used to run on every push to the branch, so every unrelated commit
+    # spent 35 minutes of emulator time. It now runs when shot-render.json changes, which
+    # makes that file the trigger for a shot run.
+    paths:
+      - 'shot-render.json'
+      - '.github/workflows/filament-single-shot.yml'
+      - '.github/scripts/filament-shot-emulator.sh'
   workflow_dispatch:
 
 permissions:
@@ -104,6 +111,23 @@ jobs:
 
       - name: Build the debug APK
         run: gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug
+
+      - name: Read the shot request
+        run: |
+          set -euo pipefail
+          if [ -f shot-render.json ]; then
+            echo "shot-render.json: $(cat shot-render.json)"
+            python3 - <<'PY' >> "$GITHUB_ENV"
+          import json, pathlib
+          data = json.loads(pathlib.Path('shot-render.json').read_text(encoding='utf-8'))
+          clip = str(data.get('clip', 'both'))
+          duration = str(int(data.get('durationMs', 2500)))
+          print('WOLF_SHOT_CLIP=%s' % clip)
+          print('WOLF_SHOT_DURATION_MS=%s' % duration)
+          PY
+          else
+            echo "no shot-render.json; rendering both clips at the default length"
+          fi
 
       - name: Run the Filament single-shot test on the emulator
         id: emulator

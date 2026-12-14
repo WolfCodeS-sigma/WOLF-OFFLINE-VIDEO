@@ -121,6 +121,11 @@ class WolfStorySceneExportTest {
                     "فريم المقطع عند $atMs مللي فاضي أو أسود (mean=${stats.first}, spread=${stats.second})",
                     stats.second > 25.0 && stats.first > 8.0
                 )
+                // Not black is not the same as not empty: the run clip shipped sixty
+                // frames of bare lit floor. The figure has to be found in the frame.
+                val box = measureCharacter(bitmap)
+                report.appendLine("frame@${atMs}ms character: $box")
+                assertCharacterInFrame(box, "فريم المقطع عند $atMs مللي")
                 bitmap.recycle()
             }
         } finally {

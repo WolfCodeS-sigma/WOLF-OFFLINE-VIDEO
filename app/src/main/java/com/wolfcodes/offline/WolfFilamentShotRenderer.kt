@@ -576,12 +576,17 @@ internal class WolfFilamentShotRenderer(
      * face culling the whole frame comes out black.
      */
     private fun updateCamera(progress: Float) {
-        // A slow push-in down the room toward the figure at z = -3.2. The eye stays at
-        // standing height and the look-at sits on the figure's chest, so the horizon stays
-        // low and the walls lean in as the camera advances.
-        val eyeZ = 1.7 - 0.75 * progress
-        val eyeY = 1.58 - 0.03 * progress
-        camera.lookAt(0.0, eyeY, eyeZ, 0.0, 1.12, -3.2, 0.0, 1.0, 0.0)
+        // A slow push-in down the room toward the figure at z = -3.2.
+        //
+        // Framing is measured, not eyeballed: at 45 degrees vertical over 16:9 the frame is
+        // 0.8284 * distance tall, so the 1.666 m figure fills 54% of the frame at the start
+        // of the move and 66% at the end - inside the half-to-two-thirds the direction calls
+        // for. The look-at is aimed at (-0.9, 0.95): 0.9 m to the left of the figure drops
+        // it on the right third, and 0.95 m high keeps the feet in frame with headroom above
+        // the head. Aiming at the figure's chest put it dead centre, small, in an empty room.
+        val eyeZ = 0.55 - 0.70 * progress
+        val eyeY = 1.62 - 0.02 * progress
+        camera.lookAt(0.0, eyeY, eyeZ, -0.9, 0.95, -3.2, 0.0, 1.0, 0.0)
     }
 
     fun release() {
