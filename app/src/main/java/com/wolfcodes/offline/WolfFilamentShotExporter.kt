@@ -5,8 +5,10 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
-import android.view.Surface
+import android.util.Log
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -14,9 +16,13 @@ import java.util.Locale
 /**
  * Exports one shot with the Filament renderer into a real MP4 file.
  *
- * Pipeline: Filament scene -> MediaCodec (AVC) input Surface -> MediaMuxer -> MP4,
- * then the project's own timestamp pass rewrites presentation times at exactly
- * i / 24 s (R-11.9) because a Surface-backed encoder inherits wall-clock timestamps.
+ * Pipeline: Filament scene -> offscreen colour texture -> RGBA read-back -> I420 ->
+ * MediaCodec (AVC) input buffer -> MediaMuxer -> MP4, then the project's own timestamp
+ * pass rewrites presentation times at exactly i / 24 s (R-11.9).
+ *
+ * The encoder takes byte buffers rather than a Surface: rendering straight into a
+ * MediaCodec input Surface through a Filament swap chain produced black frames on the
+ * emulator's software GL stack, while the read-back path is verifiable pixel by pixel.
  *
  * No FFmpeg and no external encoder: the container and the timing are ours, the codec
  * itself is the Android platform's MediaCodec (R-11.8).
@@ -47,6 +53,7 @@ internal object WolfFilamentShotExporter {
     )
 
     private const val MATERIAL_ASSET = "materials/shot_lit.filamat"
+    private const val TAG = "WolfFilamentShot"
 
     fun dimensionsFor(aspectRatio: String): Pair<Int, Int> =
         if (aspectRatio == "16:9") 1920 to 1080 else 1080 to 1920
@@ -119,7 +126,12 @@ internal object WolfFilamentShotExporter {
         onFrame: (Int) -> Unit
     ) {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
-            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+            // Frames arrive as byte buffers from the renderer's read-back, not from a
+            // Surface, so the encoder is configured for a flexible YUV input.
+            setInteger(
+                MediaFormat.KEY_COLOR_FORMAT,
+                MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
+            )
             setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
@@ -127,28 +139,36 @@ internal object WolfFilamentShotExporter {
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         val info = MediaCodec.BufferInfo()
         val state = MuxerState()
-        var surface: Surface? = null
         var muxer: MediaMuxer? = null
         var renderer: WolfFilamentShotRenderer? = null
         var finished = false
+        val rgba = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
+        val i420 = ByteArray(width * height * 3 / 2)
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            surface = codec.createInputSurface()
             codec.start()
             muxer = MediaMuxer(raw.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            renderer = WolfFilamentShotRenderer(surface, width, height, materialPayload)
+            renderer = WolfFilamentShotRenderer(width, height, materialPayload)
+            Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
             for (frame in 0 until frameCount) {
                 if (frame % (fps * 2) == 0) WolfResourceGuard.ensureSafeToContinue(context)
-                renderer.renderFrame(frame, frameCount, fps)
+                rgba.clear()
+                renderer.renderFrame(frame, frameCount, fps, rgba)
+                rgbaToI420(rgba, i420, width, height)
+                if (frame == 0) {
+                    Log.i(TAG, "stage: frame 0 read-back mean luma ${meanLuma(i420, width, height)}")
+                }
+                queueFrame(codec, i420, frame.toLong() * 1_000_000L / fps.toLong())
                 drain(codec, muxer, info, state, waitForOutput = false)
                 onFrame(frame + 1)
             }
 
-            // The swap chain must be gone before end-of-stream reaches the codec surface.
+            // The renderer owns the engine; it goes down before the stream ends so the
+            // codec finishes draining without the driver thread still rendering.
             renderer.release()
             renderer = null
-            codec.signalEndOfInputStream()
+            signalEndOfStream(codec, frameCount.toLong() * 1_000_000L / fps.toLong())
             var attempts = 0
             while (!state.endOfStream && attempts < 4000) {
                 drain(codec, muxer, info, state, waitForOutput = true)
@@ -159,10 +179,6 @@ internal object WolfFilamentShotExporter {
         } finally {
             try {
                 renderer?.release()
-            } catch (_: Exception) {
-            }
-            try {
-                surface?.release()
             } catch (_: Exception) {
             }
             try {
@@ -183,6 +199,96 @@ internal object WolfFilamentShotExporter {
             }
             if (!finished) raw.delete()
         }
+    }
+
+    private fun queueFrame(codec: MediaCodec, i420: ByteArray, presentationTimeUs: Long) {
+        var index = codec.dequeueInputBuffer(10_000L)
+        var attempts = 0
+        while (index < 0 && attempts < 200) {
+            index = codec.dequeueInputBuffer(10_000L)
+            attempts++
+        }
+        check(index >= 0) { "تعذر الحصول على مخزن إدخال من المرمز" }
+        val buffer = codec.getInputBuffer(index)
+        check(buffer != null) { "مخزن إدخال المرمز غير متاح" }
+        buffer.clear()
+        buffer.put(i420)
+        codec.queueInputBuffer(index, 0, i420.size, presentationTimeUs, 0)
+    }
+
+    private fun signalEndOfStream(codec: MediaCodec, presentationTimeUs: Long) {
+        var index = codec.dequeueInputBuffer(10_000L)
+        var attempts = 0
+        while (index < 0 && attempts < 200) {
+            index = codec.dequeueInputBuffer(10_000L)
+            attempts++
+        }
+        check(index >= 0) { "تعذر إرسال نهاية المسار إلى المرمز" }
+        codec.queueInputBuffer(index, 0, 0, presentationTimeUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+    }
+
+    /**
+     * RGBA8888 -> I420 (BT.601 limited range), the layout MediaCodec expects for
+     * COLOR_FormatYUV420Flexible: a full resolution luma plane followed by the two
+     * half resolution chroma planes, each sample averaged over a 2x2 pixel block.
+     */
+    private fun rgbaToI420(rgba: ByteBuffer, out: ByteArray, width: Int, height: Int) {
+        val ySize = width * height
+        val uSize = ySize / 4
+        var yIndex = 0
+        for (row in 0 until height) {
+            val rowBase = row * width * 4
+            for (col in 0 until width) {
+                val i = rowBase + col * 4
+                val r = rgba.get(i).toInt() and 0xFF
+                val g = rgba.get(i + 1).toInt() and 0xFF
+                val b = rgba.get(i + 2).toInt() and 0xFF
+                out[yIndex++] = clampToByte(((66 * r + 129 * g + 25 * b + 128) shr 8) + 16)
+            }
+        }
+        var uIndex = ySize
+        var vIndex = ySize + uSize
+        var row = 0
+        while (row < height) {
+            val base0 = row * width * 4
+            val base1 = (row + 1) * width * 4
+            var col = 0
+            while (col < width) {
+                var r = 0
+                var g = 0
+                var b = 0
+                for (dy in 0..1) {
+                    val base = if (dy == 0) base0 else base1
+                    for (dx in 0..1) {
+                        val i = base + (col + dx) * 4
+                        r += rgba.get(i).toInt() and 0xFF
+                        g += rgba.get(i + 1).toInt() and 0xFF
+                        b += rgba.get(i + 2).toInt() and 0xFF
+                    }
+                }
+                r /= 4
+                g /= 4
+                b /= 4
+                out[uIndex++] = clampToByte(((-38 * r - 74 * g + 112 * b + 128) shr 8) + 128)
+                out[vIndex++] = clampToByte(((112 * r - 94 * g - 18 * b + 128) shr 8) + 128)
+                col += 2
+            }
+            row += 2
+        }
+    }
+
+    private fun clampToByte(value: Int): Byte {
+        val clamped = if (value < 0) 0 else if (value > 255) 255 else value
+        return clamped.toByte()
+    }
+
+    private fun meanLuma(i420: ByteArray, width: Int, height: Int): Double {
+        val count = width * height
+        var sum = 0L
+        for (index in 0 until count) {
+            sum += (i420[index].toInt() and 0xFF).toLong()
+        }
+        return sum.toDouble() / count.toDouble()
     }
 
     private class MuxerState {

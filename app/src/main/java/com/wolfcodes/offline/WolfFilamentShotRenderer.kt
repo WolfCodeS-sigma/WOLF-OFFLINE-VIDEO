@@ -1,5 +1,6 @@
 package com.wolfcodes.offline
 
+import android.graphics.SurfaceTexture
 import android.util.Log
 import android.view.Surface
 import com.google.android.filament.Box
@@ -12,10 +13,12 @@ import com.google.android.filament.IndexBuffer
 import com.google.android.filament.LightManager
 import com.google.android.filament.Material
 import com.google.android.filament.MaterialInstance
+import com.google.android.filament.RenderTarget
 import com.google.android.filament.RenderableManager
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.SwapChain
+import com.google.android.filament.Texture
 import com.google.android.filament.VertexBuffer
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
@@ -28,9 +31,9 @@ import kotlin.math.sqrt
 /**
  * Filament renderer for a single shot.
  *
- * One procedural environment (floor + four walls) and one entity are rendered directly
- * into the MediaCodec input Surface that the MP4 exporter owns, so the preview path and
- * the export path share the same scene builder and camera rig (R-2.4).
+ * One procedural environment (floor + four walls) and one entity are rendered into an
+ * offscreen colour texture and read back as RGBA bytes, so the preview path and the
+ * export path share the same scene builder and camera rig (R-2.4).
  *
  * The shot is deterministic: frame i is rendered at i / 24 s and the camera path is a
  * pure function of the frame progress (R-2.6, R-2.7). Nothing here reads the wall clock.
@@ -41,7 +44,6 @@ import kotlin.math.sqrt
  * so every vertex carries position + tangent quaternion.
  */
 internal class WolfFilamentShotRenderer(
-    surface: Surface,
     private val width: Int,
     private val height: Int,
     materialPayload: ByteArray
@@ -89,12 +91,36 @@ internal class WolfFilamentShotRenderer(
 
     private val cameraEntity: Int = entityManager.create()
     private val camera: Camera = engine.createCamera(cameraEntity)
-    private val swapChain: SwapChain = engine.createSwapChain(surface)
+
+    // Frames render into an offscreen colour texture and are read back with
+    // Renderer.readPixels: the swap-chain path onto the MediaCodec Surface produced
+    // black frames on the emulator's software GL stack, and this path is verifiable.
+    private val colorTexture: Texture = Texture.Builder()
+        .width(width)
+        .height(height)
+        .levels(1)
+        .sampler(Texture.Sampler.SAMPLER_2D)
+        .format(Texture.InternalFormat.RGBA8)
+        .usage(Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE)
+        .build(engine)
+    private val renderTarget: RenderTarget = RenderTarget.Builder()
+        .texture(RenderTarget.AttachmentPoint.COLOR, colorTexture)
+        .build(engine)
+
+    // Renderer.beginFrame() takes a swap chain in this binding even when the view draws
+    // into an offscreen render target, so the frame driver owns a 1x1 dummy surface.
+    // Nothing is ever read from it: the pixels come from readPixels() on the render target.
+    private val dummyTexture: SurfaceTexture = SurfaceTexture(0).apply {
+        setDefaultBufferSize(1, 1)
+    }
+    private val dummySurface: Surface = Surface(dummyTexture)
+    private val swapChain: SwapChain = engine.createSwapChain(dummySurface)
 
     init {
         Log.i(TAG, "stage: engine ready on thread ${Thread.currentThread().name}")
         view.setScene(scene)
         view.setCamera(camera)
+        view.setRenderTarget(renderTarget)
         view.setViewport(Viewport(0, 0, width, height))
         // SwiftShader on the emulator is a software GL stack: keep the frame cheap and
         // avoid the post-processing and shadow passes that are enabled by default.
@@ -124,8 +150,16 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: scene ready")
     }
 
-    /** Renders frame [frameIndex] of [frameCount] into the encoder Surface. */
-    fun renderFrame(frameIndex: Int, frameCount: Int, fps: Int) {
+    /**
+     * Renders frame [frameIndex] of [frameCount] and, when [rgbaDestination] is given,
+     * reads the rendered pixels back as RGBA bytes before the frame is ended.
+     */
+    fun renderFrame(
+        frameIndex: Int,
+        frameCount: Int,
+        fps: Int,
+        rgbaDestination: ByteBuffer? = null
+    ) {
         val progress = if (frameCount <= 1) 1.0f else frameIndex.toFloat() / (frameCount - 1).toFloat()
         updateCamera(progress)
         val frameTimeNanos = frameIndex.toLong() * 1_000_000_000L / fps.toLong()
@@ -138,6 +172,26 @@ internal class WolfFilamentShotRenderer(
             Log.i(TAG, "stage: beginFrame returned $frameStarted")
         }
         renderer.render(view)
+        if (rgbaDestination != null) {
+            renderer.readPixels(
+                renderTarget,
+                0,
+                0,
+                width,
+                height,
+                Texture.PixelBufferDescriptor(
+                    rgbaDestination,
+                    Texture.Format.RGBA,
+                    Texture.Type.UBYTE,
+                    4,
+                    0,
+                    0,
+                    width * 4,
+                    null,
+                    null
+                )
+            )
+        }
         renderer.endFrame()
         // The encoder Surface is consumed by MediaCodec, not by a display: wait for the
         // driver thread so the presented buffer is queued before the next frame starts.
@@ -302,8 +356,17 @@ internal class WolfFilamentShotRenderer(
         } catch (_: Exception) {
         }
         try {
-            // The swap chain goes first: it is the surface the renderer presented to.
             engine.destroySwapChain(swapChain)
+            dummySurface.release()
+            dummyTexture.release()
+        } catch (_: Exception) {
+        }
+        try {
+            engine.destroyRenderTarget(renderTarget)
+            engine.destroyTexture(colorTexture)
+        } catch (_: Exception) {
+        }
+        try {
             engine.destroyRenderer(renderer)
             engine.destroyView(view)
             engine.destroyScene(scene)
