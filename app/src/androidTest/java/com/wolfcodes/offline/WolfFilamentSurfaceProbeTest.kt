@@ -12,6 +12,7 @@ import android.util.Log
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -38,6 +39,23 @@ class WolfFilamentSurfaceProbeTest {
 
     @Test
     fun filamentClearColourReachesADisplaySurface() {
+        runFilamentProbe("worker-thread")
+    }
+
+    /**
+     * Same probe, but the engine, the renderer and the whole frame loop run on the main
+     * thread, which has a Looper. Filament's Android platform schedules frame callbacks and
+     * SurfaceTexture work through the thread it was created on, so a thread without a
+     * Looper is a real candidate for "frames are accepted but nothing is drawn".
+     */
+    @Test
+    fun filamentClearOnTheMainThread() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            runFilamentProbe("main-thread")
+        }
+    }
+
+    private fun runFilamentProbe(label: String) {
         Filament.init()
         val size = 256
         val engine = Engine.create()
@@ -62,20 +80,24 @@ class WolfFilamentSurfaceProbeTest {
                 }
             )
             val swapChain = engine.createSwapChain(reader.surface)
-            Log.i(TAG, "probe: swap chain created on the ImageReader surface")
+            Log.i(
+                TAG,
+                "probe[$label]: swap chain created on the ImageReader surface, valid=" +
+                    engine.isValidSwapChain(swapChain)
+            )
             var presented = 0
             for (frame in 0 until 5) {
                 val started = renderer.beginFrame(swapChain, frame * 33_000_000L)
                 renderer.render(view)
                 renderer.endFrame()
                 engine.flushAndWait()
-                if (frame == 0) Log.i(TAG, "probe: beginFrame returned $started")
+                if (frame == 0) Log.i(TAG, "probe[$label]: beginFrame returned $started")
                 presented++
             }
-            Log.i(TAG, "probe: $presented frames presented")
+            Log.i(TAG, "probe[$label]: $presented frames presented")
             val image = reader.acquireLatestImage()
             if (image == null) {
-                Log.i(TAG, "probe: no image was produced by the surface")
+                Log.i(TAG, "probe[$label]: no image was produced by the surface")
             } else {
                 try {
                     val plane = image.planes[0]
@@ -104,11 +126,11 @@ class WolfFilamentSurfaceProbeTest {
                         row += 16
                     }
                     if (samples == 0L) {
-                        Log.i(TAG, "probe: image had no readable pixels")
+                        Log.i(TAG, "probe[$label]: image had no readable pixels")
                     } else {
                         Log.i(
                             TAG,
-                            "probe: image r=${red / samples} g=${green / samples} " +
+                            "probe[$label]: image r=${red / samples} g=${green / samples} " +
                                 "b=${blue / samples} a=${alpha / samples} samples=$samples"
                         )
                     }
@@ -126,7 +148,7 @@ class WolfFilamentSurfaceProbeTest {
             engine.destroyRenderer(renderer)
             engine.flushAndWait()
             engine.destroy()
-            Log.i(TAG, "probe: finished")
+            Log.i(TAG, "probe[$label]: finished")
         }
     }
 
