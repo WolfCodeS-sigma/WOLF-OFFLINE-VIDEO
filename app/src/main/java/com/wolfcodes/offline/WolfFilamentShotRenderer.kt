@@ -182,11 +182,13 @@ internal class WolfFilamentShotRenderer(
                 clear = true
             }
         )
-        // Atmospheric fog: it is what puts depth between the camera and the figure and
-        // makes the far wall read as distance instead of a flat panel.
+        // Atmospheric fog is off for this pass. With the 20,000 lux key light, Filament's
+        // in-scattering adds that light along every view ray and the whole frame comes back
+        // white (measured: mean 250 at frame 0 on the emulator). It goes back on with a
+        // small in-scattering size once the character itself is verified.
         view.setFogOptions(
             View.FogOptions().apply {
-                enabled = true
+                enabled = false
                 color = floatArrayOf(0.035f, 0.042f, 0.065f)
                 density = 0.085f
                 height = 0.0f
@@ -237,7 +239,7 @@ internal class WolfFilamentShotRenderer(
         // f/2.8, 1/60 s, ISO 400 lands the shot at mean luma 94 with real detail, while
         // the default exposure (f/16, 1/125, ISO 100) renders the same scene black.
         if (frameIndex == 0) {
-            setExposureLevel(20_000f, 2.8f, 1f / 60f, 800f)
+            setExposureLevel(20_000f, 2.8f, 1f / 60f, 400f)
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
