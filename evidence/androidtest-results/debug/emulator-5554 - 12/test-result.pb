@@ -1,17 +1,46 @@
 
 
-emulator-5554primary€
-œ
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ôıØ€¾Ã¾:ˆıØÀ¦Û‹B
-emulator-5554primaryÀ
-Ğjava.lang.AssertionError: Ø§Ù„ÙØ±ÙŠÙ… Ø¹Ù†Ø¯ 0 Ù…Ù„Ù„ÙŠ ÙØ§Ø¶ÙŠ Ø£Ùˆ Ø£Ø³ÙˆØ¯ (mean=0.0, spread=0.0)
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
-java.lang.AssertionErrorĞjava.lang.AssertionError: Ø§Ù„ÙØ±ÙŠÙ… Ø¹Ù†Ø¯ 0 Ù…Ù„Ù„ÙŠ ÙØ§Ø¶ÙŠ Ø£Ùˆ Ø£Ø³ÙˆØ¯ (mean=0.0, spread=0.0)
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
+emulator-5554primary˜
+›
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42¨§ıØÀÃ“:¯§ıØ€¬ÆÂB
+emulator-5554primaryÙ
+ø
+java.util.concurrent.ExecutionException: java.nio.BufferOverflowException
+at java.util.concurrent.FutureTask.report(FutureTask.java:123)
+at java.util.concurrent.FutureTask.get(FutureTask.java:207)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:75)
+... 32 trimmed
+Caused by: java.nio.BufferOverflowException
+at com.google.android.filament.Renderer.readPixels(Renderer.java:652)
+at com.wolfcodes.offline.WolfFilamentShotRenderer.renderFrame(WolfFilamentShotRenderer.kt:176)
+at com.wolfcodes.offline.WolfFilamentShotExporter.encodeFrames(WolfFilamentShotExporter.kt:157)
+at com.wolfcodes.offline.WolfFilamentShotExporter.export(WolfFilamentShotExporter.kt:86)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4$lambda$1(WolfFilamentShotMp4IntegrationTest.kt:61)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.$r8$lambda$C2bJRTlPDAhMrqOhBhAp8BYHToI(Unknown Source:0)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest$$ExternalSyntheticLambda2.call(D8$$SyntheticClass:0)
+at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+at java.lang.Thread.run(Thread.java:920)
+ajava.nio.BufferOverflowException
+at com.google.android.filament.Renderer.readPixels(Renderer.javaø
+java.util.concurrent.ExecutionException: java.nio.BufferOverflowException
+at java.util.concurrent.FutureTask.report(FutureTask.java:123)
+at java.util.concurrent.FutureTask.get(FutureTask.java:207)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:75)
+... 32 trimmed
+Caused by: java.nio.BufferOverflowException
+at com.google.android.filament.Renderer.readPixels(Renderer.java:652)
+at com.wolfcodes.offline.WolfFilamentShotRenderer.renderFrame(WolfFilamentShotRenderer.kt:176)
+at com.wolfcodes.offline.WolfFilamentShotExporter.encodeFrames(WolfFilamentShotExporter.kt:157)
+at com.wolfcodes.offline.WolfFilamentShotExporter.export(WolfFilamentShotExporter.kt:86)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4$lambda$1(WolfFilamentShotMp4IntegrationTest.kt:61)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.$r8$lambda$C2bJRTlPDAhMrqOhBhAp8BYHToI(Unknown Source:0)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest$$ExternalSyntheticLambda2.call(D8$$SyntheticClass:0)
+at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+at java.lang.Thread.run(Thread.java:920)
 "‡
 
 logcatandroidñ

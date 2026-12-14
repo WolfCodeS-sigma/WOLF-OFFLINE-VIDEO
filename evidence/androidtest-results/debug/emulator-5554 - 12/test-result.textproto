@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T02:06:01.959322435Z:
+# 2026-12-14T02:25:53.700611535Z:
 test_suite_meta_data {
   scheduled_test_case_count: 1
   device {
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797213940
-      nanos: 668000000
+      seconds: 1797215144
+      nanos: 15000000
     }
     end_time {
-      seconds: 1797213960
-      nanos: 293000000
+      seconds: 1797215151
+      nanos: 408000000
     }
     device {
       id: "emulator-5554"
@@ -28,9 +28,9 @@ test_result {
   }
   test_status: FAILED
   error {
-    error_message: "java.lang.AssertionError: \330\247\331\204\331\201\330\261\331\212\331\205 \330\271\331\206\330\257 0 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=0.0, spread=0.0)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)\n"
-    error_type: "java.lang.AssertionError"
-    stack_trace: "java.lang.AssertionError: \330\247\331\204\331\201\330\261\331\212\331\205 \330\271\331\206\330\257 0 \331\205\331\204\331\204\331\212 \331\201\330\247\330\266\331\212 \330\243\331\210 \330\243\330\263\331\210\330\257 (mean=0.0, spread=0.0)\nat org.junit.Assert.fail(Assert.java:89)\nat org.junit.Assert.assertTrue(Assert.java:42)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)\n"
+    error_message: "java.util.concurrent.ExecutionException: java.nio.BufferOverflowException\nat java.util.concurrent.FutureTask.report(FutureTask.java:123)\nat java.util.concurrent.FutureTask.get(FutureTask.java:207)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:75)\n... 32 trimmed\nCaused by: java.nio.BufferOverflowException\nat com.google.android.filament.Renderer.readPixels(Renderer.java:652)\nat com.wolfcodes.offline.WolfFilamentShotRenderer.renderFrame(WolfFilamentShotRenderer.kt:176)\nat com.wolfcodes.offline.WolfFilamentShotExporter.encodeFrames(WolfFilamentShotExporter.kt:157)\nat com.wolfcodes.offline.WolfFilamentShotExporter.export(WolfFilamentShotExporter.kt:86)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4$lambda$1(WolfFilamentShotMp4IntegrationTest.kt:61)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.$r8$lambda$C2bJRTlPDAhMrqOhBhAp8BYHToI(Unknown Source:0)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest$$ExternalSyntheticLambda2.call(D8$$SyntheticClass:0)\nat java.util.concurrent.FutureTask.run(FutureTask.java:266)\nat java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)\nat java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)\nat java.lang.Thread.run(Thread.java:920)\n"
+    error_type: "java.nio.BufferOverflowException\nat com.google.android.filament.Renderer.readPixels(Renderer.java"
+    stack_trace: "java.util.concurrent.ExecutionException: java.nio.BufferOverflowException\nat java.util.concurrent.FutureTask.report(FutureTask.java:123)\nat java.util.concurrent.FutureTask.get(FutureTask.java:207)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:75)\n... 32 trimmed\nCaused by: java.nio.BufferOverflowException\nat com.google.android.filament.Renderer.readPixels(Renderer.java:652)\nat com.wolfcodes.offline.WolfFilamentShotRenderer.renderFrame(WolfFilamentShotRenderer.kt:176)\nat com.wolfcodes.offline.WolfFilamentShotExporter.encodeFrames(WolfFilamentShotExporter.kt:157)\nat com.wolfcodes.offline.WolfFilamentShotExporter.export(WolfFilamentShotExporter.kt:86)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4$lambda$1(WolfFilamentShotMp4IntegrationTest.kt:61)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.$r8$lambda$C2bJRTlPDAhMrqOhBhAp8BYHToI(Unknown Source:0)\nat com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest$$ExternalSyntheticLambda2.call(D8$$SyntheticClass:0)\nat java.util.concurrent.FutureTask.run(FutureTask.java:266)\nat java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)\nat java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)\nat java.lang.Thread.run(Thread.java:920)\n"
   }
   output_artifact {
     label {
