@@ -378,6 +378,22 @@ internal class WolfFilamentShotRenderer(
                 "animations=${animator.animationCount}, " +
                 "duration=${if (animator.animationCount > 0) animator.getAnimationDuration(0) else 0f}s"
         )
+        // Which material did gltfio actually bind? A default material here would explain a
+        // body that renders black no matter how the room is lit.
+        val renderables = engine.renderableManager
+        for (entity in asset.entities) {
+            val ri = renderables.getInstance(entity)
+            if (ri == 0) continue
+            val primitives = renderables.getPrimitiveCount(ri)
+            for (p in 0 until primitives) {
+                val instance = renderables.getMaterialInstanceAt(ri, p)
+                Log.i(
+                    TAG,
+                    "stage: character primitive entity=${asset.getName(entity)} " +
+                        "p=$p material=${instance?.name}"
+                )
+            }
+        }
         asset.releaseSourceData()
         characterAsset = asset
     }
@@ -389,9 +405,9 @@ internal class WolfFilamentShotRenderer(
         // exposure is f/2.8 at 1/60 s and ISO 800, which is the range measured on device.
         val key = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.55f, 0.66f, 0.95f)
-            .intensity(6_000f)
-            .direction(0.12f, -0.35f, 1f)
+            .color(0.72f, 0.80f, 1.0f)
+            .intensity(5_000f)
+            .direction(0.06f, -0.30f, -1f)
             .castShadows(false)
             .build(engine, key)
         scene.addEntity(key)
@@ -401,9 +417,9 @@ internal class WolfFilamentShotRenderer(
 
         val fill = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.90f, 0.55f, 0.35f)
-            .intensity(1_200f)
-            .direction(-0.20f, -0.25f, -1f)
+            .color(0.95f, 0.62f, 0.42f)
+            .intensity(2_500f)
+            .direction(-0.15f, -0.20f, 1f)
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
@@ -413,7 +429,7 @@ internal class WolfFilamentShotRenderer(
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(2_500f)
+            .intensity(800f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
