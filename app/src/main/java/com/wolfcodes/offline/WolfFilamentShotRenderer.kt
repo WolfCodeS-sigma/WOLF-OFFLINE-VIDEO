@@ -459,7 +459,9 @@ internal class WolfFilamentShotRenderer(
             .color(0.72f, 0.80f, 1.0f)
             .intensity(5_000f)
             .direction(0.0f, 0.0f, -1f)
-            .castShadows(true)
+            // Self-shadowing test: with shadows on the key, the character may be shading
+            // itself out of the direct light and reading as flat ambient only.
+            .castShadows(false)
             .build(engine, key)
         scene.addEntity(key)
         lights += key
