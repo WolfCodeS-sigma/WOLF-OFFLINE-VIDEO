@@ -75,7 +75,7 @@ class WolfFilamentSurfaceProbeTest {
             // A View with an empty viewport makes Renderer.render() return immediately,
             // without even the clear pass: the default viewport is 0x0, so it must be set.
             view.setViewport(Viewport(0, 0, size, size))
-            view.setPostProcessingEnabled(false)
+            view.setPostProcessingEnabled(true)
             view.setShadowingEnabled(false)
             renderer.setClearOptions(
                 Renderer.ClearOptions().apply {

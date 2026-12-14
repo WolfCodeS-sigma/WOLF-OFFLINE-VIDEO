@@ -145,9 +145,10 @@ internal class WolfFilamentShotRenderer(
         view.setCamera(camera)
         view.setRenderTarget(renderTarget)
         view.setViewport(Viewport(0, 0, width, height))
-        // SwiftShader on the emulator is a software GL stack: keep the frame cheap and
-        // avoid the post-processing and shadow passes that are enabled by default.
-        view.setPostProcessingEnabled(false)
+        // Post-processing stays ON: the only run that ever produced visible pixels (the
+        // early blown-out white frame) ran with it enabled, and every run after it was
+        // switched off came back black on this backend. Shadowing stays off for cost.
+        view.setPostProcessingEnabled(true)
         view.setShadowingEnabled(false)
         // A distinctive clear colour makes "nothing was drawn" distinguishable from
         // "something was drawn but the scene is black" in the exported frames.
