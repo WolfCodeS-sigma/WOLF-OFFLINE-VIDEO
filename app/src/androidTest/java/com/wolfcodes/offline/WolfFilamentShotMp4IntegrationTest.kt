@@ -34,6 +34,26 @@ class WolfFilamentShotMp4IntegrationTest {
 
     @Test
     fun testSingleFilamentShotProducesPlayableMp4() {
+        runShot(
+            characterAsset = WolfFilamentShotExporter.CHARACTER_ASSET,
+            evidenceName = "walk"
+        )
+    }
+
+    /**
+     * The second official Mixamo clip, baked the same way (in place, baked action, fixed
+     * frame time). Proves the export path is not tied to one baked clip: the same rig, a
+     * different animation, the same contract.
+     */
+    @Test
+    fun testSecondBakedClipProducesPlayableMp4() {
+        runShot(
+            characterAsset = WolfFilamentShotExporter.CHARACTER_ASSET_RUN,
+            evidenceName = "run"
+        )
+    }
+
+    private fun runShot(characterAsset: String, evidenceName: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
@@ -49,7 +69,8 @@ class WolfFilamentShotMp4IntegrationTest {
             cameraMovement = "PUSH_IN",
             durationMs = 2_500,
             seed = 20261213L,
-            aspectRatio = "16:9"
+            aspectRatio = "16:9",
+            characterAsset = characterAsset
         )
 
         // The export runs on a daemon thread with a hard timeout: a stalled GPU driver
@@ -75,7 +96,7 @@ class WolfFilamentShotMp4IntegrationTest {
             result = future.get(10, TimeUnit.MINUTES)
         } catch (timeout: TimeoutException) {
             future.cancel(true)
-            File(outputDir, "filament-shot-report.txt").writeText(report.toString(), Charsets.UTF_8)
+            File(outputDir, "filament-shot-report-$evidenceName.txt").writeText(report.toString(), Charsets.UTF_8)
             throw AssertionError("تصدير اللقطة اتعلّق أكتر من ١٠ دقايق من غير ما يخلص", timeout)
         } finally {
             executor.shutdownNow()
@@ -159,7 +180,7 @@ class WolfFilamentShotMp4IntegrationTest {
                 "الفريم عند $atMs مللي فاضي أو أسود (mean=${stats.first}, spread=${stats.second})",
                 stats.second > 25.0 && stats.first > 8.0
             )
-            val png = File(outputDir, "filament-shot-frame-$index.png")
+            val png = File(outputDir, "filament-shot-frame-$evidenceName-$index.png")
             png.outputStream().use { stream ->
                 frame.compress(Bitmap.CompressFormat.PNG, 100, stream)
             }
@@ -168,7 +189,7 @@ class WolfFilamentShotMp4IntegrationTest {
         }
         retriever.release()
 
-        val reportFile = File(outputDir, "filament-shot-report.txt")
+        val reportFile = File(outputDir, "filament-shot-report-$evidenceName.txt")
         reportFile.writeText(report.toString(), Charsets.UTF_8)
 
         // connectedAndroidTest uninstalls the app when the run ends, which deletes the
@@ -177,9 +198,9 @@ class WolfFilamentShotMp4IntegrationTest {
         listOf(
             result.file,
             result.manifestFile,
-            File(outputDir, "filament-shot-frame-0.png"),
-            File(outputDir, "filament-shot-frame-1.png"),
-            File(outputDir, "filament-shot-frame-2.png"),
+            File(outputDir, "filament-shot-frame-$evidenceName-0.png"),
+            File(outputDir, "filament-shot-frame-$evidenceName-1.png"),
+            File(outputDir, "filament-shot-frame-$evidenceName-2.png"),
             reportFile
         ).forEach { file -> publishToDownloads(context, file) }
     }

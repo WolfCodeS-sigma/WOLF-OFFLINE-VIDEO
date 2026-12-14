@@ -39,7 +39,12 @@ internal object WolfFilamentShotExporter {
         val cameraMovement: String,
         val durationMs: Int,
         val seed: Long,
-        val aspectRatio: String = "9:16"
+        val aspectRatio: String = "9:16",
+        /**
+         * Which baked character asset the shot renders. Each asset carries the same rigged
+         * body with one baked clip, so switching clips is switching this name.
+         */
+        val characterAsset: String = CHARACTER_ASSET
     )
 
     data class Result(
@@ -53,7 +58,8 @@ internal object WolfFilamentShotExporter {
     )
 
     private const val MATERIAL_ASSET = "materials/shot_lit.filamat"
-    private const val CHARACTER_ASSET = "character/wolf-character-walk.glb"
+    const val CHARACTER_ASSET = "character/wolf-character-walk.glb"
+    const val CHARACTER_ASSET_RUN = "character/wolf-character-run.glb"
     private const val CHARACTER_MATERIAL_ASSET = "materials/wolf_character.filamat"
     private const val TAG = "WolfFilamentShot"
 
@@ -78,7 +84,7 @@ internal object WolfFilamentShotExporter {
         val materialPayload = context.assets.open(MATERIAL_ASSET).use { it.readBytes() }
         // The rigged character ships as a GLB inside the APK, so the shot has a real
         // model with a skeleton instead of primitives.
-        val characterPayload = context.assets.open(CHARACTER_ASSET).use { it.readBytes() }
+        val characterPayload = context.assets.open(spec.characterAsset).use { it.readBytes() }
         val characterMaterialPayload =
             context.assets.open(CHARACTER_MATERIAL_ASSET).use { it.readBytes() }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
