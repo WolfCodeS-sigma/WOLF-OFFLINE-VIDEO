@@ -19,6 +19,7 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
       - name: Commit a start marker to the branch
+        continue-on-error: true
         run: |
           set -euo pipefail
           mkdir -p evidence
@@ -30,9 +31,26 @@ jobs:
           } > evidence/run-started.txt
           git config user.name "wolf-ci"
           git config user.email "ci@wolfcodes.local"
-          git add evidence/run-started.txt
-          git commit -m "ci: filament shot run started (${{ github.run_number }})"
-          git push origin HEAD:${{ github.ref_name }}
+          # Two workflows push to this branch, so a plain push here races and fails the
+          # whole run before the tests even start. The marker is bookkeeping: retry it, and
+          # never let it stop the render.
+          for attempt in 1 2 3 4 5 6; do
+            git fetch --quiet origin || true
+            git reset --quiet --mixed "origin/${{ github.ref_name }}" || true
+            git add -f evidence/run-started.txt
+            if git diff --cached --quiet; then
+              echo "Nothing to announce."
+              exit 0
+            fi
+            git commit -q -m "ci: filament shot run started (${{ github.run_number }})" || true
+            if git push --quiet origin "HEAD:${{ github.ref_name }}"; then
+              echo "Announced on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected on attempt $attempt; retrying."
+            sleep $((attempt * 4))
+          done
+          echo "Could not announce after 6 attempts; continuing anyway."
 
   filament-shot:
     name: Render one Filament shot on an Android 12 emulator and commit the MP4
