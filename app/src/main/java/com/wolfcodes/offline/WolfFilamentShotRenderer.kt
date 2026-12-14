@@ -127,13 +127,15 @@ internal class WolfFilamentShotRenderer(
     private val characterMaterial: Material = Material.Builder()
         .payload(characterMaterialBuffer, characterMaterialPayload.size)
         .build(engine)
-    // The exact material the control sphere renders with: same shader, same lights. If the
-    // character still comes out flat with this instance, the renderable is the problem and
-    // no character material will fix it.
+    // The material instance every character primitive renders with. The skin values live
+    // here, not in the per-primitive block further down: that block wrote to the gltfio
+    // instance it had just replaced, so its values never reached the screen and the skin
+    // kept the (0.52, 0.36, 0.29) at roughness 0.6 set here - a glossy tan whose broad
+    // specular read as a white sheen over the hue. Deeper albedo, full roughness.
     private val characterMaterialInstance: MaterialInstance =
         material.createInstance().apply {
-            setParameter("baseColor", 0.52f, 0.36f, 0.29f, 1.0f)
-            setParameter("roughness", 0.6f)
+            setParameter("baseColor", 0.40f, 0.24f, 0.16f, 1.0f)
+            setParameter("roughness", 0.95f)
             setParameter("metallic", 0.0f)
         }
     private val meshes = mutableListOf<Mesh>()
@@ -429,23 +431,9 @@ internal class WolfFilamentShotRenderer(
                 val after = renderables.getMaterialInstanceAt(ri, p)
                 characterMaterialSummary.append("->${after?.name}")
                 characterMaterialSummary.append("${asset.getName(entity)}:$name ")
-                // Force the skin's PBR values onto whatever material gltfio bound. If the
-                // body still renders black after this, the material itself is unusable and
-                // the numbers below say which one it is.
-                if (instance != null) {
-                    runCatching {
-                        // The lit side read (212, 201, 191) against an albedo ratio of
-                        // 1 : 0.69 : 0.56, so a neutral term of about a third of the value
-                        // was sitting on top of the diffuse and washing the skin out. A
-                        // deeper, more saturated albedo at full roughness lets the hue show.
-                        // These three are the only uniforms shot_lit declares: asking for
-                        // one it does not have aborts the engine thread inside Filament's
-                        // native layer, which runCatching cannot catch.
-                        instance.setParameter("baseColorFactor", 0.40f, 0.24f, 0.16f, 1.0f)
-                        instance.setParameter("roughnessFactor", 1.0f)
-                        instance.setParameter("metallicFactor", 0.0f)
-                    }.onFailure { Log.w(TAG, "stage: material override failed: ${it.message}") }
-                }
+                // The skin values live on characterMaterialInstance, which is the instance
+                // every primitive is switched to above. Writing them here would land on the
+                // gltfio instance that was just replaced.
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
             }
         }
