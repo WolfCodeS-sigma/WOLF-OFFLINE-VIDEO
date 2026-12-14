@@ -43,6 +43,28 @@ for sub, typ, needle, kind in [
 
 tris = sum(len(p.vertices) - 2 for p in human.data.polygons)
 rig = HumanService.add_builtin_rig(human, "mixamo", import_weights=True)
+
+# MPFB adds the eyes and eyebrows as separate objects before the rig exists, so the rig
+# only weights the body and those two meshes ship unskinned: no JOINTS_0, no WEIGHTS_0,
+# and they sit at a fixed point in space instead of in the face. Skin them 100 percent to
+# the head bone so they follow the head in every pose, for every character from the
+# library, not just this one.
+head_bone = next((b.name for b in rig.data.bones if b.name.lower().endswith("head")), None)
+if head_bone is None:
+    raise RuntimeError("the rig has no head bone to skin the eyes and eyebrows to")
+for obj in added_objects:
+    if obj.type != 'MESH':
+        continue
+    for existing_group in list(obj.vertex_groups):
+        obj.vertex_groups.remove(existing_group)
+    head_group = obj.vertex_groups.new(name=head_bone)
+    head_group.add(list(range(len(obj.data.vertices))), 1.0, 'REPLACE')
+    if not any(m.type == 'ARMATURE' for m in obj.modifiers):
+        armature_modifier = obj.modifiers.new(name="Armature", type='ARMATURE')
+        armature_modifier.object = rig
+    obj.parent = rig
+    obj.matrix_parent_inverse = rig.matrix_world.inverted()
+    print("SKINNED_TO_HEAD:", obj.name, head_bone, len(obj.data.vertices))
 print("BONES:", len(rig.data.bones))
 mod = human.modifiers.new(name="decimate", type='DECIMATE')
 mod.ratio = 24000.0 / float(tris)
