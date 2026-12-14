@@ -313,7 +313,8 @@ internal class WolfFilamentShotRenderer(
         val manager = engine.lightManager
         if (keyLightEntity != 0) manager.setIntensity(keyLightEntity, keyLux)
         if (fillLightEntity != 0) manager.setIntensity(fillLightEntity, keyLux * 0.25f)
-        indirectLight?.setIntensity(keyLux * 0.05f)
+        // The ambient level is owned by buildLights(); overriding it here silently
+        // cancelled every ambient value set there.
         // Filament's default camera exposure (f/16, 1/125 s, ISO 100) is tuned for bright
         // daylight: an indoor 20,000 lux scene comes back as 1/255. The bands raise the
         // exposure by roughly two orders of magnitude to find the usable range in one run.
@@ -452,7 +453,7 @@ internal class WolfFilamentShotRenderer(
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(300f)
+            .intensity(1_200f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
