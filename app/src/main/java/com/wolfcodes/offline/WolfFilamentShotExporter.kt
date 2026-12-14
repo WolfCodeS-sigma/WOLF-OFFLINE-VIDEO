@@ -53,7 +53,7 @@ internal object WolfFilamentShotExporter {
     )
 
     private const val MATERIAL_ASSET = "materials/shot_lit.filamat"
-    private const val CHARACTER_ASSET = "character/wolf-character.glb"
+    private const val CHARACTER_ASSET = "character/wolf-character-walk.glb"
     private const val TAG = "WolfFilamentShot"
 
     fun dimensionsFor(aspectRatio: String): Pair<Int, Int> =

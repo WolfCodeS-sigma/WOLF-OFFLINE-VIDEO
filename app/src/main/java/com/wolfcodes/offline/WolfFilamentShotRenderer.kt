@@ -22,6 +22,7 @@ import com.google.android.filament.Texture
 import com.google.android.filament.VertexBuffer
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
+import com.google.android.filament.gltfio.Animator
 import com.google.android.filament.gltfio.AssetLoader
 import com.google.android.filament.gltfio.FilamentAsset
 import com.google.android.filament.gltfio.MaterialProvider
@@ -97,6 +98,7 @@ internal class WolfFilamentShotRenderer(
     private var characterAssetLoader: AssetLoader? = null
     private var characterResourceLoader: ResourceLoader? = null
     private var characterAsset: FilamentAsset? = null
+    private var characterAnimator: Animator? = null
 
     // Filament reads the material payload through its native address, so the buffer
     // must be direct; a heap buffer gives the JNI layer a bogus pointer.
@@ -228,6 +230,18 @@ internal class WolfFilamentShotRenderer(
     ) {
         val progress = if (frameCount <= 1) 1.0f else frameIndex.toFloat() / (frameCount - 1).toFloat()
         updateCamera(progress)
+        characterAnimator?.let { animator ->
+            if (animator.animationCount > 0) {
+                val duration = animator.getAnimationDuration(0)
+                val clipTime = if (duration > 0f) {
+                    (frameIndex.toFloat() / fps.toFloat()) % duration
+                } else {
+                    0f
+                }
+                animator.applyAnimation(0, clipTime)
+                animator.updateBoneMatrices()
+            }
+        }
         val frameTimeNanos = frameIndex.toLong() * 1_000_000_000L / fps.toLong()
         // Frame timing is fixed at i / fps by the exporter's timestamp pass (R-11.9).
         // Renderer.setPresentationTime() is deliberately not used: on the emulator's
@@ -353,9 +367,19 @@ internal class WolfFilamentShotRenderer(
             )
             engine.transformManager.setTransform(root, matrix)
         }
+        // The walk is baked into the GLB, so the shot drives it by time instead of by
+        // wall clock: frame i samples the clip at i / fps, which keeps the frame pure
+        // (R-2.6).
+        val animator = asset.instance.animator
+        characterAnimator = animator
+        Log.i(
+            TAG,
+            "stage: character loaded, ${asset.entities.size} entities, root=$root, " +
+                "animations=${animator.animationCount}, " +
+                "duration=${if (animator.animationCount > 0) animator.getAnimationDuration(0) else 0f}s"
+        )
         asset.releaseSourceData()
         characterAsset = asset
-        Log.i(TAG, "stage: character loaded, ${asset.entities.size} entities, root=$root")
     }
 
     private fun buildLights() {
@@ -465,6 +489,7 @@ internal class WolfFilamentShotRenderer(
             }
         }
         characterAsset = null
+        characterAnimator = null
         try {
             characterResourceLoader?.destroy()
         } catch (_: Exception) {
