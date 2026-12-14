@@ -1,9 +1,18 @@
 
 
-emulator-5554primaryô
-w
-WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2×ÖÙÀ¥­U:ºÜÙ€™›B
-emulator-5554primary"ä
+emulator-5554primary°
+x
+WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2£×ÙÀ¼õr:¢éÙÀşÕœB
+emulator-5554primary¸
+Ìjava.lang.AssertionError: ÙØ±ÙŠÙ… Ø§Ù„Ù…Ù‚Ø·Ø¹ Ø¹Ù†Ø¯ 12258 Ù…Ù„Ù„ÙŠ ÙØ§Ø¶ÙŠ Ø£Ùˆ Ø£Ø³ÙˆØ¯ (mean=6.753229166666662, spread=86.42399999999999)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+java.lang.AssertionErrorÌjava.lang.AssertionError: ÙØ±ÙŠÙ… Ø§Ù„Ù…Ù‚Ø·Ø¹ Ø¹Ù†Ø¯ 12258 Ù…Ù„Ù„ÙŠ ÙØ§Ø¶ÙŠ Ø£Ùˆ Ø£Ø³ÙˆØ¯ (mean=6.753229166666662, spread=86.42399999999999)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+"ä
 
 logcatandroidÎ
 Ë/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/logcat-com.wolfcodes.offline.WolfStorySceneExportTest-exportStoryScene.txt"­
