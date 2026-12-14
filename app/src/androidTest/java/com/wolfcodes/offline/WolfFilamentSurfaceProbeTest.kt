@@ -2,7 +2,15 @@ package com.wolfcodes.offline
 
 import android.graphics.PixelFormat
 import android.media.ImageReader
+import android.opengl.EGL14
+import android.opengl.EGLConfig
+import android.opengl.EGLContext
+import android.opengl.EGLDisplay
+import android.opengl.EGLSurface
+import android.opengl.GLES20
 import android.util.Log
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
@@ -122,7 +130,99 @@ class WolfFilamentSurfaceProbeTest {
         }
     }
 
+    /**
+     * Control experiment: does plain OpenGL ES work inside this app on this emulator?
+     *
+     * No Filament at all - a raw EGL context on a pbuffer, one glClearColor and one
+     * glClear, then glReadPixels. If this reads back the clear colour, the GL stack works
+     * in the app process and the problem is Filament's own rendering path. If it reads
+     * zeros, the emulator's GL is not usable for this app at all.
+     */
+    @Test
+    fun plainEglClearProducesPixels() {
+        val display: EGLDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        val version = IntArray(2)
+        check(EGL14.eglInitialize(display, version, 0, version, 1)) {
+            "eglInitialize failed"
+        }
+        val attributes = intArrayOf(
+            EGL14.EGL_RED_SIZE, 8,
+            EGL14.EGL_GREEN_SIZE, 8,
+            EGL14.EGL_BLUE_SIZE, 8,
+            EGL14.EGL_ALPHA_SIZE, 8,
+            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT,
+            EGL14.EGL_NONE
+        )
+        val configs = arrayOfNulls<EGLConfig>(1)
+        val configCount = IntArray(1)
+        check(EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, configCount, 0)) {
+            "eglChooseConfig failed"
+        }
+        check(configCount[0] > 0) { "no EGL config for an ES2 pbuffer" }
+        val contextAttributes = intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE)
+        val context: EGLContext = EGL14.eglCreateContext(
+            display,
+            configs[0],
+            EGL14.EGL_NO_CONTEXT,
+            contextAttributes,
+            0
+        )
+        check(context != EGL14.EGL_NO_CONTEXT) { "eglCreateContext failed" }
+        val surfaceAttributes = intArrayOf(
+            EGL14.EGL_WIDTH, SIZE,
+            EGL14.EGL_HEIGHT, SIZE,
+            EGL14.EGL_NONE
+        )
+        val surface: EGLSurface = EGL14.eglCreatePbufferSurface(display, configs[0], surfaceAttributes, 0)
+        check(surface != EGL14.EGL_NO_SURFACE) { "eglCreatePbufferSurface failed" }
+        check(EGL14.eglMakeCurrent(display, surface, surface, context)) {
+            "eglMakeCurrent failed"
+        }
+        GLES20.glViewport(0, 0, SIZE, SIZE)
+        GLES20.glClearColor(1f, 0f, 1f, 1f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        GLES20.glFinish()
+        val pixels = ByteBuffer.allocateDirect(SIZE * SIZE * 4).order(ByteOrder.nativeOrder())
+        GLES20.glReadPixels(0, 0, SIZE, SIZE, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixels)
+        val error = GLES20.glGetError()
+        var red = 0L
+        var green = 0L
+        var blue = 0L
+        var alpha = 0L
+        var samples = 0L
+        var row = 0
+        while (row < SIZE) {
+            var column = 0
+            while (column < SIZE) {
+                val index = (row * SIZE + column) * 4
+                red += (pixels.get(index).toInt() and 0xFF).toLong()
+                green += (pixels.get(index + 1).toInt() and 0xFF).toLong()
+                blue += (pixels.get(index + 2).toInt() and 0xFF).toLong()
+                alpha += (pixels.get(index + 3).toInt() and 0xFF).toLong()
+                samples++
+                column += 16
+            }
+            row += 16
+        }
+        Log.i(
+            TAG,
+            "probe: plain egl glError=$error r=${red / samples} g=${green / samples} " +
+                "b=${blue / samples} a=${alpha / samples} samples=$samples"
+        )
+        EGL14.eglMakeCurrent(
+            display,
+            EGL14.EGL_NO_SURFACE,
+            EGL14.EGL_NO_SURFACE,
+            EGL14.EGL_NO_CONTEXT
+        )
+        EGL14.eglDestroySurface(display, surface)
+        EGL14.eglDestroyContext(display, context)
+        EGL14.eglTerminate(display)
+    }
+
     private companion object {
         const val TAG = "WolfFilamentProbe"
+        const val SIZE = 256
     }
 }
