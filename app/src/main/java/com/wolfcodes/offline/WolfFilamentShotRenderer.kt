@@ -65,22 +65,10 @@ internal class WolfFilamentShotRenderer(
         true
     }
 
-    // The emulator's GL stack reports feature level 1 through the SwiftShader translator and
-    // renders nothing (every frame comes back black). Vulkan is tried first, because it goes
-    // around that translator entirely; OpenGL stays as the fallback so the app still runs on
-    // a device without a Vulkan driver.
-    private val engine: Engine = run {
-        val vulkan = runCatching {
-            Engine.Builder().backend(Engine.Backend.VULKAN).build()
-        }.getOrNull()
-        if (vulkan != null) {
-            Log.i(TAG, "stage: engine built with the VULKAN backend")
-            vulkan
-        } else {
-            Log.i(TAG, "stage: engine built with the OPENGL backend (Vulkan unavailable)")
-            Engine.create()
-        }
-    }
+    // Filament's Vulkan backend was tried on this emulator and its device was created and
+    // torn down inside the same second, then the process crashed, so the engine stays on
+    // OpenGL, which is the backend that renders here.
+    private val engine: Engine = Engine.create()
     private val renderer: Renderer = engine.createRenderer()
     private val scene: Scene = engine.createScene()
     private val view: View = engine.createView()
@@ -102,6 +90,8 @@ internal class WolfFilamentShotRenderer(
     private val instances = mutableListOf<MaterialInstance>()
     private val renderables = mutableListOf<Int>()
     private val lights = mutableListOf<Int>()
+    private var keyLightEntity: Int = 0
+    private var fillLightEntity: Int = 0
     private var indirectLight: IndirectLight? = null
 
     private val cameraEntity: Int = entityManager.create()
@@ -137,40 +127,6 @@ internal class WolfFilamentShotRenderer(
         .texture(RenderTarget.AttachmentPoint.COLOR, colorTexture)
         .texture(RenderTarget.AttachmentPoint.DEPTH, depthTexture)
         .build(engine)
-
-    // Diagnostic probes: a 256x256 target rendered with nothing but the clear colour, and
-    // the same target rendered with the real scene. They answer, in one run, whether the
-    // clear reaches a render target at all and whether the scene geometry draws into one.
-    private val probeColor: Texture = Texture.Builder()
-        .width(PROBE_SIZE)
-        .height(PROBE_SIZE)
-        .levels(1)
-        .sampler(Texture.Sampler.SAMPLER_2D)
-        .format(Texture.InternalFormat.RGBA8)
-        .usage(
-            Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE or Texture.Usage.BLIT_SRC
-        )
-        .build(engine)
-    private val probeDepth: Texture = Texture.Builder()
-        .width(PROBE_SIZE)
-        .height(PROBE_SIZE)
-        .levels(1)
-        .sampler(Texture.Sampler.SAMPLER_2D)
-        .format(Texture.InternalFormat.DEPTH24)
-        .usage(Texture.Usage.DEPTH_ATTACHMENT)
-        .build(engine)
-    private val probeTarget: RenderTarget = RenderTarget.Builder()
-        .texture(RenderTarget.AttachmentPoint.COLOR, probeColor)
-        .texture(RenderTarget.AttachmentPoint.DEPTH, probeDepth)
-        .build(engine)
-    private val probeCameraEntity: Int = entityManager.create()
-    private val probeCamera: Camera = engine.createCamera(probeCameraEntity)
-    private val probeViewEmpty: View = engine.createView()
-    private val probeViewScene: View = engine.createView()
-    private val probeEmptyPixels: ByteBuffer =
-        ByteBuffer.allocateDirect(PROBE_SIZE * PROBE_SIZE * 4).order(ByteOrder.nativeOrder())
-    private val probeScenePixels: ByteBuffer =
-        ByteBuffer.allocateDirect(PROBE_SIZE * PROBE_SIZE * 4).order(ByteOrder.nativeOrder())
 
     // Renderer.beginFrame() takes a swap chain in this binding even when the view draws
     // into an offscreen render target, so the frame driver owns a 1x1 dummy surface.
@@ -211,32 +167,8 @@ internal class WolfFilamentShotRenderer(
         buildEntity()
         Log.i(TAG, "stage: entity built")
         buildLights()
-        configureProbes()
         engine.flushAndWait()
         Log.i(TAG, "stage: scene ready")
-    }
-
-    private fun configureProbes() {
-        probeCamera.setProjection(
-            45.0,
-            1.0,
-            0.1,
-            100.0,
-            Camera.Fov.VERTICAL
-        )
-        probeCamera.lookAt(0.0, 1.5, 2.6, 0.0, 1.05, 0.0, 0.0, 1.0, 0.0)
-        probeViewEmpty.setCamera(probeCamera)
-        probeViewEmpty.setRenderTarget(probeTarget)
-        probeViewEmpty.setViewport(Viewport(0, 0, PROBE_SIZE, PROBE_SIZE))
-        probeViewEmpty.setPostProcessingEnabled(false)
-        probeViewEmpty.setShadowingEnabled(false)
-        probeViewScene.setScene(scene)
-        probeViewScene.setCamera(probeCamera)
-        probeViewScene.setRenderTarget(probeTarget)
-        probeViewScene.setViewport(Viewport(0, 0, PROBE_SIZE, PROBE_SIZE))
-        probeViewScene.setPostProcessingEnabled(false)
-        probeViewScene.setShadowingEnabled(false)
-        Log.i(TAG, "stage: probes configured")
     }
 
     /**
@@ -257,27 +189,13 @@ internal class WolfFilamentShotRenderer(
         // software EGL it dereferences a null surface inside eglPresentationTimeANDROID
         // and kills the engine thread.
         val frameStarted = renderer.beginFrame(swapChain, frameTimeNanos)
-        if (frameIndex == 0) {
-            // Probe A: an empty view rendered with a magenta clear colour. If the read-back is
-            // magenta, the clear and the render target path work; if it is black, they do not.
-            renderer.setClearOptions(
-                Renderer.ClearOptions().apply {
-                    clearColor = floatArrayOf(1f, 0f, 1f, 1f)
-                    clear = true
-                }
-            )
-            renderer.render(probeViewEmpty)
-            readProbe(probeEmptyPixels)
-            restoreClearOptions()
-        }
-        if (frameIndex == 1) {
-            Log.i(TAG, "stage: probe A clear-only ${describeProbe(probeEmptyPixels)}")
-            // Probe B: the real scene rendered into the same target with the normal clear.
-            renderer.render(probeViewScene)
-            readProbe(probeScenePixels)
-        }
-        if (frameIndex == 2) {
-            Log.i(TAG, "stage: probe B scene ${describeProbe(probeScenePixels)}")
+        // Filament is photometric: a directional light's intensity is in lux and the
+        // camera applies a photographic exposure, so a 2.6 lux key light renders as pure
+        // black. The three bands calibrate the useful range in one run.
+        when (frameIndex) {
+            0 -> setExposureLevel(800f)
+            20 -> setExposureLevel(4_000f)
+            40 -> setExposureLevel(20_000f)
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
@@ -322,56 +240,17 @@ internal class WolfFilamentShotRenderer(
         }
     }
 
-    private fun readProbe(destination: ByteBuffer) {
-        destination.clear()
-        renderer.readPixels(
-            probeTarget,
-            0,
-            0,
-            PROBE_SIZE,
-            PROBE_SIZE,
-            Texture.PixelBufferDescriptor(
-                destination,
-                Texture.Format.RGBA,
-                Texture.Type.UBYTE,
-                4,
-                0,
-                0,
-                PROBE_SIZE,
-                null,
-                null
-            )
-        )
-    }
-
-    private fun restoreClearOptions() {
-        renderer.setClearOptions(
-            Renderer.ClearOptions().apply {
-                clearColor = floatArrayOf(0.10f, 0.20f, 0.35f, 1f)
-                clear = true
-            }
-        )
-    }
-
-    private fun describeProbe(buffer: ByteBuffer): String {
-        val pixels = PROBE_SIZE * PROBE_SIZE
-        var r = 0L
-        var g = 0L
-        var b = 0L
-        var a = 0L
-        var samples = 0L
-        var pixel = 0
-        while (pixel < pixels) {
-            val index = pixel * 4
-            r += (buffer.get(index).toInt() and 0xFF).toLong()
-            g += (buffer.get(index + 1).toInt() and 0xFF).toLong()
-            b += (buffer.get(index + 2).toInt() and 0xFF).toLong()
-            a += (buffer.get(index + 3).toInt() and 0xFF).toLong()
-            samples++
-            pixel += 64
-        }
-        if (samples == 0L) return "no samples"
-        return "r=${r / samples} g=${g / samples} b=${b / samples} a=${a / samples}"
+    /**
+     * Sets the key light, fill light and ambient level together, in lux. Filament's lit
+     * model is photometric, so these are the values that decide whether a surface lands in
+     * the visible range at the camera's default exposure.
+     */
+    private fun setExposureLevel(keyLux: Float) {
+        val manager = engine.lightManager
+        if (keyLightEntity != 0) manager.setIntensity(keyLightEntity, keyLux)
+        if (fillLightEntity != 0) manager.setIntensity(fillLightEntity, keyLux * 0.25f)
+        indirectLight?.setIntensity(keyLux * 0.05f)
+        Log.i(TAG, "stage: exposure key=$keyLux lux")
     }
 
     private fun buildEnvironment() {
@@ -408,6 +287,7 @@ internal class WolfFilamentShotRenderer(
             .build(engine, key)
         scene.addEntity(key)
         lights += key
+        keyLightEntity = key
         Log.i(TAG, "stage: key light built")
 
         val fill = entityManager.create()
@@ -419,6 +299,7 @@ internal class WolfFilamentShotRenderer(
             .build(engine, fill)
         scene.addEntity(fill)
         lights += fill
+        fillLightEntity = fill
         Log.i(TAG, "stage: fill light built")
 
         indirectLight = IndirectLight.Builder()
@@ -529,16 +410,6 @@ internal class WolfFilamentShotRenderer(
             engine.destroySwapChain(swapChain)
             dummySurface.release()
             dummyTexture.release()
-        } catch (_: Exception) {
-        }
-        try {
-            engine.destroyView(probeViewEmpty)
-            engine.destroyView(probeViewScene)
-            engine.destroyCameraComponent(probeCameraEntity)
-            entityManager.destroy(probeCameraEntity)
-            engine.destroyRenderTarget(probeTarget)
-            engine.destroyTexture(probeDepth)
-            engine.destroyTexture(probeColor)
         } catch (_: Exception) {
         }
         try {
@@ -765,6 +636,5 @@ internal class WolfFilamentShotRenderer(
 
     private companion object {
         const val TAG = "WolfFilamentShot"
-        const val PROBE_SIZE = 256
     }
 }

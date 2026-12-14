@@ -156,7 +156,7 @@ internal object WolfFilamentShotExporter {
                 rgba.clear()
                 renderer.renderFrame(frame, frameCount, fps, rgba)
                 rgbaToI420(rgba, i420, width, height)
-                if (frame < 3) {
+                if (frame == 0 || frame == 20 || frame == 40) {
                     Log.i(
                         TAG,
                         "stage: frame $frame read-back mean luma ${meanLuma(i420, width, height)} " +
