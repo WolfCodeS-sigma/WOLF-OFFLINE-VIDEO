@@ -6,62 +6,6 @@ INSTRUMENTATION_STATUS: stream=
 com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest:
 INSTRUMENTATION_STATUS: test=testSingleFilamentShotProducesPlayableMp4
 INSTRUMENTATION_STATUS_CODE: 1
-INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest
-INSTRUMENTATION_STATUS: current=1
-INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
-INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stream=.
-INSTRUMENTATION_STATUS: test=testSingleFilamentShotProducesPlayableMp4
-INSTRUMENTATION_STATUS_CODE: 0
-INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest
-INSTRUMENTATION_STATUS: current=2
-INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
-INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stream=
-com.wolfcodes.offline.WolfFilamentSurfaceProbeTest:
-INSTRUMENTATION_STATUS: test=filamentClearOnTheMainThread
-INSTRUMENTATION_STATUS_CODE: 1
-INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest
-INSTRUMENTATION_STATUS: current=2
-INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
-INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stream=.
-INSTRUMENTATION_STATUS: test=filamentClearOnTheMainThread
-INSTRUMENTATION_STATUS_CODE: 0
-INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest
-INSTRUMENTATION_STATUS: current=3
-INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
-INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stream=
-INSTRUMENTATION_STATUS: test=plainEglClearProducesPixels
-INSTRUMENTATION_STATUS_CODE: 1
-INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest
-INSTRUMENTATION_STATUS: current=3
-INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
-INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stream=.
-INSTRUMENTATION_STATUS: test=plainEglClearProducesPixels
-INSTRUMENTATION_STATUS_CODE: 0
-INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest
-INSTRUMENTATION_STATUS: current=4
-INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
-INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stream=
-INSTRUMENTATION_STATUS: test=filamentClearColourReachesADisplaySurface
-INSTRUMENTATION_STATUS_CODE: 1
-INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest
-INSTRUMENTATION_STATUS: current=4
-INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
-INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stream=.
-INSTRUMENTATION_STATUS: test=filamentClearColourReachesADisplaySurface
-INSTRUMENTATION_STATUS_CODE: 0
-INSTRUMENTATION_RESULT: stream=
-
-Time: 596.573
-
-OK (4 tests)
-
-
-INSTRUMENTATION_CODE: -1
+INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
 
