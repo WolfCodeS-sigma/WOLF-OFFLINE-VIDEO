@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T19:03:47.827108341Z:
+# 2026-12-14T19:45:14.607463862Z:
 test_suite_meta_data {
   scheduled_test_case_count: 5
   device {
@@ -7,19 +7,19 @@ test_suite_meta_data {
     friendly_name: "primary"
   }
 }
-test_status: PASSED
+test_status: FAILED
 test_result {
   test_case {
     test_class: "WolfFilamentShotMp4IntegrationTest"
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797273961
-      nanos: 114000000
+      seconds: 1797276931
+      nanos: 553000000
     }
     end_time {
-      seconds: 1797274552
-      nanos: 475000000
+      seconds: 1797277501
+      nanos: 581000000
     }
     device {
       id: "emulator-5554"
@@ -70,19 +70,19 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSecondBakedClipProducesPlayableMp4"
     start_time {
-      seconds: 1797274552
-      nanos: 517000000
+      seconds: 1797277501
+      nanos: 653000000
     }
     end_time {
-      seconds: 1797275025
-      nanos: 607000000
+      seconds: 1797277502
+      nanos: 469000000
     }
     device {
       id: "emulator-5554"
       friendly_name: "primary"
     }
   }
-  test_status: PASSED
+  test_status: FAILED
   output_artifact {
     label {
       label: "logcat"
@@ -90,174 +90,6 @@ test_result {
     }
     source_path {
       path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/logcat-com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest-testSecondBakedClipProducesPlayableMp4.txt"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/device-info.pb"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info.meminfo"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/meminfo"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info.cpuinfo"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo"
-    }
-  }
-}
-test_result {
-  test_case {
-    test_class: "WolfFilamentSurfaceProbeTest"
-    test_package: "com.wolfcodes.offline"
-    test_method: "filamentClearOnTheMainThread"
-    start_time {
-      seconds: 1797275025
-      nanos: 613000000
-    }
-    end_time {
-      seconds: 1797275025
-      nanos: 993000000
-    }
-    device {
-      id: "emulator-5554"
-      friendly_name: "primary"
-    }
-  }
-  test_status: PASSED
-  output_artifact {
-    label {
-      label: "logcat"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/logcat-com.wolfcodes.offline.WolfFilamentSurfaceProbeTest-filamentClearOnTheMainThread.txt"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/device-info.pb"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info.meminfo"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/meminfo"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info.cpuinfo"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo"
-    }
-  }
-}
-test_result {
-  test_case {
-    test_class: "WolfFilamentSurfaceProbeTest"
-    test_package: "com.wolfcodes.offline"
-    test_method: "plainEglClearProducesPixels"
-    start_time {
-      seconds: 1797275025
-      nanos: 998000000
-    }
-    end_time {
-      seconds: 1797275026
-      nanos: 25000000
-    }
-    device {
-      id: "emulator-5554"
-      friendly_name: "primary"
-    }
-  }
-  test_status: PASSED
-  output_artifact {
-    label {
-      label: "logcat"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/logcat-com.wolfcodes.offline.WolfFilamentSurfaceProbeTest-plainEglClearProducesPixels.txt"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/device-info.pb"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info.meminfo"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/meminfo"
-    }
-  }
-  output_artifact {
-    label {
-      label: "device-info.cpuinfo"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo"
-    }
-  }
-}
-test_result {
-  test_case {
-    test_class: "WolfFilamentSurfaceProbeTest"
-    test_package: "com.wolfcodes.offline"
-    test_method: "filamentClearColourReachesADisplaySurface"
-    start_time {
-      seconds: 1797275026
-      nanos: 37000000
-    }
-    end_time {
-      seconds: 1797275026
-      nanos: 290000000
-    }
-    device {
-      id: "emulator-5554"
-      friendly_name: "primary"
-    }
-  }
-  test_status: PASSED
-  output_artifact {
-    label {
-      label: "logcat"
-      namespace: "android"
-    }
-    source_path {
-      path: "/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/logcat-com.wolfcodes.offline.WolfFilamentSurfaceProbeTest-filamentClearColourReachesADisplaySurface.txt"
     }
   }
   output_artifact {
@@ -298,4 +130,13 @@ output_artifact {
   }
   type: TEST_DATA
   mime_type: "text/plain"
+}
+issue {
+  namespace {
+    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
+  }
+  severity: SEVERE
+  code: 1
+  name: "INSTRUMENTATION_FAILED"
+  message: "Test run failed to complete. Instrumentation run failed due to Process crashed."
 }
