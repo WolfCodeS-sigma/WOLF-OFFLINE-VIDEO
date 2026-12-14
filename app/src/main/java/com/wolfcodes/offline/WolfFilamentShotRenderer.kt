@@ -452,7 +452,7 @@ internal class WolfFilamentShotRenderer(
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(4_500f)
+            .intensity(300f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
