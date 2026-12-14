@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T20:15:12.591646592Z:
+# 2026-12-14T20:42:38.116512770Z:
 test_suite_meta_data {
   scheduled_test_case_count: 5
   device {
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797278735
-      nanos: 813000000
+      seconds: 1797280234
+      nanos: 564000000
     }
     end_time {
-      seconds: 1797279037
-      nanos: 375000000
+      seconds: 1797280630
+      nanos: 94000000
     }
     device {
       id: "emulator-5554"
@@ -70,12 +70,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSecondBakedClipProducesPlayableMp4"
     start_time {
-      seconds: 1797279037
-      nanos: 418000000
+      seconds: 1797280630
+      nanos: 133000000
     }
     end_time {
-      seconds: 1797279310
-      nanos: 332000000
+      seconds: 1797280955
+      nanos: 271000000
     }
     device {
       id: "emulator-5554"
@@ -126,12 +126,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "filamentClearOnTheMainThread"
     start_time {
-      seconds: 1797279310
-      nanos: 342000000
+      seconds: 1797280955
+      nanos: 277000000
     }
     end_time {
-      seconds: 1797279310
-      nanos: 750000000
+      seconds: 1797280955
+      nanos: 686000000
     }
     device {
       id: "emulator-5554"
@@ -182,12 +182,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "plainEglClearProducesPixels"
     start_time {
-      seconds: 1797279310
-      nanos: 754000000
+      seconds: 1797280955
+      nanos: 694000000
     }
     end_time {
-      seconds: 1797279310
-      nanos: 780000000
+      seconds: 1797280955
+      nanos: 722000000
     }
     device {
       id: "emulator-5554"
@@ -238,12 +238,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "filamentClearColourReachesADisplaySurface"
     start_time {
-      seconds: 1797279310
-      nanos: 789000000
+      seconds: 1797280955
+      nanos: 730000000
     }
     end_time {
-      seconds: 1797279311
-      nanos: 20000000
+      seconds: 1797280956
+      nanos: 234000000
     }
     device {
       id: "emulator-5554"

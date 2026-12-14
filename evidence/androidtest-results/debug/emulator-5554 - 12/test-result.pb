@@ -1,8 +1,8 @@
 
 
-emulator-5554primary½
-œ
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42˜ÙÀÊÕƒ:½šÙÀ—è²B
+emulator-5554primary¼
+›
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ê£Ù€ê÷Œ:ö¦Ù€§é,B
 emulator-5554primary"‡
 
 logcatandroidñ
@@ -15,9 +15,9 @@
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/meminfo"®
 
 device-info.cpuinfoandroid‹
-ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo·
-™
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline&testSecondBakedClipProducesPlayableMp42½šÙ€Ù¨Ç:ÎœÙ€Ö§B
+ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo¶
+˜
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline&testSecondBakedClipProducesPlayableMp42ö¦ÙÀÖµ?:»©ÙÀÃœB
 emulator-5554primary"„
 
 logcatandroidî
@@ -32,7 +32,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo—
 ‰
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2ÎœÙ€ƒŠ£:ÎœÙ€¯ĞåB
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2»©ÙÀŞŠ„:»©Ù€ÇB
 emulator-5554primary"ô
 
 logcatandroidŞ
@@ -47,7 +47,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo•
 ˆ
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2ÎœÙ€ÁÄç:ÎœÙ€¶÷óB
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2»©Ù€³öÊ:»©Ù€±£ØB
 emulator-5554primary"ó
 
 logcatandroidİ
@@ -62,7 +62,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo°
 •
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2ÎœÙÀŞœø:ÏœÙ€ÚÄ	B
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2»©Ù€Õ‹Ü:¼©Ù€ÊoB
 emulator-5554primary"
 
 logcatandroidë

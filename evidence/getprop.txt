@@ -1,1 +1,1 @@
-bash: line 1: adb: command not found
+adb: no devices/emulators found
