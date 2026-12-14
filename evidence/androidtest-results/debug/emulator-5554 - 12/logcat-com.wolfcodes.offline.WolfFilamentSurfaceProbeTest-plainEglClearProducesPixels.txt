@@ -1,35 +1,8 @@
-12-14 05:41:49.259  4460  4479 I TestRunner: started: plainEglClearProducesPixels(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
-12-14 05:41:49.262  4460  4479 D HostConnection: createUnique: call
-12-14 05:41:49.263  4460  4479 D HostConnection: HostConnection::get() New Host Connection established 0x7cdd686689d0, tid 4479
-12-14 05:41:49.267  5727  5800 D asog    : Starting download: https://media.tenor.com/eKF_xIa1bUcAAAAk/dessert-eat.gif
-12-14 05:41:49.267  5727  5800 V asog    : Is http uri, downloading (uri: https://media.tenor.com/eKF_xIa1bUcAAAAk/dessert-eat.gif)
-12-14 05:41:49.273   325  6822 D resolv  : GetAddrInfoHandler::run: {101 786533 101 983141 10100 0}
-12-14 05:41:49.273   325  6822 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
-12-14 05:41:49.276   325  6824 D resolv  : doQuery: (1, 1)
-12-14 05:41:49.278   325  6824 D resolv  : res_nmkquery: (QUERY, IN, A)
-12-14 05:41:49.278   325  6824 D resolv  : res_nsend
-12-14 05:41:49.279   325  6824 I resolv  : resolv_cache_lookup: lookup
-12-14 05:41:49.279   325  6824 I resolv  : resolv_cache_lookup: NOT IN CACHE
-12-14 05:41:49.279   325  6824 I resolv  : resolv_cache_lookup: Waiting for previous request
-12-14 05:41:49.287   325  6823 D resolv  : doQuery: (1, 28)
-12-14 05:41:49.287   325  6823 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
-12-14 05:41:49.287   325  6823 D resolv  : res_nsend
-12-14 05:41:49.287   325  6823 I resolv  : resolv_cache_lookup: lookup
-12-14 05:41:49.287   325  6823 I resolv  : resolv_cache_lookup: NOT IN CACHE
-12-14 05:41:49.287   325  6823 I resolv  : resolv_cache_lookup: Waiting for previous request
-12-14 05:41:49.289  4460  4479 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 05:41:49.297  4460  4479 D EGL_emulation: eglCreateContext: 0x7cdd68665fd0: maj 3 min 1 rcv 4
-12-14 05:41:49.300   325  6820 I resolv  : retrying_poll: 56 retrying_poll returning 1
-12-14 05:41:49.301   325  6820 I resolv  : res_nsend: used send_dg 288 terrno: 0
-12-14 05:41:49.301   325  6820 I resolv  : res_stats_set_sample: rcode = 0, sec = 66
-12-14 05:41:49.301   325  6820 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 60, count = 60
-12-14 05:41:49.301   325  6820 D resolv  : res_nsend: got answer:
-12-14 05:41:49.301   325  6820 I resolv  : answer_getTTL: TTL = 300
-12-14 05:41:49.301   325  6820 I resolv  : _cache_add_p: entry 60 added (count=51)
-12-14 05:41:49.301   325  6820 I resolv  : cache_dump_mru_locked: MRU LIST (51):  60 17 47 54 3 59 44 58 57 23 56 22 21 50 51 55 38 33 34 53 52 16 43 49 48 9 10 46 45 42 41 40 39 36 35 29 30 5 6 32 31 20 19 28 27 26 25 14 13 8 7
-12-14 05:41:49.301   325  6820 D resolv  : doQuery: rcode=0, ancount=9
-12-14 05:41:49.301   325  6823 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x735e78b96810
-12-14 05:41:49.301   325  6823 D resolv  : doQuery: rcode=0, ancount=9
-12-14 05:41:49.305  4460  4479 D EGL_emulation: eglMakeCurrent: 0x7cdd68665fd0: ver 3 1 (tinfo 0x7cdf7f200180) (first time)
-12-14 05:41:49.318  4460  4479 I WolfFilamentProbe: probe: plain egl glError=0 r=255 g=0 b=255 a=255 samples=256
-12-14 05:41:49.319  4460  4479 I TestRunner: finished: plainEglClearProducesPixels(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 05:57:42.572  4463  4548 I TestRunner: started: plainEglClearProducesPixels(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 05:57:42.582  4463  4548 D HostConnection: createUnique: call
+12-14 05:57:42.585  4463  4548 D HostConnection: HostConnection::get() New Host Connection established 0x780255c59a90, tid 4548
+12-14 05:57:42.594  4463  4548 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 05:57:42.596  4463  4548 D EGL_emulation: eglCreateContext: 0x780255c57450: maj 3 min 1 rcv 4
+12-14 05:57:42.601  4463  4548 D EGL_emulation: eglMakeCurrent: 0x780255c57450: ver 3 1 (tinfo 0x78047077f180) (first time)
+12-14 05:57:42.605  4463  4548 I WolfFilamentProbe: probe: plain egl glError=0 r=255 g=0 b=255 a=255 samples=256
+12-14 05:57:42.607  4463  4548 I TestRunner: finished: plainEglClearProducesPixels(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
