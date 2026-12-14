@@ -1,0 +1,42 @@
+INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfStorySceneExportTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.wolfcodes.offline.WolfStorySceneExportTest:
+INSTRUMENTATION_STATUS: test=exportStoryScene
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfStorySceneExportTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: فريم المقطع عند 10092 مللي فاضي أو أسود (mean=6.7454340277777725, spread=86.42399999999999)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+
+INSTRUMENTATION_STATUS: stream=
+Error in exportStoryScene(com.wolfcodes.offline.WolfStorySceneExportTest):
+java.lang.AssertionError: فريم المقطع عند 10092 مللي فاضي أو أسود (mean=6.7454340277777725, spread=86.42399999999999)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+
+INSTRUMENTATION_STATUS: test=exportStoryScene
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 1,346.057
+There was 1 failure:
+1) exportStoryScene(com.wolfcodes.offline.WolfStorySceneExportTest)
+java.lang.AssertionError: فريم المقطع عند 10092 مللي فاضي أو أسود (mean=6.7454340277777725, spread=86.42399999999999)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
+
