@@ -1,9 +1,12 @@
 package com.wolfcodes.offline
 
+import android.content.ContentValues
+import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
+import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -22,7 +25,9 @@ import java.util.concurrent.TimeoutException
  * re-opened and inspected frame by frame.
  *
  * Evidence files (MP4, render manifest, three decoded PNG frames, a text report) are
- * written to the app's external files directory so CI can pull them off the emulator.
+ * written to the app's external files directory and also published through MediaStore
+ * to /sdcard/Download/WolfFilament, because connectedAndroidTest uninstalls the app
+ * when the run ends and that deletes the app-scoped directory.
  */
 @RunWith(AndroidJUnit4::class)
 class WolfFilamentShotMp4IntegrationTest {
@@ -64,8 +69,10 @@ class WolfFilamentShotMp4IntegrationTest {
                 if (frame == total) report.appendLine("progress: $frame/$total")
             }
         }
-        val result = try {
-            future.get(10, TimeUnit.MINUTES)
+
+        val result: WolfFilamentShotExporter.Result
+        try {
+            result = future.get(10, TimeUnit.MINUTES)
         } catch (timeout: TimeoutException) {
             future.cancel(true)
             File(outputDir, "filament-shot-report.txt").writeText(report.toString(), Charsets.UTF_8)
@@ -105,7 +112,11 @@ class WolfFilamentShotMp4IntegrationTest {
         val track = videoTrack!!
         extractor.selectTrack(track)
         val trackFormat = extractor.getTrackFormat(track)
-        assertEquals("نوع ترميز الفيديو", MediaFormat.MIMETYPE_VIDEO_AVC, trackFormat.getString(MediaFormat.KEY_MIME))
+        assertEquals(
+            "نوع ترميز الفيديو",
+            MediaFormat.MIMETYPE_VIDEO_AVC,
+            trackFormat.getString(MediaFormat.KEY_MIME)
+        )
         var frames = 0
         var previousPtsUs = -1L
         var monotonic = true
@@ -136,7 +147,9 @@ class WolfFilamentShotMp4IntegrationTest {
             assertNotNull("تعذر فك فريم عند $atMs مللي", bitmap)
             val frame = bitmap!!
             val stats = luminanceStats(frame)
-            report.appendLine("frame@${atMs}ms: ${frame.width}x${frame.height} mean=${stats.first} spread=${stats.second}")
+            report.appendLine(
+                "frame@${atMs}ms: ${frame.width}x${frame.height} mean=${stats.first} spread=${stats.second}"
+            )
             assertTrue(
                 "الفريم عند $atMs مللي فاضي أو أسود (mean=${stats.first}, spread=${stats.second})",
                 stats.second > 25.0 && stats.first > 8.0
@@ -149,7 +162,50 @@ class WolfFilamentShotMp4IntegrationTest {
         }
         retriever.release()
 
-        File(outputDir, "filament-shot-report.txt").writeText(report.toString(), Charsets.UTF_8)
+        val reportFile = File(outputDir, "filament-shot-report.txt")
+        reportFile.writeText(report.toString(), Charsets.UTF_8)
+
+        // connectedAndroidTest uninstalls the app when the run ends, which deletes the
+        // app's external files directory. Publish the evidence through MediaStore so it
+        // survives on /sdcard/Download/WolfFilament for the CI script to pull.
+        listOf(
+            result.file,
+            result.manifestFile,
+            File(outputDir, "filament-shot-frame-0.png"),
+            File(outputDir, "filament-shot-frame-1.png"),
+            File(outputDir, "filament-shot-frame-2.png"),
+            reportFile
+        ).forEach { file -> publishToDownloads(context, file) }
+    }
+
+    /** Copies one evidence file into /sdcard/Download/WolfFilament through MediaStore. */
+    private fun publishToDownloads(context: Context, file: File) {
+        if (!file.exists() || file.length() == 0L) return
+        try {
+            val mimeType = when (file.extension.lowercase()) {
+                "mp4" -> "video/mp4"
+                "png" -> "image/png"
+                "json" -> "application/json"
+                else -> "text/plain"
+            }
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfFilament")
+            }
+            val uri = context.contentResolver.insert(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                values
+            ) ?: return
+            context.contentResolver.openOutputStream(uri)?.use { output ->
+                file.inputStream().use { input -> input.copyTo(output) }
+            }
+        } catch (failure: Exception) {
+            android.util.Log.w(
+                "WolfFilamentShot",
+                "publish failed for ${file.name}: ${failure.javaClass.simpleName}"
+            )
+        }
     }
 
     private class MediaCodecSampleBuffer {

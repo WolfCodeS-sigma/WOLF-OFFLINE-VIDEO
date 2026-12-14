@@ -11,6 +11,7 @@ set -uo pipefail
 
 PKG="com.wolfcodes.offline"
 EXT="/sdcard/Android/data/${PKG}/files"
+PUBLIC="/sdcard/Download/WolfFilament"
 EVIDENCE="${GITHUB_WORKSPACE}/evidence"
 TEST_CLASS="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 STATUS=0
@@ -68,6 +69,15 @@ pull_evidence() {
 for name in $(timeout 60 adb shell ls "${EXT}" 2>/dev/null | tr -d '\r'); do
   [ -n "$name" ] || continue
   pull_evidence "$name" || true
+done
+
+# connectedAndroidTest uninstalls the app, so the test also publishes every evidence
+# file to /sdcard/Download/WolfFilament through MediaStore; pull that too.
+echo "--- published evidence ---"
+timeout 60 adb shell ls -la "${PUBLIC}" || true
+for name in $(timeout 60 adb shell ls "${PUBLIC}" 2>/dev/null | tr -d '\r'); do
+  [ -n "$name" ] || continue
+  timeout 120 adb pull "${PUBLIC}/${name}" "${EVIDENCE}/${name}" || true
 done
 
 echo "--- collected evidence ---"
