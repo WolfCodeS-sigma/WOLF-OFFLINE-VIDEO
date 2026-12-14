@@ -142,6 +142,8 @@ internal class WolfFilamentShotRenderer(
     private val lights = mutableListOf<Int>()
     private var keyLightEntity: Int = 0
     private var fillLightEntity: Int = 0
+    private var rimLightEntity: Int = 0
+    private var currentKeyLux: Float = 0f
     private var indirectLight: IndirectLight? = null
 
     private val cameraEntity: Int = entityManager.create()
@@ -199,7 +201,10 @@ internal class WolfFilamentShotRenderer(
         // early blown-out white frame) ran with it enabled, and every run after it was
         // switched off came back black on this backend. Shadowing stays off for cost.
         view.setPostProcessingEnabled(true)
-        view.setShadowingEnabled(false)
+        // Shadows carry the shot: the figure has to drop a cast shadow on the floor and
+        // the room has to fall off away from the key. Measured on the emulator before the
+        // flag went back on (see the exposure ladder log).
+        view.setShadowingEnabled(true)
         // A distinctive clear colour makes "nothing was drawn" distinguishable from
         // "something was drawn but the scene is black" in the exported frames.
         renderer.setClearOptions(
@@ -273,11 +278,19 @@ internal class WolfFilamentShotRenderer(
         // and kills the engine thread.
         val frameStarted = renderer.beginFrame(swapChain, frameTimeNanos)
         // Filament is photometric: light intensity is in lux and the camera applies a
-        // photographic exposure. This pair was measured on device - 20,000 lux with
-        // f/2.8, 1/60 s, ISO 400 lands the shot at mean luma 94 with real detail, while
-        // the default exposure (f/16, 1/125, ISO 100) renders the same scene black.
+        // photographic exposure. The camera is pinned to f/2.8 at 1/60 s, ISO 100 for the
+        // whole shot; the key spot walks an exposure ladder instead, six levels of one
+        // stop each across the frame range, so a single run measures where the figure
+        // lands. KEY_LEVELS[0] is the level the ladder starts from, the last band is four
+        // stops darker. The band index is frameIndex * levels / frameCount.
         if (frameIndex == 0) {
-            setExposureLevel(2_500f, 2.8f, 1f / 60f, 100f)
+            setCameraExposure(2.8f, 1f / 60f, 100f)
+        }
+        val band = (frameIndex.toLong() * KEY_LEVELS.size / frameCount.toLong())
+            .toInt()
+            .coerceIn(0, KEY_LEVELS.size - 1)
+        if (KEY_LEVELS[band] != currentKeyLux) {
+            setKeyLevel(KEY_LEVELS[band])
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
@@ -323,29 +336,20 @@ internal class WolfFilamentShotRenderer(
     }
 
     /**
-     * Sets the key light, fill light and ambient level together, in lux. Filament's lit
-     * model is photometric, so these are the values that decide whether a surface lands in
-     * the visible range at the camera's default exposure.
+     * Sets the hard key spot's intensity in lux and logs the level, so one run can walk a
+     * ladder of levels and the frames say which one lands the figure where it belongs.
      */
-    private fun setExposureLevel(
-        keyLux: Float,
-        aperture: Float,
-        shutterSpeed: Float,
-        sensitivity: Float
-    ) {
+    private fun setKeyLevel(keyLux: Float) {
         val manager = engine.lightManager
         if (keyLightEntity != 0) manager.setIntensity(keyLightEntity, keyLux)
-        if (fillLightEntity != 0) manager.setIntensity(fillLightEntity, keyLux * 0.25f)
-        // The ambient level is owned by buildLights(); overriding it here silently
-        // cancelled every ambient value set there.
-        // Filament's default camera exposure (f/16, 1/125 s, ISO 100) is tuned for bright
-        // daylight: an indoor 20,000 lux scene comes back as 1/255. The bands raise the
-        // exposure by roughly two orders of magnitude to find the usable range in one run.
+        currentKeyLux = keyLux
+        Log.i(TAG, "stage: key level $keyLux lux")
+    }
+
+    /** The camera exposure that the whole shot is graded against. */
+    private fun setCameraExposure(aperture: Float, shutterSpeed: Float, sensitivity: Float) {
         camera.setExposure(aperture, shutterSpeed, sensitivity)
-        Log.i(
-            TAG,
-            "stage: exposure key=$keyLux lux f/$aperture shutter=$shutterSpeed iso=$sensitivity"
-        )
+        Log.i(TAG, "stage: exposure f/$aperture shutter=$shutterSpeed iso=$sensitivity")
     }
 
     private fun buildEnvironment() {
@@ -413,8 +417,8 @@ internal class WolfFilamentShotRenderer(
             for (p in 0 until primitives) {
                 // Shadows are half the look: the figure has to cast on the floor and
                 // receive the key, so both flags go on explicitly.
-                renderables.setCastShadows(ri, false)
-                renderables.setReceiveShadows(ri, false)
+                renderables.setCastShadows(ri, true)
+                renderables.setReceiveShadows(ri, true)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
                 renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
@@ -439,29 +443,45 @@ internal class WolfFilamentShotRenderer(
     }
 
     private fun buildLights() {
-        // Horror lighting: one cold key from behind the figure so it reads as a silhouette
-        // with a rim, one dim warm fill from the camera side so the floor is not a void, and
-        // a very low ambient. Filament measures directional light in lux and the camera
-        // exposure is f/2.8 at 1/60 s and ISO 800, which is the range measured on device.
+        // Horror lighting. The key is a hard cold spot close to the figure so the room
+        // falls off with distance instead of being lit flat by a directional light: a
+        // directional key lights the far wall and the body at the same intensity, which is
+        // why the previous pass read as a bright studio with a pale figure in it. The rim
+        // comes from behind the figure so the silhouette separates from the wall, and a dim
+        // warm fill from the camera side keeps the floor from being a void.
         val key = entityManager.create()
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.72f, 0.80f, 1.0f)
-            .intensity(5_000f)
-            .direction(0.0f, 0.0f, -1f)
-            // Self-shadowing test: with shadows on the key, the character may be shading
-            // itself out of the direct light and reading as flat ambient only.
-            .castShadows(false)
+        LightManager.Builder(LightManager.Type.SPOT)
+            .color(0.62f, 0.74f, 1.0f)
+            .intensity(40_000f)
+            .position(2.6f, 3.4f, 0.4f)
+            .direction(-0.518f, -0.468f, -0.717f)
+            .falloff(9.0f)
+            .spotLightCone(0.40f, 0.62f)
+            .castShadows(true)
             .build(engine, key)
         scene.addEntity(key)
         lights += key
         keyLightEntity = key
-        Log.i(TAG, "stage: key light built")
+        Log.i(TAG, "stage: key spot built")
+
+        val rim = entityManager.create()
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+            .color(0.55f, 0.68f, 1.0f)
+            .intensity(120f)
+            .direction(0.0f, 0.08f, 1.0f)
+            .castShadows(false)
+            .build(engine, rim)
+        scene.addEntity(rim)
+        lights += rim
+        rimLightEntity = rim
+        Log.i(TAG, "stage: rim light built")
 
         val fill = entityManager.create()
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.95f, 0.62f, 0.42f)
-            .intensity(2_500f)
-            .direction(-0.15f, -0.20f, 1f)
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(1.0f, 0.72f, 0.48f)
+            .intensity(900f)
+            .position(-2.4f, 1.3f, -0.8f)
+            .falloff(12.0f)
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
@@ -469,23 +489,9 @@ internal class WolfFilamentShotRenderer(
         fillLightEntity = fill
         Log.i(TAG, "stage: fill light built")
 
-        // A point light right beside the figure: if the character ignores directional
-        // lights but answers this one, the problem is the light type, not the material.
-        val lamp = entityManager.create()
-        LightManager.Builder(LightManager.Type.POINT)
-            .color(1.0f, 0.86f, 0.74f)
-            .intensity(60_000f)
-            .position(0.9f, 1.85f, -2.2f)
-            .falloff(14.0f)
-            .castShadows(false)
-            .build(engine, lamp)
-        scene.addEntity(lamp)
-        lights += lamp
-        Log.i(TAG, "stage: character lamp built")
-
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(400f)
+            .intensity(25f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
@@ -844,6 +850,13 @@ internal class WolfFilamentShotRenderer(
     }
 
     private companion object {
+        /**
+         * One stop per band, brightest first. A single CI run renders all six, so the
+         * frames themselves say which level puts the figure at the target luma instead of
+         * one guessed value per run.
+         */
+        private val KEY_LEVELS = floatArrayOf(40_000f, 20_000f, 10_000f, 5_000f, 2_500f, 1_250f)
+
         const val TAG = "WolfFilamentShot"
     }
 }
