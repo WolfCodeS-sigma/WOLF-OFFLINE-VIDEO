@@ -1,1 +1,1 @@
-- waiting for device -
+bash: line 1: adb: command not found
