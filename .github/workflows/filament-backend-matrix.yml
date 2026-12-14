@@ -80,8 +80,7 @@ jobs:
             echo "=== probe on api ${{ matrix.api }} gpu ${{ matrix.gpu }}"
             adb shell getprop ro.build.version.sdk || true
             adb shell getprop ro.opengles.version || true
-            gradle --no-daemon :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest || true
+            gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest || true
             adb logcat -d > /tmp/probe-log.txt || true
             echo "=== filament lines"
             grep -aE "WolfFilamentProbe|Filament: \[|Feature level|FEngine" /tmp/probe-log.txt | tail -40 || true
