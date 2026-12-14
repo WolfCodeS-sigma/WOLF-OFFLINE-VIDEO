@@ -359,8 +359,8 @@ internal class WolfFilamentShotRenderer(
         // above about 0.05 reads as a lit backdrop and the shot goes back to looking like
         // a studio. The measured frames at 1.6 million lumens put the wall near 140 with
         // 0.09 and the figure at 88, so the walls drop to a third of that.
-        val wallColor = floatArrayOf(0.030f, 0.032f, 0.040f, 1f)
-        val floorColor = floatArrayOf(0.028f, 0.028f, 0.034f, 1f)
+        val wallColor = floatArrayOf(0.012f, 0.013f, 0.017f, 1f)
+        val floorColor = floatArrayOf(0.020f, 0.020f, 0.025f, 1f)
         addRenderable(boxMesh(0f, -0.05f, 0f, 10f, 0.1f, 20f), floorColor, 0.95f, 0f)
         addRenderable(boxMesh(0f, 2f, -6f, 12f, 4f, 0.1f), wallColor, 0.8f, 0f)
         addRenderable(boxMesh(0f, 2f, 4f, 12f, 4f, 0.1f), wallColor, 0.8f, 0f)
@@ -481,7 +481,11 @@ internal class WolfFilamentShotRenderer(
         for (band in KEY_LEVELS.indices) {
             val entity = entityManager.create()
             LightManager.Builder(LightManager.Type.POINT)
-                .color(0.62f, 0.74f, 1.0f)
+                // Near-neutral with a faint warm bias. A cold blue key multiplied the
+                // skin albedo (0.52, 0.36, 0.29) down to (0.32, 0.27, 0.29), which is a
+                // flat grey - that is why the figure read as white. The cold mood comes
+                // from the rim light instead of from the key.
+                .color(0.95f, 0.90f, 0.84f)
                 .intensity(KEY_LEVELS[band])
                 .position(KEY_X, KEY_Y, KEY_Z)
                 .falloff(KEY_FALLOFF)
@@ -519,7 +523,7 @@ internal class WolfFilamentShotRenderer(
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(25f)
+            .intensity(8f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
@@ -896,7 +900,7 @@ internal class WolfFilamentShotRenderer(
          * read a body luma of 56, 800,000 read 72 to 76, and 1,600,000 read 88 to 95 with
          * shadows on, which is the band the shot is graded to.
          */
-        private val KEY_LEVELS = floatArrayOf(1_600_000f)
+        private val KEY_LEVELS = floatArrayOf(1_400_000f)
 
         /** The key sits high on the camera side so the cast shadow runs back and left. */
         private const val KEY_X = 1.8f
