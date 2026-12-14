@@ -49,7 +49,7 @@ class WolfFilamentShotMp4IntegrationTest {
             cameraMovement = "PUSH_IN",
             durationMs = 2_500,
             seed = 20261213L,
-            aspectRatio = "9:16"
+            aspectRatio = "16:9"
         )
 
         // The export runs on a daemon thread with a hard timeout: a stalled GPU driver

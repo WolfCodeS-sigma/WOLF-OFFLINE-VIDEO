@@ -22,6 +22,12 @@ import com.google.android.filament.Texture
 import com.google.android.filament.VertexBuffer
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
+import com.google.android.filament.gltfio.AssetLoader
+import com.google.android.filament.gltfio.FilamentAsset
+import com.google.android.filament.gltfio.MaterialProvider
+import com.google.android.filament.gltfio.ResourceLoader
+import com.google.android.filament.gltfio.UbershaderProvider
+import com.google.android.filament.utils.Utils
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.cos
@@ -46,7 +52,8 @@ import kotlin.math.sqrt
 internal class WolfFilamentShotRenderer(
     private val width: Int,
     private val height: Int,
-    materialPayload: ByteArray
+    materialPayload: ByteArray,
+    characterPayload: ByteArray
 ) {
     private class Mesh(
         val vertexBuffer: VertexBuffer,
@@ -73,6 +80,23 @@ internal class WolfFilamentShotRenderer(
     private val scene: Scene = engine.createScene()
     private val view: View = engine.createView()
     private val entityManager: EntityManager = EntityManager.get()
+
+    // gltfio loads the rigged character. Utils.init() has to run before any gltfio call,
+    // the same way Filament.init() has to run before Engine.create().
+    private val gltfioRuntimeReady: Boolean = run {
+        Utils.init()
+        true
+    }
+    private val characterPayloadBuffer: ByteBuffer = ByteBuffer.allocateDirect(characterPayload.size)
+        .order(ByteOrder.nativeOrder())
+        .apply {
+            put(characterPayload)
+            flip()
+        }
+    private var characterMaterialProvider: MaterialProvider? = null
+    private var characterAssetLoader: AssetLoader? = null
+    private var characterResourceLoader: ResourceLoader? = null
+    private var characterAsset: FilamentAsset? = null
 
     // Filament reads the material payload through its native address, so the buffer
     // must be direct; a heap buffer gives the JNI layer a bogus pointer.
@@ -154,8 +178,24 @@ internal class WolfFilamentShotRenderer(
         // "something was drawn but the scene is black" in the exported frames.
         renderer.setClearOptions(
             Renderer.ClearOptions().apply {
-                clearColor = floatArrayOf(0.10f, 0.20f, 0.35f, 1f)
+                clearColor = floatArrayOf(0.020f, 0.024f, 0.032f, 1f)
                 clear = true
+            }
+        )
+        // Atmospheric fog: it is what puts depth between the camera and the figure and
+        // makes the far wall read as distance instead of a flat panel.
+        view.setFogOptions(
+            View.FogOptions().apply {
+                enabled = true
+                color = floatArrayOf(0.035f, 0.042f, 0.065f)
+                density = 0.085f
+                height = 0.0f
+                heightFalloff = 0.0f
+                inScatteringStart = 0.8f
+                inScatteringSize = 6.0f
+                maximumOpacity = 1.0f
+                cutOffDistance = 60.0f
+                fogColorFromIbl = false
             }
         )
         camera.setProjection(
@@ -197,7 +237,7 @@ internal class WolfFilamentShotRenderer(
         // f/2.8, 1/60 s, ISO 400 lands the shot at mean luma 94 with real detail, while
         // the default exposure (f/16, 1/125, ISO 100) renders the same scene black.
         if (frameIndex == 0) {
-            setExposureLevel(20_000f, 2.8f, 1f / 60f, 400f)
+            setExposureLevel(20_000f, 2.8f, 1f / 60f, 800f)
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
@@ -268,35 +308,64 @@ internal class WolfFilamentShotRenderer(
     }
 
     private fun buildEnvironment() {
-        val wallColor = floatArrayOf(0.20f, 0.21f, 0.24f, 1f)
-        val floorColor = floatArrayOf(0.13f, 0.13f, 0.15f, 1f)
-        addRenderable(boxMesh(0f, -0.05f, 0f, 6f, 0.1f, 6f), floorColor, 0.9f, 0f)
-        addRenderable(boxMesh(0f, 1.5f, -3f, 6f, 3f, 0.1f), wallColor, 0.85f, 0f)
-        addRenderable(boxMesh(0f, 1.5f, 3f, 6f, 3f, 0.1f), wallColor, 0.85f, 0f)
-        addRenderable(boxMesh(-3f, 1.5f, 0f, 0.1f, 3f, 6f), wallColor, 0.85f, 0f)
-        addRenderable(boxMesh(3f, 1.5f, 0f, 0.1f, 3f, 6f), wallColor, 0.85f, 0f)
+        // A narrow room with a ceiling: the walls close the frame in, which is what makes a
+        // horror shot read as a space instead of a studio backdrop.
+        val wallColor = floatArrayOf(0.085f, 0.09f, 0.105f, 1f)
+        val floorColor = floatArrayOf(0.05f, 0.05f, 0.062f, 1f)
+        addRenderable(boxMesh(0f, -0.05f, 0f, 10f, 0.1f, 20f), floorColor, 0.35f, 0f)
+        addRenderable(boxMesh(0f, 2f, -6f, 12f, 4f, 0.1f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(0f, 2f, 4f, 12f, 4f, 0.1f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(-5f, 2f, -1f, 0.1f, 4f, 20f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(5f, 2f, -1f, 0.1f, 4f, 20f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(0f, 4f, -1f, 12f, 0.1f, 20f), wallColor, 0.9f, 0f)
     }
 
+    /**
+     * The shot's character: a rigged GLB built in MPFB (body + suit + hair + boots, 52
+     * mixamo bones, 29,558 triangles, 2.35 MB) loaded through gltfio. Filament's own
+     * loader decodes the GLB, so the material, the skinning and the node hierarchy all
+     * come from the asset instead of being rebuilt by hand.
+     */
     private fun buildEntity() {
-        val entityColor = floatArrayOf(0.42f, 0.40f, 0.38f, 1f)
-        addRenderable(
-            sphereMesh(0f, 0.48f, 0f, 0.30f, 0.48f, 0.30f, rings = 16, segments = 24),
-            entityColor,
-            0.55f,
-            0f
-        )
+        val provider = UbershaderProvider(engine)
+        val assetLoader = AssetLoader(engine, provider, entityManager)
+        val resourceLoader = ResourceLoader(engine)
+        characterMaterialProvider = provider
+        characterAssetLoader = assetLoader
+        characterResourceLoader = resourceLoader
+
+        val asset = assetLoader.createAsset(characterPayloadBuffer)
+        requireNotNull(asset) { "gltfio could not parse the character GLB" }
+        resourceLoader.loadResources(asset)
+        scene.addEntities(asset.entities)
+
+        // The asset is authored standing at the world origin, so it only needs to move
+        // back to the mark the camera looks at. Column-major, translation in 12..14.
+        val root = asset.root
+        if (root != 0) {
+            val matrix = floatArrayOf(
+                1f, 0f, 0f, 0f,
+                0f, 1f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                0f, 0f, -3.2f, 1f
+            )
+            engine.transformManager.setTransform(root, matrix)
+        }
+        asset.releaseSourceData()
+        characterAsset = asset
+        Log.i(TAG, "stage: character loaded, ${asset.entities.size} entities, root=$root")
     }
 
     private fun buildLights() {
-        // Post-processing is off on this software GL path, so Filament's tone mapping is
-        // not applied: the directional intensity goes straight through to the pixels.
-        // Lux values in the tens of thousands clip every channel to white, so the lights
-        // stay in the 1.5..3.0 range and a small indirect light lifts the shadows.
+        // Horror lighting: one cold key from behind the figure so it reads as a silhouette
+        // with a rim, one dim warm fill from the camera side so the floor is not a void, and
+        // a very low ambient. Filament measures directional light in lux and the camera
+        // exposure is f/2.8 at 1/60 s and ISO 800, which is the range measured on device.
         val key = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.62f, 0.72f, 0.95f)
-            .intensity(2.6f)
-            .direction(-0.35f, -0.85f, -0.4f)
+            .color(0.55f, 0.66f, 0.95f)
+            .intensity(20_000f)
+            .direction(0.12f, -0.35f, 1f)
             .castShadows(false)
             .build(engine, key)
         scene.addEntity(key)
@@ -306,9 +375,9 @@ internal class WolfFilamentShotRenderer(
 
         val fill = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .color(0.55f, 0.50f, 0.45f)
-            .intensity(1.5f)
-            .direction(0.6f, -0.3f, 0.5f)
+            .color(0.90f, 0.55f, 0.35f)
+            .intensity(2_500f)
+            .direction(-0.20f, -0.25f, -1f)
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
@@ -317,8 +386,8 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: fill light built")
 
         indirectLight = IndirectLight.Builder()
-            .irradiance(1, floatArrayOf(0.05f, 0.06f, 0.08f))
-            .intensity(1.0f)
+            .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
+            .intensity(900f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
@@ -374,14 +443,37 @@ internal class WolfFilamentShotRenderer(
      * face culling the whole frame comes out black.
      */
     private fun updateCamera(progress: Float) {
-        // Push-in from z = 2.9 to z = 2.2: the entity is 0.96 m tall, so at this distance
-        // it fills about a third of the frame height and the room stays readable behind it.
-        val eyeZ = 2.9 - 0.7 * progress
-        val eyeY = 1.35 + 0.05 * progress
-        camera.lookAt(0.0, eyeY, eyeZ, 0.0, 0.55, 0.0, 0.0, 1.0, 0.0)
+        // A slow push-in down the room toward the figure at z = -3.2. The eye stays at
+        // standing height and the look-at sits on the figure's chest, so the horizon stays
+        // low and the walls lean in as the camera advances.
+        val eyeZ = 1.7 - 0.75 * progress
+        val eyeY = 1.58 - 0.03 * progress
+        camera.lookAt(0.0, eyeY, eyeZ, 0.0, 1.12, -3.2, 0.0, 1.0, 0.0)
     }
 
     fun release() {
+        characterAsset?.let { asset ->
+            try {
+                scene.removeEntities(asset.entities)
+            } catch (_: Exception) {
+            }
+            try {
+                characterAssetLoader?.destroyAsset(asset)
+            } catch (_: Exception) {
+            }
+        }
+        characterAsset = null
+        try {
+            characterResourceLoader?.destroy()
+        } catch (_: Exception) {
+        }
+        characterResourceLoader = null
+        try {
+            characterMaterialProvider?.destroy()
+        } catch (_: Exception) {
+        }
+        characterMaterialProvider = null
+        characterAssetLoader = null
         try {
             engine.flushAndWait()
         } catch (_: Exception) {
