@@ -44,7 +44,7 @@ for sub, typ, needle, kind in [
 tris = sum(len(p.vertices) - 2 for p in human.data.polygons)
 rig = HumanService.add_builtin_rig(human, "mixamo", import_weights=True)
 mod = human.modifiers.new(name="decimate", type='DECIMATE')
-mod.ratio = 15000.0 / float(tris)
+mod.ratio = 26000.0 / float(tris)
 bpy.context.view_layer.objects.active = human
 bpy.ops.object.select_all(action='DESELECT')
 human.select_set(True)
