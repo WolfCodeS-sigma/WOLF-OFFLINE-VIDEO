@@ -50,4 +50,5 @@ java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود 
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
 at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
+INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.plainEglClearProducesPixels: PASSED
 INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.filamentClearColourReachesADisplaySurface: PASSED
