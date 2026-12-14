@@ -1,0 +1,16 @@
+segment: 10
+frames requested: 207
+character asset: character/wolf-character-walk.glb
+mp4: /storage/emulated/0/Android/data/com.wolfcodes.offline/files/WOLF_10_entity-01_20261214_221958_16x9.mp4
+bytes: 7994560
+width: 1920 height: 1080
+frameCount: 207
+durationMs: 8625
+frame@0ms: mean=14.079438541666685 spread=240.1232
+frame@0ms character: coverage=0.0216 top=0.274 bottom=0.813 height=0.539 centreX=0.665
+frame@4312ms: mean=13.708002430555572 spread=236.6126
+frame@4312ms character: coverage=0.0216 top=0.302 bottom=0.894 height=0.593 centreX=0.698
+frame@8425ms: mean=10.35759652777778 spread=239.4734
+frame@8425ms character: coverage=0.0328 top=0.230 bottom=0.902 height=0.672 centreX=0.710
+segment: /storage/emulated/0/Android/data/com.wolfcodes.offline/files/segment-10.mp4
+segment bytes: 7994560
