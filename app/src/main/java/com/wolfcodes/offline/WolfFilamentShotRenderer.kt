@@ -395,7 +395,7 @@ internal class WolfFilamentShotRenderer(
                 // the numbers below say which one it is.
                 if (instance != null) {
                     runCatching {
-                        instance.setParameter("baseColorFactor", 0.62f, 0.44f, 0.36f, 1.0f)
+                        instance.setParameter("baseColorFactor", 0.52f, 0.36f, 0.29f, 1.0f)
                         instance.setParameter("roughnessFactor", 0.88f)
                         instance.setParameter("metallicFactor", 0.0f)
                     }.onFailure { Log.w(TAG, "stage: material override failed: ${it.message}") }
@@ -438,7 +438,7 @@ internal class WolfFilamentShotRenderer(
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(15_000f)
+            .intensity(4_500f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
