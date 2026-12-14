@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.wolfcodes.offline.WolfStorySceneExportTest" tests="1" failures="1" errors="0" skipped="0" time="1730.968" timestamp="2026-12-14T22:48:52" hostname="localhost">
+<testsuite name="com.wolfcodes.offline.WolfStorySceneExportTest" tests="1" failures="1" errors="0" skipped="0" time="1808.391" timestamp="2026-12-14T22:49:34" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 12" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="exportStoryScene" classname="com.wolfcodes.offline.WolfStorySceneExportTest" time="1729.712">
+  <testcase name="exportStoryScene" classname="com.wolfcodes.offline.WolfStorySceneExportTest" time="1806.761">
     <failure>java.lang.AssertionError: فريم المقطع عند 9217 مللي فاضي أو أسود (mean=6.777176736111105, spread=86.42399999999999)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)

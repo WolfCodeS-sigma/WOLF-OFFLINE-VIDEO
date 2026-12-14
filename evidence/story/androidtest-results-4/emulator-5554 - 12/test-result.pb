@@ -2,7 +2,7 @@
 
 emulator-5554primary¯
 y
-WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2‘×ÙÀ¹ıÃ:ÓäÙÀ‰š–B
+WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2íÖÙ€í°:üäÙÀ÷·ˆB
 emulator-5554primary¶
 Ëjava.lang.AssertionError: ÙØ±ÙŠÙ… Ø§Ù„Ù…Ù‚Ø·Ø¹ Ø¹Ù†Ø¯ 9217 Ù…Ù„Ù„ÙŠ ÙØ§Ø¶ÙŠ Ø£Ùˆ Ø£Ø³ÙˆØ¯ (mean=6.777176736111105, spread=86.42399999999999)
 at org.junit.Assert.fail(Assert.java:89)

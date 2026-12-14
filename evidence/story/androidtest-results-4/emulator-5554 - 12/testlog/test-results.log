@@ -26,7 +26,7 @@ INSTRUMENTATION_STATUS: test=exportStoryScene
 INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_RESULT: stream=
 
-Time: 1,729.886
+Time: 1,806.926
 There was 1 failure:
 1) exportStoryScene(com.wolfcodes.offline.WolfStorySceneExportTest)
 java.lang.AssertionError: فريم المقطع عند 9217 مللي فاضي أو أسود (mean=6.777176736111105, spread=86.42399999999999)
