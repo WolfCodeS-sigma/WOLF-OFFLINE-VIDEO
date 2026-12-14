@@ -2,8 +2,7 @@
 
 emulator-5554primary¼
 ›
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ßòÿØ€Ù±Á:úóÿØ€ã¾
-B
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42 úÿØÀóÿ®:ÙûÿØÀëªjB
 emulator-5554primary"‡
 
 logcatandroidñ
@@ -16,9 +15,9 @@ B
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/meminfo"®
 
 device-info.cpuinfoandroid‹
-ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo–
-ˆ
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2úóÿØÀ¶ó :úóÿØ€šÒÀB
+ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo—
+‰
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2ÙûÿØ€ÚÍƒ:ÙûÿØ€¾Ã¾B
 emulator-5554primary"ô
 
 logcatandroidŞ
@@ -33,7 +32,7 @@ B
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo•
 ˆ
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2úóÿØ€¬ÆÂ:úóÿØ€³íĞB
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2ÙûÿØÀÔôÀ:ÙûÿØ€ºÙB
 emulator-5554primary"ó
 
 logcatandroidİ
@@ -48,7 +47,7 @@ B
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo±
 –
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2úóÿØÀÒ˜Ô:úóÿØÀõä•B
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2ÙûÿØÀÙÈÜ:ÙûÿØ€òÕËB
 emulator-5554primary"
 
 logcatandroidë
