@@ -1,9 +1,18 @@
 
 
-emulator-5554primary�
-w
-WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2�ց����U:�܁����B
-emulator-5554primary"�
+emulator-5554primary�
+x
+WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2�ց��߳�:�܁����)B
+emulator-5554primary�
+�java.lang.AssertionError: فريم المقطع عند 8300 مللي فاضي أو أسود (mean=6.854901388888885, spread=86.42399999999999)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+java.lang.AssertionError�java.lang.AssertionError: فريم المقطع عند 8300 مللي فاضي أو أسود (mean=6.854901388888885, spread=86.42399999999999)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+"�
 
 logcatandroid�
 �/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/logcat-com.wolfcodes.offline.WolfStorySceneExportTest-exportStoryScene.txt"�
