@@ -185,6 +185,19 @@ for o in list(bpy.data.objects):
     if o.type == 'MESH' and o is not human and o not in added_objects:
         print("PURGED_NON_CHARACTER_MESH:", o.name, tuple(round(v, 3) for v in o.dimensions))
         bpy.data.objects.remove(o, do_unlink=True)
+# Reset every pose bone to its rest transform before exporting. The bake leaves the rig
+# sitting on the clip's first frame, so each clip shipped a different rest pose and the same
+# scene placement landed the skinned meshes somewhere else per clip - the run clip rendered
+# an empty room because of exactly that. With the pose cleared, every clip's asset shares one
+# rest layout and the animation carries all of the motion.
+for pose_bone in rig.pose.bones:
+    pose_bone.location = (0.0, 0.0, 0.0)
+    pose_bone.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+    pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+    pose_bone.scale = (1.0, 1.0, 1.0)
+bpy.context.view_layer.update()
+print("POSE_RESET:", len(rig.pose.bones))
+
 # The baked walk carries the Mixamo hips height on top of the MPFB rest pose, so the body
 # ends up floating ~1.1 m above the floor. Measure it and put the rig back on the ground.
 bpy.context.view_layer.update()
