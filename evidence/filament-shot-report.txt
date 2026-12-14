@@ -1,10 +1,10 @@
 progress: 60/60
-mp4: /storage/emulated/0/Android/data/com.wolfcodes.offline/files/WOLF_1_entity-01_20261214_135610_16x9.mp4
-manifest: /storage/emulated/0/Android/data/com.wolfcodes.offline/files/WOLF_1_entity-01_20261214_135610_16x9.render_manifest.json
-bytes: 2836545
+mp4: /storage/emulated/0/Android/data/com.wolfcodes.offline/files/WOLF_1_entity-01_20261214_141247_16x9.mp4
+manifest: /storage/emulated/0/Android/data/com.wolfcodes.offline/files/WOLF_1_entity-01_20261214_141247_16x9.render_manifest.json
+bytes: 2446227
 expected frames: 60
 retriever: 1920x1080 rotation=0 durationMs=2500
 extractor frames: 60 lastPtsUs=2458333 monotonic=true
-frame@0ms: 1920x1080 mean=104.05354826388847 spread=232.1232
-frame@1250ms: 1920x1080 mean=109.2674892361107 spread=232.1232
-frame@2300ms: 1920x1080 mean=112.06813229166627 spread=233.82399999999998
+frame@0ms: 1920x1080 mean=103.43049999999961 spread=187.64260000000002
+frame@1250ms: 1920x1080 mean=108.40215208333296 spread=190.5034
+frame@2300ms: 1920x1080 mean=111.20131215277736 spread=188.76579999999998

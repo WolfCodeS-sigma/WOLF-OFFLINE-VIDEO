@@ -1,26 +1,215 @@
-12-14 14:00:46.479  5045  5159 I TestRunner: started: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
-12-14 14:00:46.486  5045  5159 I Filament: FEngine (64 bits) created at 0x75b6ef6c9220 (threading is enabled)
-12-14 14:00:46.486  5045  7788 D Filament: Using ASurfaceTexture
-12-14 14:00:46.487  5045  7788 I Filament: FEngine resolved backend: OpenGL
-12-14 14:00:46.488  5045  7788 D HostConnection: createUnique: call
-12-14 14:00:46.489  5045  7788 D HostConnection: HostConnection::get() New Host Connection established 0x75b61f6d6090, tid 7788
-12-14 14:00:46.492  5045  7788 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 14:00:46.494  5045  7788 D EGL_emulation: eglCreateContext: 0x75b61f6d4a10: maj 3 min 1 rcv 4
-12-14 14:00:46.496  5045  7788 D EGL_emulation: eglMakeCurrent: 0x75b61f6d4a10: ver 3 1 (tinfo 0x75b82f800080) (first time)
-12-14 14:00:46.498  5045  7788 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
-12-14 14:00:46.513  5045  7788 V Filament: Feature level: 1
-12-14 14:00:46.513  5045  7788 V Filament: Active workarounds:
-12-14 14:00:46.518  5045  5159 I Filament: Backend feature level: 1
-12-14 14:00:46.518  5045  5159 I Filament: FEngine feature level: 1
-12-14 14:00:46.525  5045  5159 I WolfFilamentProbe: probe[worker-thread]: swap chain created on the ImageReader surface, valid=true
-12-14 14:00:46.532   347   372 D goldfish-address-space: claimShared: Ask to claim region [0x3f4000000 0x3f4040000]
-12-14 14:00:46.533  5045  7790 D HostConnection: createUnique: call
-12-14 14:00:46.534  5045  7790 D HostConnection: HostConnection::get() New Host Connection established 0x75b61f6da110, tid 7790
-12-14 14:00:46.538  5045  7790 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 14:00:46.583   347   372 D goldfish-address-space: claimShared: Ask to claim region [0x3f4040000 0x3f4080000]
-12-14 14:00:46.599  5045  5159 I WolfFilamentProbe: probe[worker-thread]: beginFrame returned true
-12-14 14:00:46.714  5045  5159 I WolfFilamentProbe: probe[worker-thread]: 5 frames presented
-12-14 14:00:46.715  5045  5159 I WolfFilamentProbe: probe[worker-thread]: image r=149 g=149 b=149 a=149 samples=256
-12-14 14:00:46.716  5045  7788 E BufferQueueProducer: [ImageReader-256x256f1m3-5045-1](id:13b500000002,api:1,p:5045,c:5045) cancelBuffer: BufferQueue has been abandoned
-12-14 14:00:46.723  5045  5159 I WolfFilamentProbe: probe[worker-thread]: finished
-12-14 14:00:46.723  5045  5159 I TestRunner: finished: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 14:15:22.137  4558  4706 I TestRunner: started: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 14:15:22.143  4558  4706 I Filament: FEngine (64 bits) created at 0x785b23f11220 (threading is enabled)
+12-14 14:15:22.146  4558  7121 D Filament: Using ASurfaceTexture
+12-14 14:15:22.146  4558  7121 I Filament: FEngine resolved backend: OpenGL
+12-14 14:15:22.147  4558  7121 D HostConnection: createUnique: call
+12-14 14:15:22.148  4558  7121 D HostConnection: HostConnection::get() New Host Connection established 0x785a53f20f50, tid 7121
+12-14 14:15:22.152  4558  7121 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 14:15:22.169  4558  7121 D EGL_emulation: eglCreateContext: 0x785a53f1b6d0: maj 3 min 1 rcv 4
+12-14 14:15:22.174  4558  7121 D EGL_emulation: eglMakeCurrent: 0x785a53f1b6d0: ver 3 1 (tinfo 0x785c7ba71080) (first time)
+12-14 14:15:22.178  4558  7121 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
+12-14 14:15:22.182  4558  7121 V Filament: Feature level: 1
+12-14 14:15:22.182  4558  7121 V Filament: Active workarounds:
+12-14 14:15:22.191  4558  4706 I Filament: Backend feature level: 1
+12-14 14:15:22.192  4558  4706 I Filament: FEngine feature level: 1
+12-14 14:15:22.200  4558  4706 I WolfFilamentProbe: probe[worker-thread]: swap chain created on the ImageReader surface, valid=true
+12-14 14:15:22.210  6609  6984 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.212  6609  6984 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-14 14:15:22.212  6609  6984 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.213  6609  6984 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-14 14:15:22.217  6662  6669 I gle.android.gm: Background concurrent copying GC freed 220091(9277KB) AllocSpace objects, 34(1364KB) LOS objects, 49% free, 11MB/22MB, paused 23.824ms,26us total 583.915ms
+12-14 14:15:22.220  6609  6984 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.221  6609  6984 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-14 14:15:22.221  6609  6984 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-14 14:15:22.221  6609  6984 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-14 14:15:22.221  6609  6984 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.222  6609  6984 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-14 14:15:22.222  6609  6984 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-14 14:15:22.222  6609  6984 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-14 14:15:22.222  6609  6984 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-14 14:15:22.222  6609  6984 I ExperimentPackageManage: Package rkpd name not found! Using module version.
+12-14 14:15:22.222  6609  6984 I ExperimentPackageManage: Package com.google.android.devicelockcontroller name not found! Using module version.
+12-14 14:15:22.223  6609  6984 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.229  6662  6668 I gle.android.gm: Compiler allocated 5576KB to compile boolean xqu.j(int, xqk, java.util.List, xqt)
+12-14 14:15:22.224  6609  6984 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-14 14:15:22.231  6609  6984 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-14 14:15:22.232  6609  6984 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.233  6609  6984 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-14 14:15:22.233  6609  6984 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-14 14:15:22.233  6609  6984 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-14 14:15:22.233  6609  6984 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.233  6609  6984 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-14 14:15:22.234  6609  6984 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-14 14:15:22.234  6609  6984 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-14 14:15:22.235  6609  6984 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-14 14:15:22.235  6609  6984 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-14 14:15:22.235  6609  6984 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-14 14:15:22.236  6609  6984 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-14 14:15:22.237  6609  6984 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-14 14:15:22.237  6609  6984 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-14 14:15:22.237  6609  6984 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.gms.thunderbird [CONTEXT service_id=204 ]
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: bqxl: No package exists for config package: com.google.android.gms.thunderbird
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at xuu.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at gug.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at guf.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):11)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at cxit.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-14 14:15:22.241  6609  6984 W PhenotypeConfigurationU: 	at java.lang.Thread.run(Thread.java:920)
+12-14 14:15:22.247   343   405 D goldfish-address-space: claimShared: Ask to claim region [0x3fba54000 0x3fba94000]
+12-14 14:15:22.250  4558  7123 D HostConnection: createUnique: call
+12-14 14:15:22.251  4558  7123 D HostConnection: HostConnection::get() New Host Connection established 0x785a53f1bcd0, tid 7123
+12-14 14:15:22.254  4558  7123 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 14:15:22.282  6609  6984 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.285  6609  6984 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-14 14:15:22.288  6609  6984 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.289  6609  6984 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-14 14:15:22.292  6609  6984 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.302  6609  6984 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-14 14:15:22.305  6609  6984 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-14 14:15:22.308  6609  6984 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-14 14:15:22.309  6609  6984 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.310  6609  6984 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-14 14:15:22.311  6609  6984 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-14 14:15:22.312  6609  6984 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-14 14:15:22.312  6609  6984 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-14 14:15:22.313  6609  6984 I ExperimentPackageManage: Package rkpd name not found! Using module version.
+12-14 14:15:22.313  6609  6984 I ExperimentPackageManage: Package com.google.android.devicelockcontroller name not found! Using module version.
+12-14 14:15:22.314  6609  6984 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.314  6609  6984 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-14 14:15:22.314  6609  6984 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-14 14:15:22.314  6609  6984 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.314  6609  6984 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-14 14:15:22.315  6609  6984 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-14 14:15:22.315  6609  6984 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-14 14:15:22.316  6609  6984 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.316  6609  6984 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-14 14:15:22.316  6609  6984 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-14 14:15:22.317  6609  6984 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-14 14:15:22.317  6609  6984 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-14 14:15:22.317  6609  6984 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-14 14:15:22.317  6609  6984 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-14 14:15:22.317  6609  6984 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-14 14:15:22.317  6609  6984 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-14 14:15:22.318  6609  6984 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-14 14:15:22.318  6609  6984 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.metrics [CONTEXT service_id=204 ]
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: bqxl: No package exists for config package: com.google.android.metrics
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at xuu.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at gug.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at guf.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):11)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at cxit.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-14 14:15:22.319  6609  6984 W PhenotypeConfigurationU: 	at java.lang.Thread.run(Thread.java:920)
+12-14 14:15:22.324  6609  7070 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 484 uptime_millis: 484 exec_start_elapsed_seconds: 342 [CONTEXT service_id=218 ]
+12-14 14:15:22.336   343   405 D goldfish-address-space: claimShared: Ask to claim region [0x3fba94000 0x3fbad4000]
+12-14 14:15:22.357  6662  6694 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+12-14 14:15:22.357  4558  4706 I WolfFilamentProbe: probe[worker-thread]: beginFrame returned true
+12-14 14:15:22.401  6609  6979 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.418  6609  6984 I PTCommittedOperation: Receive new configuration for com.google.android.gms.clearcut.public
+12-14 14:15:22.418  6609  6979 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-14 14:15:22.422  6609  6979 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.423  6609  6979 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-14 14:15:22.424  6609  6979 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.429  6609  6979 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-14 14:15:22.429  6609  6979 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-14 14:15:22.429  6609  6979 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-14 14:15:22.430  6609  6979 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.430  6662  6694 I Pay     : Migration already completed. [CONTEXT service_id=198 ]
+12-14 14:15:22.431  6609  6979 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-14 14:15:22.431  6609  6979 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-14 14:15:22.431  6609  6979 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package rkpd name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.devicelockcontroller name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.432  6609  6979 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-14 14:15:22.433  6609  6979 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-14 14:15:22.433  6609  6979 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-14 14:15:22.435  6662  7041 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-14 14:15:22.436  6662  7041 V Backup  : [PhenotypeConfigIO] Phenotype broadcast received for different package
+12-14 14:15:22.437  6662  7047 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-14 14:15:22.437  6662  6997 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-14 14:15:22.441  6609  6979 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-14 14:15:22.445  6609  6979 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-14 14:15:22.446  6609  6979 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-14 14:15:22.446  6609  6979 I ExperimentPackageManage: Package com.google.android.webapp name not found! Using module version.
+12-14 14:15:22.446  6609  6979 I ExperimentPackageManage: Package com.google.android.telephonycore name not found! Using module version.
+12-14 14:15:22.446  6609  6979 I ExperimentPackageManage: Package com.google.android.uprobestats name not found! Using module version.
+12-14 14:15:22.446  6609  6979 I ExperimentPackageManage: Package com.google.android.uwb name not found! Using module version.
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: Update for unknown DeviceConfig package com.google.android.gms.clearcut.public [CONTEXT service_id=204 ]
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: bqxl: No package exists for config package: com.google.android.gms.clearcut.public
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.a(:com.google.android.gms@225014047@22.50.14 (190800-499278674):7)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at com.google.android.gms.platformconfigurator.PhenotypeConfigurationUpdateListener.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):6)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at com.google.android.chimera.IntentOperation.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at xuu.onHandleIntent(:com.google.android.gms@225014047@22.50.14 (190800-499278674):4)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at gug.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):3)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at guf.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):11)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at cxit.run(:com.google.android.gms@225014047@22.50.14 (190800-499278674):2)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-14 14:15:22.446  6609  6979 W PhenotypeConfigurationU: 	at java.lang.Thread.run(Thread.java:920)
+12-14 14:15:22.453  6662  6694 I Pay     : Migration already completed. [CONTEXT service_id=198 ]
+12-14 14:15:22.453  6662  6694 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+12-14 14:15:22.474  6662  7041 I SyncIntentOperation: Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }. [CONTEXT service_id=80 ]
+12-14 14:15:22.476  6662  7019 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-14 14:15:22.478  4558  4706 I WolfFilamentProbe: probe[worker-thread]: 5 frames presented
+12-14 14:15:22.479  4558  4706 I WolfFilamentProbe: probe[worker-thread]: image r=149 g=149 b=149 a=149 samples=256
+12-14 14:15:22.479  6662  7047 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-14 14:15:22.481  6662  7019 I GmsSyncPolicyEngine: Periodic sync 1 disabled by policy, cancelled.
+12-14 14:15:22.481  6662  7019 I GmsSyncPolicyEngine: Periodic sync 2 disabled by policy, cancelled.
+12-14 14:15:22.482  6662  6694 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+12-14 14:15:22.485  4558  7121 E BufferQueueProducer: [ImageReader-256x256f1m3-4558-1](id:11ce00000002,api:1,p:4558,c:4558) cancelBuffer: BufferQueue has been abandoned
+12-14 14:15:22.487  6662  6997 I LocationHistory: [IntentOperation] Handling action com.google.android.gms.phenotype.COMMITTED [CONTEXT service_id=314 ]
+12-14 14:15:22.488  6662  6694 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+12-14 14:15:22.489  6662  6694 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+12-14 14:15:22.489  6662  6694 I Pay     : [SeTosMigration] Non-Japan device detected [CONTEXT service_id=198 ]
+12-14 14:15:22.490  6662  6694 I Pay     : Wallet install state NOT_INSTALLED [CONTEXT service_id=198 ]
+12-14 14:15:22.491  6662  6694 I Pay     : Migration flag not enabled. [CONTEXT service_id=198 ]
+12-14 14:15:22.521  6609  6979 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.532  6609  6979 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-14 14:15:22.533  6609  6979 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 14:15:22.533  6609  6979 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-14 14:15:22.533  6609  6979 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.533  6609  6979 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-14 14:15:22.534  6609  6979 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-14 14:15:22.536  6609  7070 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 342 [CONTEXT service_id=218 ]
+12-14 14:15:22.538  6609  6979 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-14 14:15:22.538  6609  6979 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 14:15:22.538  6609  6979 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-14 14:15:22.538  6609  6979 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-14 14:15:22.538  6609  6979 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-14 14:15:22.538  6609  6979 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package rkpd name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.devicelockcontroller name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package android.companion name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.ondevicepersonalization name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.aicore name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.apps.agentunderstander name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.audioproxy name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.healthfitness name not found! Using module version.
+12-14 14:15:22.539  6609  6979 I ExperimentPackageManage: Package com.google.android.apps.pixel.psi name not found! Using module version.
+12-14 14:15:22.542  6609  6979 I ExperimentPackageManage: Package com.google.android.apps.safetycore name not found! Using module version.
+12-14 14:15:22.542  6609  6979 I ExperimentPackageManage: Package com.google.android.crashrecovery name not found! Using module version.
+12-14 14:15:22.542  6609  6979 I ExperimentPackageManage: Package com.google.android.profiling name not found! Using module version.
+12-14 14:15:22.542  6609  6979 I ExperimentPackageManage: Package com.google.android.bt name not found! Using module version.
+12-14 14:15:22.542  6609  6979 I ExperimentPackageManage: Package com.google.android.nfcservices name not found! Using module version.
+12-14 14:15:22.545  4558  4706 I WolfFilamentProbe: probe[worker-thread]: finished
+12-14 14:15:22.545  4558  4706 I TestRunner: finished: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
