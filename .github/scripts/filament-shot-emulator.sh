@@ -13,7 +13,9 @@ PKG="com.wolfcodes.offline"
 EXT="/sdcard/Android/data/${PKG}/files"
 PUBLIC="/sdcard/Download/WolfFilament"
 EVIDENCE="${GITHUB_WORKSPACE}/evidence"
-TEST_CLASS="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
+# Both the export test and the isolated surface probe run, so one run reports the shot
+# result and, independently, whether Filament can put pixels on a plain display surface.
+TEST_CLASS="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest,com.wolfcodes.offline.WolfFilamentSurfaceProbeTest"
 STATUS=0
 
 mkdir -p "$EVIDENCE"
