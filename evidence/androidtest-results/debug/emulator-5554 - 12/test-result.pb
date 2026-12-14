@@ -1,8 +1,8 @@
 
 
-emulator-5554primaryş
-š
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ˆ¶ıØ€Õùg:½¶ıØÀ×ãuB
+emulator-5554primary€
+œ
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42‹½ıØÀ¦Û‹:Õ½ıØ€¶îùB
 emulator-5554primaryÀ
 Ğjava.lang.AssertionError: Ø§Ù„ÙØ±ÙŠÙ… Ø¹Ù†Ø¯ 0 Ù…Ù„Ù„ÙŠ ÙØ§Ø¶ÙŠ Ø£Ùˆ Ø£Ø³ÙˆØ¯ (mean=0.0, spread=0.0)
 at org.junit.Assert.fail(Assert.java:89)
