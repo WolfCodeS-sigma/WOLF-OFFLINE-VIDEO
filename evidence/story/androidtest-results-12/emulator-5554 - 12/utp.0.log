@@ -16,7 +16,7 @@ INFO: Configuring Android Instrumentation driver: android_instrumentation_runtim
     }
     args_map {
       key: "scene"
-      value: "1"
+      value: "12"
     }
   }
 }
@@ -44,13 +44,4 @@ INFO: Copying files from device to host: /sdcard/Android/media/com.wolfcodes.off
 INFO: Stop logcat streaming.
 INFO: Uninstalling com.wolfcodes.offline for device emulator-5554.
 INFO: Uninstalling com.wolfcodes.offline.test for device emulator-5554.
-SEVERE: Execute com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene: FAILED
-java.lang.AssertionError: java.lang.AssertionError: فريم المقطع عند 12258 مللي فاضي أو أسود (mean=6.753229166666662, spread=86.42399999999999)
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
-
-java.lang.AssertionError: فريم المقطع عند 12258 مللي فاضي أو أسود (mean=6.753229166666662, spread=86.42399999999999)
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
+INFO: Execute com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene: PASSED
