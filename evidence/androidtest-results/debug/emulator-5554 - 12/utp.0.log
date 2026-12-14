@@ -37,9 +37,11 @@ INFO: Installing [/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/bu
 INFO: Start logcat streaming.
 INFO: Running Android Instrumentation driver.
 INFO: Copying files from device to host: /sdcard/Android/media/com.wolfcodes.offline/additional_test_output to /home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/emulator-5554 - 12
-WARNING: Failed to retrieve logcat for some test cases. We retrieved logcat for 1 test cases out of 2 tests.
 INFO: Stop logcat streaming.
 INFO: Uninstalling com.wolfcodes.offline for device emulator-5554.
 INFO: Uninstalling com.wolfcodes.offline.test for device emulator-5554.
 INFO: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4: PASSED
-SEVERE: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSecondBakedClipProducesPlayableMp4: FAILED
+INFO: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSecondBakedClipProducesPlayableMp4: PASSED
+INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.filamentClearOnTheMainThread: PASSED
+INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.plainEglClearProducesPixels: PASSED
+INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.filamentClearColourReachesADisplaySurface: PASSED
