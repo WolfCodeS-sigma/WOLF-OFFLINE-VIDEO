@@ -1,26 +1,26 @@
-12-14 13:41:09.957  4563  4819 I TestRunner: started: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
-12-14 13:41:09.970  4563  4819 I Filament: FEngine (64 bits) created at 0x7283ff374e80 (threading is enabled)
-12-14 13:41:09.970  4563  7220 D Filament: Using ASurfaceTexture
-12-14 13:41:09.970  4563  7220 I Filament: FEngine resolved backend: OpenGL
-12-14 13:41:09.971  4563  7220 D HostConnection: createUnique: call
-12-14 13:41:09.971  4563  7220 D HostConnection: HostConnection::get() New Host Connection established 0x72832f377710, tid 7220
-12-14 13:41:09.978  4563  7220 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 13:41:09.980  4563  7220 D EGL_emulation: eglCreateContext: 0x72832f38ae50: maj 3 min 1 rcv 4
-12-14 13:41:09.982  4563  7220 D EGL_emulation: eglMakeCurrent: 0x72832f38ae50: ver 3 1 (tinfo 0x728544fa4080) (first time)
-12-14 13:41:10.001  4563  7220 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
-12-14 13:41:10.040  4563  7220 V Filament: Feature level: 1
-12-14 13:41:10.040  4563  7220 V Filament: Active workarounds:
-12-14 13:41:10.051  4563  4819 I Filament: Backend feature level: 1
-12-14 13:41:10.052  4563  4819 I Filament: FEngine feature level: 1
-12-14 13:41:10.074  4563  4819 I WolfFilamentProbe: probe[worker-thread]: swap chain created on the ImageReader surface, valid=true
-12-14 13:41:10.126   348   384 D goldfish-address-space: claimShared: Ask to claim region [0x3f4000000 0x3f4040000]
-12-14 13:41:10.131  4563  7222 D HostConnection: createUnique: call
-12-14 13:41:10.131  4563  7222 D HostConnection: HostConnection::get() New Host Connection established 0x72832f38b510, tid 7222
-12-14 13:41:10.153  4563  7222 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 13:41:10.343   348   384 D goldfish-address-space: claimShared: Ask to claim region [0x3f4040000 0x3f4080000]
-12-14 13:41:10.396  4563  4819 I WolfFilamentProbe: probe[worker-thread]: beginFrame returned true
-12-14 13:41:10.587  4563  4819 I WolfFilamentProbe: probe[worker-thread]: 5 frames presented
-12-14 13:41:10.588  4563  4819 I WolfFilamentProbe: probe[worker-thread]: image r=149 g=149 b=149 a=149 samples=256
-12-14 13:41:10.588  4563  7220 E BufferQueueProducer: [ImageReader-256x256f1m3-4563-1](id:11d300000002,api:1,p:4563,c:4563) cancelBuffer: BufferQueue has been abandoned
-12-14 13:41:10.607  4563  4819 I WolfFilamentProbe: probe[worker-thread]: finished
-12-14 13:41:10.608  4563  4819 I TestRunner: finished: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 13:55:00.293  5067  5085 I TestRunner: started: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 13:55:00.303  5067  5085 I Filament: FEngine (64 bits) created at 0x7beb1a8e9220 (threading is enabled)
+12-14 13:55:00.304  5067  6957 D Filament: Using ASurfaceTexture
+12-14 13:55:00.305  5067  6957 I Filament: FEngine resolved backend: OpenGL
+12-14 13:55:00.305  5067  6957 D HostConnection: createUnique: call
+12-14 13:55:00.306  5067  6957 D HostConnection: HostConnection::get() New Host Connection established 0x7bea4a9031d0, tid 6957
+12-14 13:55:00.311  5067  6957 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 13:55:00.316  5067  6957 D EGL_emulation: eglCreateContext: 0x7bea4a8e6b50: maj 3 min 1 rcv 4
+12-14 13:55:00.321  5067  6957 D EGL_emulation: eglMakeCurrent: 0x7bea4a8e6b50: ver 3 1 (tinfo 0x7bec61600080) (first time)
+12-14 13:55:00.322  5067  6957 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
+12-14 13:55:00.324  5067  6957 V Filament: Feature level: 1
+12-14 13:55:00.324  5067  6957 V Filament: Active workarounds:
+12-14 13:55:00.327  5067  5085 I Filament: Backend feature level: 1
+12-14 13:55:00.327  5067  5085 I Filament: FEngine feature level: 1
+12-14 13:55:00.332  5067  5085 I WolfFilamentProbe: probe[worker-thread]: swap chain created on the ImageReader surface, valid=true
+12-14 13:55:00.337   346   346 D goldfish-address-space: claimShared: Ask to claim region [0x3fbf8a000 0x3fbfca000]
+12-14 13:55:00.338  5067  6959 D HostConnection: createUnique: call
+12-14 13:55:00.339  5067  6959 D HostConnection: HostConnection::get() New Host Connection established 0x7bea4a8eeb90, tid 6959
+12-14 13:55:00.343  5067  6959 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 13:55:00.375   346   346 D goldfish-address-space: claimShared: Ask to claim region [0x3fa958000 0x3fa998000]
+12-14 13:55:00.390  5067  5085 I WolfFilamentProbe: probe[worker-thread]: beginFrame returned true
+12-14 13:55:00.466  5067  5085 I WolfFilamentProbe: probe[worker-thread]: 5 frames presented
+12-14 13:55:00.467  5067  5085 I WolfFilamentProbe: probe[worker-thread]: image r=0 g=0 b=0 a=0 samples=256
+12-14 13:55:00.469  5067  6957 E BufferQueueProducer: [ImageReader-256x256f1m3-5067-1](id:13cb00000002,api:1,p:5067,c:5067) cancelBuffer: BufferQueue has been abandoned
+12-14 13:55:00.476  5067  5085 I WolfFilamentProbe: probe[worker-thread]: finished
+12-14 13:55:00.476  5067  5085 I TestRunner: finished: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
