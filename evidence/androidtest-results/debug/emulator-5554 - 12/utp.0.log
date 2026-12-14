@@ -40,7 +40,16 @@ INFO: Copying files from device to host: /sdcard/Android/media/com.wolfcodes.off
 INFO: Stop logcat streaming.
 INFO: Uninstalling com.wolfcodes.offline for device emulator-5554.
 INFO: Uninstalling com.wolfcodes.offline.test for device emulator-5554.
-INFO: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4: PASSED
+SEVERE: Execute com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4: FAILED
+java.lang.AssertionError: java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=250.4832999999984, spread=10.860800000000012)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
+
+java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=250.4832999999984, spread=10.860800000000012)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.filamentClearOnTheMainThread: PASSED
 INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.plainEglClearProducesPixels: PASSED
 INFO: Execute com.wolfcodes.offline.WolfFilamentSurfaceProbeTest.filamentClearColourReachesADisplaySurface: PASSED
