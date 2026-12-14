@@ -65,7 +65,22 @@ internal class WolfFilamentShotRenderer(
         true
     }
 
-    private val engine: Engine = Engine.create()
+    // The emulator's GL stack reports feature level 1 through the SwiftShader translator and
+    // renders nothing (every frame comes back black). Vulkan is tried first, because it goes
+    // around that translator entirely; OpenGL stays as the fallback so the app still runs on
+    // a device without a Vulkan driver.
+    private val engine: Engine = run {
+        val vulkan = runCatching {
+            Engine.Builder().backend(Engine.Backend.VULKAN).build()
+        }.getOrNull()
+        if (vulkan != null) {
+            Log.i(TAG, "stage: engine built with the VULKAN backend")
+            vulkan
+        } else {
+            Log.i(TAG, "stage: engine built with the OPENGL backend (Vulkan unavailable)")
+            Engine.create()
+        }
+    }
     private val renderer: Renderer = engine.createRenderer()
     private val scene: Scene = engine.createScene()
     private val view: View = engine.createView()

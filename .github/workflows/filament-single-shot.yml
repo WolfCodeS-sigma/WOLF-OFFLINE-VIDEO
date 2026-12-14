@@ -131,7 +131,9 @@ jobs:
           # The branch tip may have moved while this run was going, so rebuild the
           # commit on top of the current tip instead of merging anything.
           git fetch --quiet origin
-          git checkout -q -B "${{ github.ref_name }}" "origin/${{ github.ref_name }}"
+          # -f is deliberate: the pulled evidence files are untracked, but files already
+          # committed by an earlier run are tracked and would block a plain checkout.
+          git checkout -q -f -B "${{ github.ref_name }}" "origin/${{ github.ref_name }}"
           git add -f evidence
           if git diff --cached --quiet; then
             echo "No evidence to commit."
