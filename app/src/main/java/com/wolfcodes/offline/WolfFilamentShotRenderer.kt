@@ -90,10 +90,14 @@ internal class WolfFilamentShotRenderer(
     private val swapChain: SwapChain = engine.createSwapChain(surface)
 
     init {
-        Log.i(TAG, "stage: engine ready")
+        Log.i(TAG, "stage: engine ready on thread ${Thread.currentThread().name}")
         view.setScene(scene)
         view.setCamera(camera)
         view.setViewport(Viewport(0, 0, width, height))
+        // SwiftShader on the emulator is a software GL stack: keep the frame cheap and
+        // avoid the post-processing and shadow passes that are enabled by default.
+        view.setPostProcessingEnabled(false)
+        view.setShadowingEnabled(false)
         camera.setProjection(
             45.0,
             width.toDouble() / height.toDouble(),
@@ -126,7 +130,10 @@ internal class WolfFilamentShotRenderer(
         // driver thread so the presented buffer is queued before the next frame starts.
         engine.flushAndWait()
         if (frameIndex == 0 || frameIndex == frameCount - 1) {
-            Log.i(TAG, "stage: frame $frameIndex/$frameCount rendered")
+            Log.i(
+                TAG,
+                "stage: frame $frameIndex/$frameCount rendered on thread ${Thread.currentThread().name}"
+            )
         }
     }
 
