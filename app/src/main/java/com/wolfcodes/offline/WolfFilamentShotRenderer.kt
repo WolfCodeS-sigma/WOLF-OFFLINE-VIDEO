@@ -1,5 +1,6 @@
 package com.wolfcodes.offline
 
+import android.util.Log
 import android.view.Surface
 import com.google.android.filament.Box
 import com.google.android.filament.Camera
@@ -45,6 +46,10 @@ internal class WolfFilamentShotRenderer(
 ) {
     private class Mesh(val vertexBuffer: VertexBuffer, val indexBuffer: IndexBuffer, val indexCount: Int)
 
+    private companion object {
+        const val TAG = "WolfFilamentShot"
+    }
+
     /**
      * Filament.init() is the official entry point: it loads filament-jni and runs the
      * one-time engine setup. Without it the first native call (Engine.create) throws
@@ -63,8 +68,17 @@ internal class WolfFilamentShotRenderer(
     private val transformManager: TransformManager = engine.transformManager
     private val renderableManager: RenderableManager = engine.renderableManager
 
+    // Filament reads the material payload through its native address, so the buffer
+    // must be direct; a heap buffer gives the JNI layer a bogus pointer.
+    private val materialPayloadBuffer: ByteBuffer = ByteBuffer.allocateDirect(materialPayload.size)
+        .order(ByteOrder.nativeOrder())
+        .apply {
+            put(materialPayload)
+            flip()
+        }
+
     private val material: Material = Material.Builder()
-        .payload(ByteBuffer.wrap(materialPayload), materialPayload.size)
+        .payload(materialPayloadBuffer, materialPayload.size)
         .build(engine)
     private val cube: Mesh = buildCube()
     private val sphere: Mesh = buildSphere(rings = 16, segments = 24)
@@ -86,10 +100,13 @@ internal class WolfFilamentShotRenderer(
             100.0,
             Camera.Fov.VERTICAL
         )
+        Log.i(TAG, "stage: engine ready")
         buildEnvironment()
+        Log.i(TAG, "stage: environment built")
         buildEntity()
         buildLights()
         engine.flushAndWait()
+        Log.i(TAG, "stage: scene ready")
     }
 
     /** Renders frame [frameIndex] of [frameCount] into the encoder Surface. */
@@ -107,6 +124,9 @@ internal class WolfFilamentShotRenderer(
         // The encoder Surface is consumed by MediaCodec, not by a display: wait for the
         // driver thread so the presented buffer is queued before the next frame starts.
         engine.flushAndWait()
+        if (frameIndex == 0 || frameIndex == frameCount - 1) {
+            Log.i(TAG, "stage: frame $frameIndex/$frameCount rendered")
+        }
     }
 
     private fun buildEnvironment() {
