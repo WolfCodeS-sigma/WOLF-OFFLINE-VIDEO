@@ -448,18 +448,10 @@ internal class WolfFilamentShotRenderer(
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
             }
         }
-        // The GLB carries two unskinned helper meshes beside the skinned body: the eyes
-        // (Human.high-poly) and the eyebrows (Human.eyebrow001). They have no JOINTS_0 or
-        // WEIGHTS_0, so they do not follow the skin and render as two small bright blobs
-        // floating between the figure's legs. They are invisible at this framing, so they
-        // leave the scene instead of being lit.
-        for (entity in asset.entities) {
-            val nodeName = asset.getName(entity)
-            if (nodeName == "Human.eyebrow001" || nodeName == "Human.high-poly") {
-                scene.removeEntity(entity)
-                Log.i(TAG, "stage: unskinned helper mesh removed from the scene: $nodeName")
-            }
-        }
+        // The eyes and eyebrows used to ship unskinned and render as two bright blobs
+        // floating between the figure's legs. They are skinned to the head bone in the
+        // export script now (JOINTS_0 and WEIGHTS_0 on all three meshes, verified on the
+        // walk GLB and rendered in three animation poses), so they stay in the scene.
         asset.releaseSourceData()
         characterAsset = asset
     }
