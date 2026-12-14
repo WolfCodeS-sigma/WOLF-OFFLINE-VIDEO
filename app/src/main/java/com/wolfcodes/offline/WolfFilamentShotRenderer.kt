@@ -236,10 +236,16 @@ internal class WolfFilamentShotRenderer(
         return entity
     }
 
-    /** Push-in camera move: the only motion in the shot. */
+    /**
+     * Push-in camera move: the only motion in the shot.
+     *
+     * The camera has to stay inside the room. The four walls sit at x = +-3 and
+     * z = +-3, so an eye at z = 3.35 looks at the back of the front wall, and with back
+     * face culling the whole frame comes out black.
+     */
     private fun updateCamera(progress: Float) {
-        val eyeZ = 3.35 - 0.85 * progress
-        val eyeY = 1.55 + 0.05 * progress
+        val eyeZ = 2.6 - 0.7 * progress
+        val eyeY = 1.5 + 0.05 * progress
         camera.lookAt(0.0, eyeY, eyeZ, 0.0, 1.05, 0.0, 0.0, 1.0, 0.0)
     }
 
