@@ -1,7 +1,7 @@
 EXECUTING: /usr/local/lib/android/sdk/build-tools/35.0.0/aapt dump badging /home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/apk/debug/app-debug.apk
 CURRENT_WORKING_DIRECTORY: /home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO
-START_TIME: 2026-12-14 02:25:51.848
-START_TIME-NANOS: 2026-12-14 02:25:51.848212942
+START_TIME: 2026-12-14 02:42:42.976
+START_TIME-NANOS: 2026-12-14 02:42:42.976996426
 ENVIRONMENT:
 
 *****************************************
@@ -30,7 +30,7 @@ locales: '--_--'
 densities: '160'
 native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
 ===================
-END_TIME: 2026-12-14 02:25:52.040
-END_TIME-NANOS: 2026-12-14 02:25:52.040448503
-DURATION: 192ms
+END_TIME: 2026-12-14 02:42:43.164
+END_TIME-NANOS: 2026-12-14 02:42:43.164855107
+DURATION: 187ms
 EXIT CODE: 0

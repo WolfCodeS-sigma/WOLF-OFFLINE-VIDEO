@@ -10,68 +10,29 @@ INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentShotMp4Integrati
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=1
-INSTRUMENTATION_STATUS: stack=java.util.concurrent.ExecutionException: java.nio.BufferOverflowException
-at java.util.concurrent.FutureTask.report(FutureTask.java:123)
-at java.util.concurrent.FutureTask.get(FutureTask.java:207)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:75)
-... 32 trimmed
-Caused by: java.nio.BufferOverflowException
-at com.google.android.filament.Renderer.readPixels(Renderer.java:652)
-at com.wolfcodes.offline.WolfFilamentShotRenderer.renderFrame(WolfFilamentShotRenderer.kt:176)
-at com.wolfcodes.offline.WolfFilamentShotExporter.encodeFrames(WolfFilamentShotExporter.kt:157)
-at com.wolfcodes.offline.WolfFilamentShotExporter.export(WolfFilamentShotExporter.kt:86)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4$lambda$1(WolfFilamentShotMp4IntegrationTest.kt:61)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.$r8$lambda$C2bJRTlPDAhMrqOhBhAp8BYHToI(Unknown Source:0)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest$$ExternalSyntheticLambda2.call(D8$$SyntheticClass:0)
-at java.util.concurrent.FutureTask.run(FutureTask.java:266)
-at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
-at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
-at java.lang.Thread.run(Thread.java:920)
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 
 INSTRUMENTATION_STATUS: stream=
 Error in testSingleFilamentShotProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest):
-java.util.concurrent.ExecutionException: java.nio.BufferOverflowException
-at java.util.concurrent.FutureTask.report(FutureTask.java:123)
-at java.util.concurrent.FutureTask.get(FutureTask.java:207)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:75)
-... 32 trimmed
-Caused by: java.nio.BufferOverflowException
-at com.google.android.filament.Renderer.readPixels(Renderer.java:652)
-at com.wolfcodes.offline.WolfFilamentShotRenderer.renderFrame(WolfFilamentShotRenderer.kt:176)
-at com.wolfcodes.offline.WolfFilamentShotExporter.encodeFrames(WolfFilamentShotExporter.kt:157)
-at com.wolfcodes.offline.WolfFilamentShotExporter.export(WolfFilamentShotExporter.kt:86)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4$lambda$1(WolfFilamentShotMp4IntegrationTest.kt:61)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.$r8$lambda$C2bJRTlPDAhMrqOhBhAp8BYHToI(Unknown Source:0)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest$$ExternalSyntheticLambda2.call(D8$$SyntheticClass:0)
-at java.util.concurrent.FutureTask.run(FutureTask.java:266)
-at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
-at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
-at java.lang.Thread.run(Thread.java:920)
+java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 
 INSTRUMENTATION_STATUS: test=testSingleFilamentShotProducesPlayableMp4
 INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_RESULT: stream=
 
-Time: 7.429
+Time: 86.45
 There was 1 failure:
 1) testSingleFilamentShotProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest)
-java.util.concurrent.ExecutionException: java.nio.BufferOverflowException
-at java.util.concurrent.FutureTask.report(FutureTask.java:123)
-at java.util.concurrent.FutureTask.get(FutureTask.java:207)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:75)
-... 32 trimmed
-Caused by: java.nio.BufferOverflowException
-at com.google.android.filament.Renderer.readPixels(Renderer.java:652)
-at com.wolfcodes.offline.WolfFilamentShotRenderer.renderFrame(WolfFilamentShotRenderer.kt:176)
-at com.wolfcodes.offline.WolfFilamentShotExporter.encodeFrames(WolfFilamentShotExporter.kt:157)
-at com.wolfcodes.offline.WolfFilamentShotExporter.export(WolfFilamentShotExporter.kt:86)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4$lambda$1(WolfFilamentShotMp4IntegrationTest.kt:61)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.$r8$lambda$C2bJRTlPDAhMrqOhBhAp8BYHToI(Unknown Source:0)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest$$ExternalSyntheticLambda2.call(D8$$SyntheticClass:0)
-at java.util.concurrent.FutureTask.run(FutureTask.java:266)
-at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
-at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
-at java.lang.Thread.run(Thread.java:920)
+java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=0.0, spread=0.0)
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
 
 FAILURES!!!
 Tests run: 1,  Failures: 1
