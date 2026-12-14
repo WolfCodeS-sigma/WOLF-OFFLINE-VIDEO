@@ -2,7 +2,7 @@
 
 emulator-5554primaryц
 y
-WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2«ЧЃЩЂ‹сЫ:ЭЯЃЩАРЧХB
+WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2юЦЃЩЂ†‹М:ЯЯЃЩЂГ—ЪB
 emulator-5554primary"д
 
 logcatandroidО
