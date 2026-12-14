@@ -4,6 +4,7 @@ import android.view.Surface
 import com.google.android.filament.Box
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
+import com.google.android.filament.Filament
 import com.google.android.filament.EntityManager
 import com.google.android.filament.IndexBuffer
 import com.google.android.filament.LightManager
@@ -45,12 +46,12 @@ internal class WolfFilamentShotRenderer(
     private class Mesh(val vertexBuffer: VertexBuffer, val indexBuffer: IndexBuffer, val indexCount: Int)
 
     /**
-     * Filament's Java classes are thin JNI bindings: the native library has to be loaded
-     * before the first native call, otherwise Engine.create() throws UnsatisfiedLinkError
-     * (the platform classes do not load it on their own).
+     * Filament.init() is the official entry point: it loads filament-jni and runs the
+     * one-time engine setup. Without it the first native call (Engine.create) throws
+     * UnsatisfiedLinkError, because Filament's Java classes are thin JNI bindings.
      */
-    private val nativeLibraryLoaded: Boolean = run {
-        System.loadLibrary("filament-jni")
+    private val filamentRuntimeReady: Boolean = run {
+        Filament.init()
         true
     }
 
@@ -96,9 +97,10 @@ internal class WolfFilamentShotRenderer(
         val progress = if (frameCount <= 1) 1.0f else frameIndex.toFloat() / (frameCount - 1).toFloat()
         updateCamera(progress)
         val frameTimeNanos = frameIndex.toLong() * 1_000_000_000L / fps.toLong()
-        // Give the codec surface the exact frame time so the encoder timestamps every
-        // frame at i / fps instead of inheriting a wall-clock time (R-11.9).
-        renderer.setPresentationTime(frameTimeNanos)
+        // Frame timing is fixed at i / fps by the exporter's timestamp pass
+        // (R-11.9). Renderer.setPresentationTime() is deliberately not used: on the
+        // emulator's software EGL it dereferences a null surface inside
+        // eglPresentationTimeANDROID and kills the engine thread.
         renderer.beginFrame(swapChain, frameTimeNanos)
         renderer.render(view)
         renderer.endFrame()
