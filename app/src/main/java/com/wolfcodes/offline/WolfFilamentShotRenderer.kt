@@ -416,7 +416,7 @@ internal class WolfFilamentShotRenderer(
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(0.72f, 0.80f, 1.0f)
             .intensity(5_000f)
-            .direction(0.06f, -0.30f, -1f)
+            .direction(0.0f, 0.0f, -1f)
             .castShadows(false)
             .build(engine, key)
         scene.addEntity(key)
@@ -435,6 +435,20 @@ internal class WolfFilamentShotRenderer(
         lights += fill
         fillLightEntity = fill
         Log.i(TAG, "stage: fill light built")
+
+        // A point light right beside the figure: if the character ignores directional
+        // lights but answers this one, the problem is the light type, not the material.
+        val lamp = entityManager.create()
+        LightManager.Builder(LightManager.Type.POINT)
+            .color(1.0f, 0.86f, 0.74f)
+            .intensity(60_000f)
+            .position(0.9f, 1.85f, -2.2f)
+            .falloff(14.0f)
+            .castShadows(false)
+            .build(engine, lamp)
+        scene.addEntity(lamp)
+        lights += lamp
+        Log.i(TAG, "stage: character lamp built")
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))

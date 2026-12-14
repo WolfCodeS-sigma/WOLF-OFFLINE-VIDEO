@@ -116,6 +116,11 @@ skin.use_nodes = True
 sb = skin.node_tree.nodes.get("Principled BSDF")
 sb.inputs["Base Color"].default_value = (0.30, 0.20, 0.155, 1.0)
 sb.inputs["Roughness"].default_value = 0.88
+# A clearcoat with zero roughness makes the body a mirror: glTF carries it as
+# KHR_materials_clearcoat and Filament renders the body black against a dark room.
+for coat in ("Coat Weight", "Clearcoat"):
+    if coat in sb.inputs:
+        sb.inputs[coat].default_value = 0.0
 human.data.materials.clear()
 human.data.materials.append(skin)
 
@@ -153,6 +158,23 @@ for o in list(bpy.data.objects):
     if o.type == 'MESH' and o is not human and o not in added_objects:
         print("PURGED_NON_CHARACTER_MESH:", o.name, tuple(round(v, 3) for v in o.dimensions))
         bpy.data.objects.remove(o, do_unlink=True)
+# The baked walk carries the Mixamo hips height on top of the MPFB rest pose, so the body
+# ends up floating ~1.1 m above the floor. Measure it and put the rig back on the ground.
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+ev = human.evaluated_get(dg)
+me = ev.to_mesh()
+min_z = min((human.matrix_world @ v.co).z for v in me.vertices)
+ev.to_mesh_clear()
+rig.location.z -= min_z
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+ev = human.evaluated_get(dg)
+me = ev.to_mesh()
+check_z = min((human.matrix_world @ v.co).z for v in me.vertices)
+ev.to_mesh_clear()
+print("FLOOR_OFFSET:", round(min_z, 4), "-> min z now", round(check_z, 4))
+
 bpy.ops.object.select_all(action='DESELECT')
 for o in [human] + added_objects + [rig]:
     o.select_set(True)
