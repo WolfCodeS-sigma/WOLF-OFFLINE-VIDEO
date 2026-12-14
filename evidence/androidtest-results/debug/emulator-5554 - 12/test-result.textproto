@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T11:15:24.983345602Z:
+# 2026-12-14T11:10:06.089716101Z:
 test_suite_meta_data {
   scheduled_test_case_count: 4
   device {
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797246588
-      nanos: 66000000
+      seconds: 1797246365
+      nanos: 380000000
     }
     end_time {
-      seconds: 1797246922
-      nanos: 277000000
+      seconds: 1797246603
+      nanos: 758000000
     }
     device {
       id: "emulator-5554"
@@ -75,12 +75,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "filamentClearOnTheMainThread"
     start_time {
-      seconds: 1797246922
-      nanos: 324000000
+      seconds: 1797246603
+      nanos: 794000000
     }
     end_time {
-      seconds: 1797246922
-      nanos: 784000000
+      seconds: 1797246604
+      nanos: 78000000
     }
     device {
       id: "emulator-5554"
@@ -131,12 +131,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "plainEglClearProducesPixels"
     start_time {
-      seconds: 1797246922
-      nanos: 788000000
+      seconds: 1797246604
+      nanos: 81000000
     }
     end_time {
-      seconds: 1797246922
-      nanos: 816000000
+      seconds: 1797246604
+      nanos: 108000000
     }
     device {
       id: "emulator-5554"
@@ -187,12 +187,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "filamentClearColourReachesADisplaySurface"
     start_time {
-      seconds: 1797246922
-      nanos: 819000000
+      seconds: 1797246604
+      nanos: 110000000
     }
     end_time {
-      seconds: 1797246923
-      nanos: 99000000
+      seconds: 1797246604
+      nanos: 339000000
     }
     device {
       id: "emulator-5554"
