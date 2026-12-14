@@ -5,8 +5,8 @@ import android.view.Surface
 import com.google.android.filament.Box
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
-import com.google.android.filament.Filament
 import com.google.android.filament.EntityManager
+import com.google.android.filament.Filament
 import com.google.android.filament.IndexBuffer
 import com.google.android.filament.LightManager
 import com.google.android.filament.Material
@@ -15,7 +15,6 @@ import com.google.android.filament.RenderableManager
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.SwapChain
-import com.google.android.filament.TransformManager
 import com.google.android.filament.VertexBuffer
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
@@ -35,8 +34,10 @@ import kotlin.math.sqrt
  * The shot is deterministic: frame i is rendered at i / 24 s and the camera path is a
  * pure function of the frame progress (R-2.6, R-2.7). Nothing here reads the wall clock.
  *
- * Filament encodes the tangent frame as a quaternion in the TANGENTS attribute, and the
- * material requires tangents, so every vertex carries position + tangent quaternion.
+ * Geometry is generated already in world space, so every renderable keeps the identity
+ * transform and the scene never touches TransformManager. Filament encodes the tangent
+ * frame as a quaternion in the TANGENTS attribute, and the material requires tangents,
+ * so every vertex carries position + tangent quaternion.
  */
 internal class WolfFilamentShotRenderer(
     surface: Surface,
@@ -44,11 +45,12 @@ internal class WolfFilamentShotRenderer(
     private val height: Int,
     materialPayload: ByteArray
 ) {
-    private class Mesh(val vertexBuffer: VertexBuffer, val indexBuffer: IndexBuffer, val indexCount: Int)
-
-    private companion object {
-        const val TAG = "WolfFilamentShot"
-    }
+    private class Mesh(
+        val vertexBuffer: VertexBuffer,
+        val indexBuffer: IndexBuffer,
+        val center: FloatArray,
+        val halfExtent: FloatArray
+    )
 
     /**
      * Filament.init() is the official entry point: it loads filament-jni and runs the
@@ -65,8 +67,6 @@ internal class WolfFilamentShotRenderer(
     private val scene: Scene = engine.createScene()
     private val view: View = engine.createView()
     private val entityManager: EntityManager = EntityManager.get()
-    private val transformManager: TransformManager = engine.transformManager
-    private val renderableManager: RenderableManager = engine.renderableManager
 
     // Filament reads the material payload through its native address, so the buffer
     // must be direct; a heap buffer gives the JNI layer a bogus pointer.
@@ -80,16 +80,17 @@ internal class WolfFilamentShotRenderer(
     private val material: Material = Material.Builder()
         .payload(materialPayloadBuffer, materialPayload.size)
         .build(engine)
-    private val cube: Mesh = buildCube()
-    private val sphere: Mesh = buildSphere(rings = 16, segments = 24)
-    private val renderables = mutableListOf<Int>()
+    private val meshes = mutableListOf<Mesh>()
     private val instances = mutableListOf<MaterialInstance>()
+    private val renderables = mutableListOf<Int>()
+    private val lights = mutableListOf<Int>()
 
     private val cameraEntity: Int = entityManager.create()
     private val camera: Camera = engine.createCamera(cameraEntity)
     private val swapChain: SwapChain = engine.createSwapChain(surface)
 
     init {
+        Log.i(TAG, "stage: engine ready")
         view.setScene(scene)
         view.setCamera(camera)
         view.setViewport(Viewport(0, 0, width, height))
@@ -100,10 +101,10 @@ internal class WolfFilamentShotRenderer(
             100.0,
             Camera.Fov.VERTICAL
         )
-        Log.i(TAG, "stage: engine ready")
         buildEnvironment()
         Log.i(TAG, "stage: environment built")
         buildEntity()
+        Log.i(TAG, "stage: entity built")
         buildLights()
         engine.flushAndWait()
         Log.i(TAG, "stage: scene ready")
@@ -114,10 +115,10 @@ internal class WolfFilamentShotRenderer(
         val progress = if (frameCount <= 1) 1.0f else frameIndex.toFloat() / (frameCount - 1).toFloat()
         updateCamera(progress)
         val frameTimeNanos = frameIndex.toLong() * 1_000_000_000L / fps.toLong()
-        // Frame timing is fixed at i / fps by the exporter's timestamp pass
-        // (R-11.9). Renderer.setPresentationTime() is deliberately not used: on the
-        // emulator's software EGL it dereferences a null surface inside
-        // eglPresentationTimeANDROID and kills the engine thread.
+        // Frame timing is fixed at i / fps by the exporter's timestamp pass (R-11.9).
+        // Renderer.setPresentationTime() is deliberately not used: on the emulator's
+        // software EGL it dereferences a null surface inside eglPresentationTimeANDROID
+        // and kills the engine thread.
         renderer.beginFrame(swapChain, frameTimeNanos)
         renderer.render(view)
         renderer.endFrame()
@@ -132,16 +133,21 @@ internal class WolfFilamentShotRenderer(
     private fun buildEnvironment() {
         val wallColor = floatArrayOf(0.20f, 0.21f, 0.24f, 1f)
         val floorColor = floatArrayOf(0.13f, 0.13f, 0.15f, 1f)
-        addRenderable(cube, floorColor, roughness = 0.9f, metallic = 0f, transform(0f, -0.05f, 0f, 6f, 0.1f, 6f))
-        addRenderable(cube, wallColor, roughness = 0.85f, metallic = 0f, transform(0f, 1.5f, -3f, 6f, 3f, 0.1f))
-        addRenderable(cube, wallColor, roughness = 0.85f, metallic = 0f, transform(0f, 1.5f, 3f, 6f, 3f, 0.1f))
-        addRenderable(cube, wallColor, roughness = 0.85f, metallic = 0f, transform(-3f, 1.5f, 0f, 0.1f, 3f, 6f))
-        addRenderable(cube, wallColor, roughness = 0.85f, metallic = 0f, transform(3f, 1.5f, 0f, 0.1f, 3f, 6f))
+        addRenderable(boxMesh(0f, -0.05f, 0f, 6f, 0.1f, 6f), floorColor, 0.9f, 0f)
+        addRenderable(boxMesh(0f, 1.5f, -3f, 6f, 3f, 0.1f), wallColor, 0.85f, 0f)
+        addRenderable(boxMesh(0f, 1.5f, 3f, 6f, 3f, 0.1f), wallColor, 0.85f, 0f)
+        addRenderable(boxMesh(-3f, 1.5f, 0f, 0.1f, 3f, 6f), wallColor, 0.85f, 0f)
+        addRenderable(boxMesh(3f, 1.5f, 0f, 0.1f, 3f, 6f), wallColor, 0.85f, 0f)
     }
 
     private fun buildEntity() {
         val entityColor = floatArrayOf(0.42f, 0.40f, 0.38f, 1f)
-        addRenderable(sphere, entityColor, roughness = 0.55f, metallic = 0f, transform(0f, 1.05f, 0f, 0.9f, 2.1f, 0.9f))
+        addRenderable(
+            sphereMesh(0f, 1.05f, 0f, 0.45f, 1.05f, 0.45f, rings = 16, segments = 24),
+            entityColor,
+            0.55f,
+            0f
+        )
     }
 
     private fun buildLights() {
@@ -153,6 +159,8 @@ internal class WolfFilamentShotRenderer(
             .castShadows(false)
             .build(engine, key)
         scene.addEntity(key)
+        lights += key
+        Log.i(TAG, "stage: key light built")
 
         val fill = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
@@ -162,48 +170,49 @@ internal class WolfFilamentShotRenderer(
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
+        lights += fill
+        Log.i(TAG, "stage: fill light built")
     }
 
     private fun addRenderable(
         mesh: Mesh,
         color: FloatArray,
         roughness: Float,
-        metallic: Float,
-        transform: FloatArray
+        metallic: Float
     ): Int {
         val tag = "renderable-${renderables.size}"
         val entity = entityManager.create()
         Log.i(TAG, "stage: $tag entity created")
         val instance = material.createInstance()
-        Log.i(TAG, "stage: $tag material instance created")
         instance.setParameter("baseColor", color[0], color[1], color[2], color[3])
         instance.setParameter("roughness", roughness)
         instance.setParameter("metallic", metallic)
-        Log.i(TAG, "stage: $tag parameters set")
         instances += instance
+        Log.i(TAG, "stage: $tag material instance ready")
         val builder = RenderableManager.Builder(1)
-        builder.boundingBox(Box(0f, 0f, 0f, 1f, 1f, 1f))
-        Log.i(TAG, "stage: $tag bounding box set")
+        builder.boundingBox(
+            Box(
+                mesh.center[0], mesh.center[1], mesh.center[2],
+                mesh.halfExtent[0], mesh.halfExtent[1], mesh.halfExtent[2]
+            )
+        )
         builder.geometry(
             0,
             RenderableManager.PrimitiveType.TRIANGLES,
             mesh.vertexBuffer,
             mesh.indexBuffer
         )
-        Log.i(TAG, "stage: $tag geometry set")
         builder.material(0, instance)
         builder.castShadows(false)
         builder.receiveShadows(false)
         builder.culling(false)
-        Log.i(TAG, "stage: $tag material set")
+        Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
         Log.i(TAG, "stage: $tag renderable built")
-        transformManager.create(entity)
-        transformManager.setTransform(entity, transform)
-        Log.i(TAG, "stage: $tag transform set")
         scene.addEntity(entity)
-        Log.i(TAG, "stage: $tag added to scene")
         renderables += entity
+        meshes += mesh
+        Log.i(TAG, "stage: $tag added to scene")
         return entity
     }
 
@@ -232,7 +241,7 @@ internal class WolfFilamentShotRenderer(
             } catch (_: Exception) {
             }
         }
-        listOf(cube, sphere).forEach { mesh ->
+        meshes.forEach { mesh ->
             try {
                 engine.destroyVertexBuffer(mesh.vertexBuffer)
                 engine.destroyIndexBuffer(mesh.indexBuffer)
@@ -262,59 +271,117 @@ internal class WolfFilamentShotRenderer(
         }
     }
 
-    // ---- geometry -------------------------------------------------------
+    // ---- geometry (generated directly in world space) -------------------
 
-    private fun buildCube(): Mesh {
-        val half = 0.5f
-        val positions = floatArrayOf(
-            -half, -half, half, half, -half, half, half, half, half, -half, half, half,
-            half, -half, -half, -half, -half, -half, -half, half, -half, half, half, -half,
-            -half, half, half, half, half, half, half, half, -half, -half, half, -half,
-            -half, -half, -half, half, -half, -half, half, -half, half, -half, -half, half,
-            half, -half, half, half, -half, -half, half, half, -half, half, half, half,
-            -half, -half, -half, -half, -half, half, -half, half, half, -half, half, -half
+    /** Axis-aligned box centred at (cx,cy,cz) with full size (sx,sy,sz). */
+    private fun boxMesh(cx: Float, cy: Float, cz: Float, sx: Float, sy: Float, sz: Float): Mesh {
+        val hx = sx * 0.5f
+        val hy = sy * 0.5f
+        val hz = sz * 0.5f
+        val faceData = arrayOf(
+            floatArrayOf(0f, 0f, 1f), floatArrayOf(0f, 0f, -1f),
+            floatArrayOf(0f, 1f, 0f), floatArrayOf(0f, -1f, 0f),
+            floatArrayOf(1f, 0f, 0f), floatArrayOf(-1f, 0f, 0f)
         )
-        val normals = floatArrayOf(
-            0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f,
-            0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f,
-            0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f,
-            0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f,
-            1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f,
-            -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f, -1f, 0f, 0f
-        )
-        val indices = shortArrayOf(
-            0, 1, 2, 0, 2, 3,
-            4, 5, 6, 4, 6, 7,
-            8, 9, 10, 8, 10, 11,
-            12, 13, 14, 12, 14, 15,
-            16, 17, 18, 16, 18, 19,
-            20, 21, 22, 20, 22, 23
-        )
-        Log.i(TAG, "stage: cube mesh built (${positions.size / 3} vertices, ${indices.size} indices)")
-        return createMesh(positions, normals, indices)
+        val positions = FloatArray(24 * 3)
+        val normals = FloatArray(24 * 3)
+        var v = 0
+        faceData.forEach { normal ->
+            val corners = boxFaceCorners(normal, hx, hy, hz)
+            corners.forEach { corner ->
+                positions[v] = cx + corner[0]
+                positions[v + 1] = cy + corner[1]
+                positions[v + 2] = cz + corner[2]
+                normals[v] = normal[0]
+                normals[v + 1] = normal[1]
+                normals[v + 2] = normal[2]
+                v += 3
+            }
+        }
+        val indices = ShortArray(36)
+        for (face in 0 until 6) {
+            val base = (face * 4).toShort()
+            val offset = face * 6
+            indices[offset] = base
+            indices[offset + 1] = (base + 1).toShort()
+            indices[offset + 2] = (base + 2).toShort()
+            indices[offset + 3] = base
+            indices[offset + 4] = (base + 2).toShort()
+            indices[offset + 5] = (base + 3).toShort()
+        }
+        Log.i(TAG, "stage: box mesh built at ($cx,$cy,$cz) size ($sx,$sy,$sz)")
+        return createMesh(positions, normals, indices, cx, cy, cz, hx, hy, hz)
     }
 
-    private fun buildSphere(rings: Int, segments: Int): Mesh {
+    private fun boxFaceCorners(
+        normal: FloatArray,
+        hx: Float,
+        hy: Float,
+        hz: Float
+    ): Array<FloatArray> {
+        return when {
+            normal[2] > 0f -> arrayOf(
+                floatArrayOf(-hx, -hy, hz), floatArrayOf(hx, -hy, hz),
+                floatArrayOf(hx, hy, hz), floatArrayOf(-hx, hy, hz)
+            )
+            normal[2] < 0f -> arrayOf(
+                floatArrayOf(hx, -hy, -hz), floatArrayOf(-hx, -hy, -hz),
+                floatArrayOf(-hx, hy, -hz), floatArrayOf(hx, hy, -hz)
+            )
+            normal[1] > 0f -> arrayOf(
+                floatArrayOf(-hx, hy, hz), floatArrayOf(hx, hy, hz),
+                floatArrayOf(hx, hy, -hz), floatArrayOf(-hx, hy, -hz)
+            )
+            normal[1] < 0f -> arrayOf(
+                floatArrayOf(-hx, -hy, -hz), floatArrayOf(hx, -hy, -hz),
+                floatArrayOf(hx, -hy, hz), floatArrayOf(-hx, -hy, hz)
+            )
+            normal[0] > 0f -> arrayOf(
+                floatArrayOf(hx, -hy, hz), floatArrayOf(hx, -hy, -hz),
+                floatArrayOf(hx, hy, -hz), floatArrayOf(hx, hy, hz)
+            )
+            else -> arrayOf(
+                floatArrayOf(-hx, -hy, -hz), floatArrayOf(-hx, -hy, hz),
+                floatArrayOf(-hx, hy, hz), floatArrayOf(-hx, hy, -hz)
+            )
+        }
+    }
+
+    /** Ellipsoid centred at (cx,cy,cz) with radii (rx,ry,rz). */
+    private fun sphereMesh(
+        cx: Float,
+        cy: Float,
+        cz: Float,
+        rx: Float,
+        ry: Float,
+        rz: Float,
+        rings: Int,
+        segments: Int
+    ): Mesh {
         val vertexCount = (rings + 1) * (segments + 1)
         val positions = FloatArray(vertexCount * 3)
         val normals = FloatArray(vertexCount * 3)
         var v = 0
         for (ring in 0..rings) {
             val phi = Math.PI * ring / rings
-            val y = cos(phi) * 0.5
-            val radius = sin(phi) * 0.5
+            val unitY = cos(phi)
+            val unitR = sin(phi)
             for (segment in 0..segments) {
                 val theta = 2.0 * Math.PI * segment / segments
-                val x = radius * cos(theta)
-                val z = radius * sin(theta)
-                positions[v] = x.toFloat()
-                positions[v + 1] = y.toFloat()
-                positions[v + 2] = z.toFloat()
-                val length = sqrt((x * x + y * y + z * z).toFloat())
+                val unitX = unitR * cos(theta)
+                val unitZ = unitR * sin(theta)
+                positions[v] = cx + (unitX * rx).toFloat()
+                positions[v + 1] = cy + (unitY * ry).toFloat()
+                positions[v + 2] = cz + (unitZ * rz).toFloat()
+                // Normal of an ellipsoid at a point: (x/rx^2, y/ry^2, z/rz^2), normalized.
+                val nx = (unitX / (rx * rx)).toFloat()
+                val ny = (unitY / (ry * ry)).toFloat()
+                val nz = (unitZ / (rz * rz)).toFloat()
+                val length = sqrt(nx * nx + ny * ny + nz * nz)
                 val scale = if (length > 0f) 1f / length else 0f
-                normals[v] = positions[v] * scale
-                normals[v + 1] = positions[v + 1] * scale
-                normals[v + 2] = positions[v + 2] * scale
+                normals[v] = nx * scale
+                normals[v + 1] = ny * scale
+                normals[v + 2] = nz * scale
                 v += 3
             }
         }
@@ -332,11 +399,21 @@ internal class WolfFilamentShotRenderer(
                 indices[i++] = (next + 1).toShort()
             }
         }
-        Log.i(TAG, "stage: sphere mesh built ($vertexCount vertices, ${indices.size} indices)")
-        return createMesh(positions, normals, indices)
+        Log.i(TAG, "stage: sphere mesh built at ($cx,$cy,$cz) with $vertexCount vertices")
+        return createMesh(positions, normals, indices, cx, cy, cz, rx, ry, rz)
     }
 
-    private fun createMesh(positions: FloatArray, normals: FloatArray, indices: ShortArray): Mesh {
+    private fun createMesh(
+        positions: FloatArray,
+        normals: FloatArray,
+        indices: ShortArray,
+        centerX: Float,
+        centerY: Float,
+        centerZ: Float,
+        halfX: Float,
+        halfY: Float,
+        halfZ: Float
+    ): Mesh {
         val vertexCount = positions.size / 3
         val vertexData = ByteBuffer.allocateDirect(vertexCount * 28).order(ByteOrder.nativeOrder())
         for (vertex in 0 until vertexCount) {
@@ -370,7 +447,12 @@ internal class WolfFilamentShotRenderer(
             .bufferType(IndexBuffer.Builder.IndexType.USHORT)
             .build(engine)
         indexBuffer.setBuffer(engine, indexData)
-        return Mesh(vertexBuffer, indexBuffer, indices.size)
+        return Mesh(
+            vertexBuffer,
+            indexBuffer,
+            floatArrayOf(centerX, centerY, centerZ),
+            floatArrayOf(halfX, halfY, halfZ)
+        )
     }
 
     /**
@@ -391,23 +473,7 @@ internal class WolfFilamentShotRenderer(
         return floatArrayOf(qx / length, qy / length, 0f, qw / length)
     }
 
-    /** Column-major TRS with a rotation around Y, matching Filament's mat4 layout. */
-    private fun transform(
-        tx: Float,
-        ty: Float,
-        tz: Float,
-        sx: Float,
-        sy: Float,
-        sz: Float,
-        rotationY: Float = 0f
-    ): FloatArray {
-        val c = cos(rotationY)
-        val s = sin(rotationY)
-        return floatArrayOf(
-            c * sx, 0f, -s * sx, 0f,
-            0f, sy, 0f, 0f,
-            s * sz, 0f, c * sz, 0f,
-            tx, ty, tz, 1f
-        )
+    private companion object {
+        const val TAG = "WolfFilamentShot"
     }
 }
