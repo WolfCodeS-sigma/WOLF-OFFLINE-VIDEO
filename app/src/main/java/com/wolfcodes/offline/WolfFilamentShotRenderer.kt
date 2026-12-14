@@ -99,7 +99,6 @@ internal class WolfFilamentShotRenderer(
     private var characterAssetLoader: AssetLoader? = null
     private var characterResourceLoader: ResourceLoader? = null
     private var characterAsset: FilamentAsset? = null
-    private var stillCharacterAsset: FilamentAsset? = null
     private var characterAnimator: Animator? = null
     private val characterMaterialSummary = StringBuilder()
 
@@ -133,9 +132,7 @@ internal class WolfFilamentShotRenderer(
     // no character material will fix it.
     private val characterMaterialInstance: MaterialInstance =
         material.createInstance().apply {
-            // Pure red: if the body does not turn red, this instance is not the one the
-            // character is drawing with.
-            setParameter("baseColor", 1.0f, 0.0f, 0.0f, 1.0f)
+            setParameter("baseColor", 0.52f, 0.36f, 0.29f, 1.0f)
             setParameter("roughness", 0.6f)
             setParameter("metallic", 0.0f)
         }
@@ -240,7 +237,6 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: environment built")
         buildEntity()
         Log.i(TAG, "stage: entity built")
-        buildControl()
         buildLights()
         engine.flushAndWait()
         Log.i(TAG, "stage: scene ready")
@@ -281,7 +277,7 @@ internal class WolfFilamentShotRenderer(
         // f/2.8, 1/60 s, ISO 400 lands the shot at mean luma 94 with real detail, while
         // the default exposure (f/16, 1/125, ISO 100) renders the same scene black.
         if (frameIndex == 0) {
-            setExposureLevel(8_000f, 2.8f, 1f / 60f, 100f)
+            setExposureLevel(4_000f, 2.8f, 1f / 60f, 100f)
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
@@ -438,57 +434,8 @@ internal class WolfFilamentShotRenderer(
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
             }
         }
-        // Second copy of the same GLB, never given an Animator: it stays in the bind pose.
-        // If the still body shades and the animated one does not, skinning is what breaks
-        // the shading normals.
-        characterPayloadBuffer.rewind()
-        val stillAsset = assetLoader.createAsset(characterPayloadBuffer)
-        if (stillAsset != null) {
-            resourceLoader.loadResources(stillAsset)
-            scene.addEntities(stillAsset.entities)
-            val stillRoot = stillAsset.root
-            if (stillRoot != 0) {
-                engine.transformManager.setTransform(
-                    stillRoot,
-                    floatArrayOf(
-                        1f, 0f, 0f, 0f,
-                        0f, 1f, 0f, 0f,
-                        0f, 0f, 1f, 0f,
-                        -0.95f, 0f, -3.2f, 1f
-                    )
-                )
-            }
-            for (entity in stillAsset.entities) {
-                val ri = renderables.getInstance(entity)
-                if (ri == 0) continue
-                renderables.setCastShadows(ri, false)
-                renderables.setReceiveShadows(ri, false)
-                for (p in 0 until renderables.getPrimitiveCount(ri)) {
-                    renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
-                val after = renderables.getMaterialInstanceAt(ri, p)
-                characterMaterialSummary.append("->${after?.name}")
-                }
-            }
-            stillCharacterAsset = stillAsset
-            Log.i(TAG, "stage: still character loaded, ${stillAsset.entities.size} entities")
-        }
         asset.releaseSourceData()
         characterAsset = asset
-    }
-
-    /**
-     * Control object: a sphere with the shot's own lit material, standing at the same
-     * depth as the character. If this is shaded and the character is not, the character's
-     * material is the problem; if both are flat, the lighting is.
-     */
-    private fun buildControl() {
-        addRenderable(
-            sphereMesh(0.85f, 0.45f, -3.2f, 0.28f, 0.28f, 0.28f, rings = 18, segments = 24),
-            floatArrayOf(0.55f, 0.55f, 0.58f, 1f),
-            0.6f,
-            0f
-        )
-        Log.i(TAG, "stage: control sphere built")
     }
 
     private fun buildLights() {
@@ -538,7 +485,7 @@ internal class WolfFilamentShotRenderer(
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(1_200f)
+            .intensity(800f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
@@ -613,14 +560,6 @@ internal class WolfFilamentShotRenderer(
             } catch (_: Exception) {
             }
         }
-        stillCharacterAsset?.let { asset ->
-            try {
-                scene.removeEntities(asset.entities)
-                characterAssetLoader?.destroyAsset(asset)
-            } catch (_: Exception) {
-            }
-        }
-        stillCharacterAsset = null
         // Logged again at the end: logcat keeps only the tail, and this line has to survive.
         Log.i(TAG, "stage: character materials: $characterMaterialSummary")
         characterAsset = null
