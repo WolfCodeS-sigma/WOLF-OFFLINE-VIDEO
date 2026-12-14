@@ -388,6 +388,10 @@ internal class WolfFilamentShotRenderer(
             if (ri == 0) continue
             val primitives = renderables.getPrimitiveCount(ri)
             for (p in 0 until primitives) {
+                // Shadows are half the look: the figure has to cast on the floor and
+                // receive the key, so both flags go on explicitly.
+                renderables.setCastShadows(ri, true)
+                renderables.setReceiveShadows(ri, true)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
                 characterMaterialSummary.append("${asset.getName(entity)}:$name ")
@@ -418,7 +422,7 @@ internal class WolfFilamentShotRenderer(
             .color(0.72f, 0.80f, 1.0f)
             .intensity(5_000f)
             .direction(0.0f, 0.0f, -1f)
-            .castShadows(false)
+            .castShadows(true)
             .build(engine, key)
         scene.addEntity(key)
         lights += key
