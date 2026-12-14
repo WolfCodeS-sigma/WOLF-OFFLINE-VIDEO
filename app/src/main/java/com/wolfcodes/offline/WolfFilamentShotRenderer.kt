@@ -171,26 +171,38 @@ internal class WolfFilamentShotRenderer(
         metallic: Float,
         transform: FloatArray
     ): Int {
+        val tag = "renderable-${renderables.size}"
         val entity = entityManager.create()
+        Log.i(TAG, "stage: $tag entity created")
         val instance = material.createInstance()
+        Log.i(TAG, "stage: $tag material instance created")
         instance.setParameter("baseColor", color[0], color[1], color[2], color[3])
         instance.setParameter("roughness", roughness)
         instance.setParameter("metallic", metallic)
+        Log.i(TAG, "stage: $tag parameters set")
         instances += instance
-        RenderableManager.Builder(1)
-            .boundingBox(Box().also {
-                it.setCenter(0f, 0f, 0f)
-                it.setHalfExtent(1f, 1f, 1f)
-            })
-            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
-            .material(0, instance)
-            .castShadows(false)
-            .receiveShadows(false)
-            .culling(false)
-            .build(engine, entity)
+        val builder = RenderableManager.Builder(1)
+        builder.boundingBox(Box(0f, 0f, 0f, 1f, 1f, 1f))
+        Log.i(TAG, "stage: $tag bounding box set")
+        builder.geometry(
+            0,
+            RenderableManager.PrimitiveType.TRIANGLES,
+            mesh.vertexBuffer,
+            mesh.indexBuffer
+        )
+        Log.i(TAG, "stage: $tag geometry set")
+        builder.material(0, instance)
+        builder.castShadows(false)
+        builder.receiveShadows(false)
+        builder.culling(false)
+        Log.i(TAG, "stage: $tag material set")
+        builder.build(engine, entity)
+        Log.i(TAG, "stage: $tag renderable built")
         transformManager.create(entity)
         transformManager.setTransform(entity, transform)
+        Log.i(TAG, "stage: $tag transform set")
         scene.addEntity(entity)
+        Log.i(TAG, "stage: $tag added to scene")
         renderables += entity
         return entity
     }
@@ -278,6 +290,7 @@ internal class WolfFilamentShotRenderer(
             16, 17, 18, 16, 18, 19,
             20, 21, 22, 20, 22, 23
         )
+        Log.i(TAG, "stage: cube mesh built (${positions.size / 3} vertices, ${indices.size} indices)")
         return createMesh(positions, normals, indices)
     }
 
@@ -319,6 +332,7 @@ internal class WolfFilamentShotRenderer(
                 indices[i++] = (next + 1).toShort()
             }
         }
+        Log.i(TAG, "stage: sphere mesh built ($vertexCount vertices, ${indices.size} indices)")
         return createMesh(positions, normals, indices)
     }
 
