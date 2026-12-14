@@ -1,5 +1,5 @@
 # proto-message: google.testing.platform.proto.api.core.TestSuiteResult
-# 2026-12-14T03:27:01.181712611Z:
+# 2026-12-14T03:41:00.562728982Z:
 test_suite_meta_data {
   scheduled_test_case_count: 1
   device {
@@ -14,12 +14,12 @@ test_result {
     test_package: "com.wolfcodes.offline"
     test_method: "testSingleFilamentShotProducesPlayableMp4"
     start_time {
-      seconds: 1797218770
-      nanos: 778000000
+      seconds: 1797219622
+      nanos: 304000000
     }
     end_time {
-      seconds: 1797218819
-      nanos: 450000000
+      seconds: 1797219658
+      nanos: 924000000
     }
     device {
       id: "emulator-5554"
