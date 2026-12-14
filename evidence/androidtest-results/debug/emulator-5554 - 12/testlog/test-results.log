@@ -69,7 +69,7 @@ INSTRUMENTATION_STATUS: test=filamentClearColourReachesADisplaySurface
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 238.976
+Time: 335.055
 There was 1 failure:
 1) testSingleFilamentShotProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest)
 java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=250.4832999999984, spread=10.860800000000012)
