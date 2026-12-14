@@ -16,7 +16,7 @@ INFO: Configuring Android Instrumentation driver: android_instrumentation_runtim
     }
     args_map {
       key: "scene"
-      value: "30"
+      value: "9"
     }
   }
 }
