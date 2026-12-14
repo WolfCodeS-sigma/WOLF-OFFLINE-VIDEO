@@ -1,57 +1,89 @@
-12-14 05:02:35.835  5367  5415 I TestRunner: started: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
-12-14 05:02:35.877  6582  6602 I ConfigUpdater: Update downloaded, starting installation
-12-14 05:02:35.882  1901  2114 I BistoDBWrapper: Close DB
-12-14 05:02:35.922  5367  5415 I Filament: FEngine (64 bits) created at 0x7a7825098430 (threading is enabled)
-12-14 05:02:35.923  5367  7445 D Filament: Using ASurfaceTexture
-12-14 05:02:35.923  5367  7445 I Filament: FEngine resolved backend: OpenGL
-12-14 05:02:35.924  5367  7445 D HostConnection: createUnique: call
-12-14 05:02:35.924  5367  7445 D HostConnection: HostConnection::get() New Host Connection established 0x7a775509ed90, tid 7445
-12-14 05:02:35.955  5367  7445 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 05:02:35.958  6812  7409 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 299 [CONTEXT service_id=218 ]
-12-14 05:02:35.960  6582  6602 I ConfigUpdater: doneInstall
-12-14 05:02:35.969  6812  7018 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 234 uptime_millis: 234 exec_start_elapsed_seconds: 299 [CONTEXT service_id=218 ]
-12-14 05:02:35.980  6139  6340 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.fb.metadata via provider delete
-12-14 05:02:35.984  5367  7445 D EGL_emulation: eglCreateContext: 0x7a77550a1c10: maj 3 min 1 rcv 4
-12-14 05:02:35.995  1655  1675 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb.metadata
-12-14 05:02:35.997  6139  7396 D DownloadManager: [9] Finished with status SUCCESS
-12-14 05:02:36.056  1655  1675 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 62ms, 0 inserts 0 updates 0 deletes
-12-14 05:02:36.083  6139  6340 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.fb via provider delete
-12-14 05:02:36.089  1655  1675 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.fb: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.fb
-12-14 05:02:36.090  6813  6889 I TelephonySpamChimeraSer: Running Telephony Spam Chimera Service [CONTEXT service_id=150 ]
-12-14 05:02:36.090  6812  7409 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.telephonyspam.sync.SpamListSyncTaskService started execution. cause:5 exec_start_elapsed_seconds: 299 [CONTEXT service_id=218 ]
-12-14 05:02:36.092  1655  1675 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 3ms, 0 inserts 0 updates 0 deletes
-12-14 05:02:36.098  6813  6889 I TelephonySpamChimeraSer: Cleaning SIP Header local table of old entries [CONTEXT service_id=150 ]
-12-14 05:02:36.105  5367  7445 D EGL_emulation: eglMakeCurrent: 0x7a77550a1c10: ver 3 1 (tinfo 0x7a7971f20080) (first time)
-12-14 05:02:36.112  5367  7445 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
-12-14 05:02:36.115  5367  7445 V Filament: Feature level: 1
-12-14 05:02:36.115  5367  7445 V Filament: Active workarounds:
-12-14 05:02:36.123  5367  5415 I Filament: Backend feature level: 1
-12-14 05:02:36.123  5367  5415 I Filament: FEngine feature level: 1
-12-14 05:02:36.134  5367  5415 I WolfFilamentProbe: probe: swap chain created on the ImageReader surface
-12-14 05:02:36.156   346   378 D goldfish-address-space: claimShared: Ask to claim region [0x3fb9ba000 0x3fb9fa000]
-12-14 05:02:36.157  5367  7448 D HostConnection: createUnique: call
-12-14 05:02:36.157  5367  7448 D HostConnection: HostConnection::get() New Host Connection established 0x7a77550a2150, tid 7448
-12-14 05:02:36.171  5367  7448 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 05:02:36.173   346   378 D goldfish-address-space: claimShared: Ask to claim region [0x3fb9fa000 0x3fba3a000]
-12-14 05:02:36.174  5367  5415 I WolfFilamentProbe: probe: beginFrame returned true
-12-14 05:02:36.178  5367  5415 D HostConnection: createUnique: call
-12-14 05:02:36.178  5367  5415 D HostConnection: HostConnection::get() New Host Connection established 0x7a77550a1910, tid 5415
-12-14 05:02:36.179  6582  6602 I ConfigUpdater: Update downloaded, starting installation
-12-14 05:02:36.194  5367  5415 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
-12-14 05:02:36.206  6582  6602 I ConfigUpdater: doneInstall
-12-14 05:02:36.208  6139  6340 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.model.metadata via provider delete
-12-14 05:02:36.209  1655  1675 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model.metadata: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model.metadata
-12-14 05:02:36.211  1655  1675 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 3ms, 0 inserts 0 updates 0 deletes
-12-14 05:02:36.212  5367  5415 I WolfFilamentProbe: probe: 5 frames presented
-12-14 05:02:36.213  5367  5415 I WolfFilamentProbe: probe: image r=16 g=16 b=16 a=16 samples=256
-12-14 05:02:36.214  5367  7445 E BufferQueueProducer: [ImageReader-256x256f1m3-5367-0](id:14f700000001,api:1,p:5367,c:5367) cancelBuffer: BufferQueue has been abandoned
-12-14 05:02:36.215  6139  6340 V DownloadManager: Deleting /data/data/com.android.providers.downloads/cache/en.model via provider delete
-12-14 05:02:36.218  1655  1675 W ModernMediaScanner: Failed to visit /data/data/com.android.providers.downloads/cache/en.model: java.nio.file.NoSuchFileException: /data/data/com.android.providers.downloads/cache/en.model
-12-14 05:02:36.220  1655  1675 I MediaProvider: Scanned internal due to REASON_DEMAND, found 0 items in 2ms, 0 inserts 0 updates 0 deletes
-12-14 05:02:36.237  6813  6889 I SpamListSync: Call spam module disabled. Skipping cleaning cache sip header table. [CONTEXT service_id=150 ]
-12-14 05:02:36.237  6813  6889 I TelephonySpamChimeraSer: Syncing Call Spam List [CONTEXT service_id=150 ]
-12-14 05:02:36.237  6813  6889 I SpamListSync: SpamListSyncChimeraService.syncSpamList called with tag: telephonyspam.SpamListSyncOneOffTask, extras: Bundle[{SpamList Type=0, Action=1.0}] [CONTEXT service_id=150 ]
-12-14 05:02:36.237  6813  6889 I SpamListSync: Call spam module disabled. Skipping spam list syncing. [CONTEXT service_id=150 ]
-12-14 05:02:36.249  6812  7018 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.telephonyspam.sync.SpamListSyncTaskService finished executing. cause:5 result: 1 elapsed_millis: 181 uptime_millis: 181 exec_start_elapsed_seconds: 299 [CONTEXT service_id=218 ]
-12-14 05:02:36.270  5367  5415 I WolfFilamentProbe: probe: finished
-12-14 05:02:36.270  5367  5415 I TestRunner: finished: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 05:04:49.542  4561  4691 I TestRunner: started: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
+12-14 05:04:49.547  5838  5858 I BugleRcsEngine: [44] ajki.b: System Binding updated
+12-14 05:04:49.550  5946  5981 I PhenotypeBackgroundRecv: Successfully stored update snapshot for com.google.android.apps.search.assistant.device#com.google.android.googlequicksearchbox
+12-14 05:04:49.554  5838  5855 I Bugle   : RcsAvailabilityUtilForProvisioningEngineV2: updateAvailabilityAsync, hint: CSLIB_PHENOTYPE_UPDATE
+12-14 05:04:49.566  5838  5855 I Bugle   : RcsAvailabilityUtilForProvisioningEngineV2: swapAvailabilityUpdater, provisioningTaskInBugle: false, activeRcsAvailabilityUpdater: uuy
+12-14 05:04:49.566  5838  5855 I BugleRcs: RcsAvailabilityUpdaterRemote: postUpdateRcsAvailability, hint: CSLIB_PHENOTYPE_UPDATE
+12-14 05:04:49.572  5838  5855 I BugleRcs: RcsAvailabilityUpdaterRemote: updateRcsAvailabilityAsync, hint: CSLIB_PHENOTYPE_UPDATE
+12-14 05:04:49.573  4561  4691 I Filament: FEngine (64 bits) created at 0x7add39c07430 (threading is enabled)
+12-14 05:04:49.574  4561  7211 D Filament: Using ASurfaceTexture
+12-14 05:04:49.574  4561  7211 I Filament: FEngine resolved backend: OpenGL
+12-14 05:04:49.575  4561  7211 D HostConnection: createUnique: call
+12-14 05:04:49.575  4561  7211 D HostConnection: HostConnection::get() New Host Connection established 0x7adc69c10410, tid 7211
+12-14 05:04:49.591  5838  5857 I BugleRcs: RcsAvailabilityUpdaterRemote: updateRcsAvailabilityAsync, trivialAvailability: null
+12-14 05:04:49.594  4561  7211 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 05:04:49.595  5838  5857 W BugleRcsEngine: [43] alsz.g: Carrier Services Apk was not found.
+12-14 05:04:49.595  5838  5857 I BugleRcsEngine: [43] alsz.e: Cannot get service version because CS.apk was not found, not pre-loaded or disabled.
+12-14 05:04:49.595  5838  5857 W BugleRcsEngine: [43] alsz.e: Service with meta data key: SignupServiceVersions is not compatible. Service Version 4 is not supported. Supported versions: []
+12-14 05:04:49.614  6759  7152 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 05:04:49.615  6759  7152 I ExperimentPackageManage: Package com.android.refreshratecontrol name not found! Using module version.
+12-14 05:04:49.615  6759  7152 I ExperimentPackageManage: Package com.google.android.as name not found! Using module version.
+12-14 05:04:49.619  6759  7152 I ExperimentPackageManage: Package com.google.oslo name not found! Using module version.
+12-14 05:04:49.619  6759  7152 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 05:04:49.619  6759  7152 I ExperimentPackageManage: Package com.android.media.swcodec name not found! Using module version.
+12-14 05:04:49.623  4561  7211 D EGL_emulation: eglCreateContext: 0x7adc69c11d90: maj 3 min 1 rcv 4
+12-14 05:04:49.625  5838  5857 W BugleRcsEngine: [43] alsz.g: Carrier Services Apk was not found.
+12-14 05:04:49.625  5838  5857 I BugleRcsEngine: [43] alsz.e: Cannot get service version because CS.apk was not found, not pre-loaded or disabled.
+12-14 05:04:49.626  5838  5857 W BugleRcsEngine: [43] alsz.e: Service with meta data key: JibeServiceApiVersions is not compatible. Service Version 1 is not supported. Supported versions: []
+12-14 05:04:49.626  5838  5857 I BugleRcsEngine: [43] alsz.c: Not using CS JibeService because it is not compatible with AM.
+12-14 05:04:49.626  5838  5857 I BugleRcs: RcsAvailabilityUpdaterRemote: getRcsAvailabilityFromSignupServiceAsync
+12-14 05:04:49.627  5838  6242 I RcsClientLib: Connecting SignupService
+12-14 05:04:49.628  5838  6242 W RcsClientLib: No CS.apk RCS service found. Is RCS running in Bugle?
+12-14 05:04:49.632  5838  6242 W BugleRcsEngine: [103] alsz.g: Carrier Services Apk was not found.
+12-14 05:04:49.632  5838  6242 I BugleRcsEngine: [103] alsz.e: Cannot get service version because CS.apk was not found, not pre-loaded or disabled.
+12-14 05:04:49.632  6759  7152 I ExperimentPackageManage: Package com.android.appsearch name not found! Using module version.
+12-14 05:04:49.632  5838  6242 W BugleRcsEngine: [103] alsz.e: Service with meta data key: JibeServiceApiVersions is not compatible. Service Version 1 is not supported. Supported versions: []
+12-14 05:04:49.632  5838  6242 I BugleRcsEngine: [103] alsz.c: Not using CS JibeService because it is not compatible with AM.
+12-14 05:04:49.632  5838  6242 I RcsClientLib: shouldUseCarrierServicesJibeService: false, CarrierServices rcs service found: false
+12-14 05:04:49.632  6759  7152 I ExperimentPackageManage: Package com.android.neuralnetworks name not found! Using module version.
+12-14 05:04:49.632  6759  7152 I ExperimentPackageManage: Package com.google.android.odad name not found! Using module version.
+12-14 05:04:49.633  6759  7152 I ExperimentPackageManage: Package com.android.media name not found! Using module version.
+12-14 05:04:49.633  6759  7152 I ExperimentPackageManage: Package com.google.android.adservices name not found! Using module version.
+12-14 05:04:49.633  6759  7152 I ExperimentPackageManage: Package com.google.android.as.oss name not found! Using module version.
+12-14 05:04:49.633  6759  7152 I ExperimentPackageManage: Package 1 name not found! Using module version.
+12-14 05:04:49.653  6759  7152 I ExperimentPackageManage: Package com.google.android.sdksandbox name not found! Using module version.
+12-14 05:04:49.667  5888  5888 I BugleRcsEngine: [2] akbw.l: Reinitialize CSLib Flags: com.google.android.ims.library
+12-14 05:04:49.671  4561  7211 D EGL_emulation: eglMakeCurrent: 0x7adc69c11d90: ver 3 1 (tinfo 0x7ade7d7df080) (first time)
+12-14 05:04:49.677  1847  6903 W TimedProcessReaper: Scheduling killing of process to refresh configuration
+12-14 05:04:49.685  4561  7211 V Filament: [Google (Google Inc. (Google))], [Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))], [OpenGL ES 3.1 (OpenGL ES 3.1.0 (ANGLE 2.1.17841 git hash: 5fa2e61da947))], [OpenGL ES GLSL ES 3.10]
+12-14 05:04:49.702  1650  3112 W MediaProvider: isAppCloneUserPair for user 0: false
+12-14 05:04:49.709  4561  7211 V Filament: Feature level: 1
+12-14 05:04:49.709  4561  7211 V Filament: Active workarounds:
+12-14 05:04:49.727  4561  4691 I Filament: Backend feature level: 1
+12-14 05:04:49.727  4561  4691 I Filament: FEngine feature level: 1
+12-14 05:04:49.755  4561  4691 I WolfFilamentProbe: probe: swap chain created on the ImageReader surface
+12-14 05:04:49.782  1847  1847 I Notifications: [ChimeBroadcastReceiver] Intent received for action [com.google.android.gms.phenotype.UPDATE] package [com.google.android.googlequicksearchbox].
+12-14 05:04:49.782  1847  1847 I Notifications: [ChimeBroadcastReceiver] Phenotype initialized.
+12-14 05:04:49.782  1847  1847 I Notifications: [ChimeBroadcastReceiver] Validation failed for action [com.google.android.gms.phenotype.UPDATE].
+12-14 05:04:49.785  5888  7214 I BugleRcsEngine: [86] ajsa.a: Creating JibeServiceComponent
+12-14 05:04:49.786  5946  5980 I PhenotypeBackgroundRecv: Successfully stored update snapshot for com.google.android.libraries.search.googleapp.user#com.google.android.googlequicksearchbox
+12-14 05:04:49.793   361   361 D goldfish-address-space: claimShared: Ask to claim region [0x3faaa5000 0x3faae5000]
+12-14 05:04:49.797  5888  7214 I BugleRcsEngine: [86] alod.j: (Sim): Processing an intent
+12-14 05:04:49.798  4561  7213 D HostConnection: createUnique: call
+12-14 05:04:49.798  4561  7213 D HostConnection: HostConnection::get() New Host Connection established 0x7adc69c12c90, tid 7213
+12-14 05:04:49.799  5888  7214 I BugleRcsEngine: [86] alod.w: (Sim): Ignoring duplicate SIM state: LOADED
+12-14 05:04:49.799  5888  7214 I BugleRcsEngine: [86] ajre.b: Initializing Carrier Services Logging.
+12-14 05:04:49.799  5888  7214 D BugleRcsEngine: log_saver already enabled
+12-14 05:04:49.801  5888  7214 I BugleRcsEngine: [86] RcsEngineProxyImpl.initializeRcsEngine: RcsEngineProxy: Initializing RCS Engine.
+12-14 05:04:49.813  4561  7213 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 05:04:49.817   361   361 D goldfish-address-space: claimShared: Ask to claim region [0x3faae5000 0x3fab25000]
+12-14 05:04:49.820  5888  7214 I BugleRcsEngine: [86] alod.j: (Sim): Processing an intent
+12-14 05:04:49.821  5888  7214 I BugleRcsEngine: [86] alod.w: (Sim): Ignoring duplicate SIM state: LOADED
+12-14 05:04:49.823  4561  4691 I WolfFilamentProbe: probe: beginFrame returned true
+12-14 05:04:49.829  4561  4691 D HostConnection: createUnique: call
+12-14 05:04:49.829  4561  4691 D HostConnection: HostConnection::get() New Host Connection established 0x7adc69c12750, tid 4691
+12-14 05:04:49.838  5888  7214 I BugleRcsEngine: [86] albk.n: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[20-chars]
+12-14 05:04:49.845  4561  4691 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_1
+12-14 05:04:49.850  6777  6777 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.asterism.service.START pkg=com.google.android.gms }
+12-14 05:04:49.850  6777  6777 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.asterism.service.START pkg=com.google.android.gms }
+12-14 05:04:49.861  5888  7216 I BugleRcsEngine: [88] aloh.c: SIM state event delay enabled: attempts 0, maxAttempts 3, delaySeconds 90 MSIM delayseconds 90, effective delay seconds 90
+12-14 05:04:49.862  5888  7216 I BugleRcsEngine: [88] aloh.c: posted simEventProcessTask to handler with delay 90
+12-14 05:04:49.868  4561  4691 I WolfFilamentProbe: probe: 5 frames presented
+12-14 05:04:49.870  4561  4691 I WolfFilamentProbe: probe: image r=16 g=16 b=16 a=16 samples=256
+12-14 05:04:49.871  4561  7211 E BufferQueueProducer: [ImageReader-256x256f1m3-4561-0](id:11d100000001,api:1,p:4561,c:4561) cancelBuffer: BufferQueue has been abandoned
+12-14 05:04:49.879  5888  7214 I BugleRcsEngine: [86] ajre.b: Initializing Carrier Services Logging.
+12-14 05:04:49.879  5888  7214 D BugleRcsEngine: log_saver already enabled
+12-14 05:04:49.880  5888  7214 I BugleRcsEngine: [86] RcsEngineImpl.<init>: RcsEngine(DUAL_REG): Constructor running in com.google.android.apps.messaging
+12-14 05:04:49.884  5888  7214 I BugleRcsEngine: [86] EventHubProxy.subscribe: Adding event listener alah@5857efd for category 8 with key 92634877 for hub ENGINE
+12-14 05:04:49.885  4561  4691 I WolfFilamentProbe: probe: finished
+12-14 05:04:49.885  4561  4691 I TestRunner: finished: filamentClearColourReachesADisplaySurface(com.wolfcodes.offline.WolfFilamentSurfaceProbeTest)
