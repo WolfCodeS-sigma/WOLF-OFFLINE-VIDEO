@@ -20,6 +20,7 @@ import com.google.android.filament.Filament
 import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.View
+import com.google.android.filament.Viewport
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -71,6 +72,9 @@ class WolfFilamentSurfaceProbeTest {
             camera.lookAt(0.0, 0.0, 3.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
             view.setScene(scene)
             view.setCamera(camera)
+            // A View with an empty viewport makes Renderer.render() return immediately,
+            // without even the clear pass: the default viewport is 0x0, so it must be set.
+            view.setViewport(Viewport(0, 0, size, size))
             view.setPostProcessingEnabled(false)
             view.setShadowingEnabled(false)
             renderer.setClearOptions(

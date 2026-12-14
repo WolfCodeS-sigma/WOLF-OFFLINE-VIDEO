@@ -132,7 +132,9 @@ internal class WolfFilamentShotRenderer(
     // into an offscreen render target, so the frame driver owns a 1x1 dummy surface.
     // Nothing is ever read from it: the pixels come from readPixels() on the render target.
     private val dummyTexture: SurfaceTexture = SurfaceTexture(0).apply {
-        setDefaultBufferSize(1, 1)
+        // The swap chain reports this size to the renderer, so it matches the shot instead
+        // of the 1x1 default: Filament sizes its frame from the swap chain.
+        setDefaultBufferSize(width, height)
     }
     private val dummySurface: Surface = Surface(dummyTexture)
     private val swapChain: SwapChain = engine.createSwapChain(dummySurface)
