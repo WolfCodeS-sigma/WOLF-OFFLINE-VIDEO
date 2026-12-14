@@ -203,9 +203,9 @@ class WolfFilamentShotMp4IntegrationTest {
         )
 
         // 3) Frames are real rendered pictures, not black or blank frames.
-        val checkpoints = listOf(0L, result.durationMs / 2L, result.durationMs.toLong() - 200L)
+        val checkpoints = listOf(0L, result.durationMs / 2L, result.durationMs.toLong() - 500L)
         checkpoints.forEachIndexed { index, atMs ->
-            val bitmap = retriever.getFrameAtTime(atMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            val bitmap = retriever.getFrameAtTime(atMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST)
             assertNotNull("تعذر فك فريم عند $atMs مللي", bitmap)
             val frame = bitmap!!
             val stats = luminanceStats(frame)

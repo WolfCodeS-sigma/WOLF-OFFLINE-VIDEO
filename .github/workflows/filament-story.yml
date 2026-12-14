@@ -167,7 +167,15 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8; do
             git fetch --quiet origin
             git reset --quiet --mixed "origin/${{ github.ref_name }}"
-            git add -f evidence/story
+            # Only this segment's own files. `git add evidence/story` staged a deletion
+            # for every segment another job had committed since this job checked out, so
+            # each push wiped the segments before it: sixteen successful renders left two
+            # MP4s on the branch.
+            PAD=$(printf '%02d' "${{ matrix.segment }}")
+            git add -f "evidence/story/segment-${PAD}.mp4" 2>/dev/null || true
+            git add -f "evidence/story/segment-${PAD}-report.txt" 2>/dev/null || true
+            git add -f "evidence/story/logcat-segment-${{ matrix.segment }}.txt" 2>/dev/null || true
+            git add -f "evidence/story/androidtest-results-${{ matrix.segment }}" 2>/dev/null || true
             if git diff --cached --quiet; then
               echo "No segment to commit."
               exit 0
@@ -265,7 +273,11 @@ jobs:
           for attempt in 1 2 3 4 5 6 7 8; do
             git fetch --quiet origin
             git reset --quiet --mixed "origin/${{ github.ref_name }}"
-            git add -f evidence/story/WOLF-story-16x9.mp4 evidence/story/WOLF-story-partial.mp4 evidence/story/film/assembly-report.txt
+            # One of the two films never exists - a partial run has no full film and the
+            # other way round - and `git add` fails the whole step if any path is missing.
+            git add -f evidence/story/WOLF-story-16x9.mp4 2>/dev/null || true
+            git add -f evidence/story/WOLF-story-partial.mp4 2>/dev/null || true
+            git add -f evidence/story/film/assembly-report.txt 2>/dev/null || true
             if git diff --cached --quiet; then
               echo "No film to commit."
               exit 0
