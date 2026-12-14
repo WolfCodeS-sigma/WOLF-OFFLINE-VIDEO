@@ -1,0 +1,189 @@
+package com.wolfcodes.offline
+
+import android.content.Context
+import android.media.MediaExtractor
+import android.media.MediaMetadataRetriever
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+
+/**
+ * Renders one scene of the short story on the device and writes it as a segment the
+ * assembly step can concatenate.
+ *
+ * The scene comes from `assets/story/scene-plan.json`, which is generated from the
+ * narration: every scene's frame count adds up to the narration length at 24 frames per
+ * second, so the assembled video is exactly as long as the voice and nothing is trimmed.
+ * The scene index arrives as an instrumentation argument, which lets the CI matrix render
+ * scenes in parallel instead of waiting on one job that would run for hours.
+ */
+@RunWith(AndroidJUnit4::class)
+class WolfStorySceneExportTest {
+
+    @Test
+    fun exportStoryScene() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val arguments = InstrumentationRegistry.getArguments()
+        val sceneIndex = arguments.getString("scene")?.toIntOrNull() ?: 1
+
+        val plan = JSONObject(
+            context.assets.open("story/scene-plan.json").use { it.readBytes() }
+                .toString(Charsets.UTF_8)
+        )
+        val fps = plan.getInt("fps")
+        val aspectRatio = plan.getString("aspectRatio")
+        val scenes = plan.getJSONArray("segments")
+        require(sceneIndex in 1..scenes.length()) {
+            "طلب مقطع $sceneIndex من خطة فيها ${scenes.length()} مقطع"
+        }
+        val segment = scenes.getJSONObject(sceneIndex - 1)
+        val frames = segment.getInt("frames")
+        val characterAsset = segment.getString("characterAsset")
+
+        val spec = WolfFilamentShotExporter.ShotSpec(
+            shotId = "STORY-S%02d".format(sceneIndex),
+            clipId = "STORY_CLIP_%02d".format(sceneIndex),
+            entityId = "entity-01",
+            seriesNumber = sceneIndex,
+            shotRevealLevel = 1,
+            cameraMovement = "PUSH_IN",
+            durationMs = frames * 1000 / fps,
+            seed = 20261214L + sceneIndex,
+            aspectRatio = aspectRatio,
+            characterAsset = characterAsset,
+            frames = frames
+        )
+
+        val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
+        outputDir.mkdirs()
+
+        // The export runs on a daemon thread with a hard timeout: a stalled GPU driver must
+        // fail this scene with a clear message instead of hanging the whole matrix job.
+        val executor = Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "wolf-story-scene").apply { isDaemon = true }
+        }
+        val future = executor.submit<WolfFilamentShotExporter.Result> {
+            WolfFilamentShotExporter.export(context, outputDir, spec, fps = fps)
+        }
+        val result = try {
+            future.get(90, TimeUnit.MINUTES)
+        } catch (timeout: TimeoutException) {
+            future.cancel(true)
+            throw AssertionError("رندر المقطع $sceneIndex تجاوز ٩٠ دقيقة", timeout)
+        } finally {
+            executor.shutdownNow()
+        }
+
+        val report = StringBuilder()
+        report.appendLine("segment: $sceneIndex")
+        report.appendLine("frames requested: $frames")
+        report.appendLine("character asset: $characterAsset")
+        report.appendLine("mp4: ${result.file.absolutePath}")
+        report.appendLine("bytes: ${result.file.length()}")
+        report.appendLine("width: ${result.width} height: ${result.height}")
+        report.appendLine("frameCount: ${result.frameCount}")
+        report.appendLine("durationMs: ${result.durationMs}")
+
+        assertEquals("عدد إطارات المقطع", frames, result.frameCount)
+        assertTrue("حجم ملف المقطع", result.file.length() > 0)
+
+        // Every scene has to be a real rendered picture, not an empty room or a black
+        // segment: the run clip once shipped as sixty frames of bare floor and the file
+        // alone looked healthy.
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(result.file.absolutePath)
+            val durationMs = retriever
+                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: 0L
+            assertTrue("مدة المقطع $durationMs مللي غير متوقعة", durationMs > 0L)
+            val checkpoints = listOf(0L, durationMs / 2L, (durationMs - 200L).coerceAtLeast(0L))
+            checkpoints.forEach { atMs ->
+                val bitmap = retriever.getFrameAtTime(
+                    atMs * 1000L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                )
+                requireNotNull(bitmap) { "تعذر فك فريم عند $atMs مللي" }
+                val stats = luminanceStats(bitmap)
+                report.appendLine(
+                    "frame@${atMs}ms: mean=${stats.first} spread=${stats.second}"
+                )
+                assertTrue(
+                    "فريم المقطع عند $atMs مللي فاضي أو أسود (mean=${stats.first}, spread=${stats.second})",
+                    stats.second > 25.0 && stats.first > 8.0
+                )
+                bitmap.recycle()
+            }
+        } finally {
+            retriever.release()
+        }
+
+        val segmentFile = File(outputDir, "segment-%02d.mp4".format(sceneIndex))
+        result.file.copyTo(segmentFile, overwrite = true)
+        report.appendLine("segment: ${segmentFile.absolutePath}")
+        report.appendLine("segment bytes: ${segmentFile.length()}")
+
+        File(outputDir, "segment-%02d-report.txt".format(sceneIndex))
+            .writeText(report.toString(), Charsets.UTF_8)
+        publishToDownloads(context, segmentFile)
+        publishToDownloads(
+            context,
+            File(outputDir, "segment-%02d-report.txt".format(sceneIndex))
+        )
+    }
+
+    private fun publishToDownloads(context: Context, file: File) {
+        if (!file.exists()) return
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, if (file.extension == "mp4") "video/mp4" else "text/plain")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfStory")
+        }
+        runCatching {
+            context.contentResolver.insert(
+                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                values
+            )?.let { uri ->
+                context.contentResolver.openOutputStream(uri)?.use { output ->
+                    file.inputStream().use { input -> input.copyTo(output) }
+                }
+            }
+        }
+    }
+
+    private fun luminanceStats(bitmap: android.graphics.Bitmap): Pair<Double, Double> {
+        var sum = 0.0
+        var count = 0
+        var min = 255.0
+        var max = 0.0
+        val stepX = (bitmap.width / 24).coerceAtLeast(1)
+        val stepY = (bitmap.height / 24).coerceAtLeast(1)
+        var y = 0
+        while (y < bitmap.height) {
+            var x = 0
+            while (x < bitmap.width) {
+                val pixel = bitmap.getPixel(x, y)
+                val luminance = 0.2126 * ((pixel shr 16) and 0xFF) +
+                    0.7152 * ((pixel shr 8) and 0xFF) +
+                    0.0722 * (pixel and 0xFF)
+                sum += luminance
+                count++
+                if (luminance < min) min = luminance
+                if (luminance > max) max = luminance
+                x += stepX
+            }
+            y += stepY
+        }
+        val mean = if (count == 0) 0.0 else sum / count
+        return mean to (max - min)
+    }
+}

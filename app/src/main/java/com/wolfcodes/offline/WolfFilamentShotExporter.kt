@@ -44,7 +44,13 @@ internal object WolfFilamentShotExporter {
          * Which baked character asset the shot renders. Each asset carries the same rigged
          * body with one baked clip, so switching clips is switching this name.
          */
-        val characterAsset: String = CHARACTER_ASSET
+        val characterAsset: String = CHARACTER_ASSET,
+        /**
+         * Exact frame count when the caller needs one. A story scene is authored in frames
+         * so the segments add up to the narration length exactly, and deriving the count
+         * back out of a millisecond duration loses a frame on most scene lengths.
+         */
+        val frames: Int = 0
     )
 
     data class Result(
@@ -77,7 +83,7 @@ internal object WolfFilamentShotExporter {
         require(spec.durationMs > 0) { "مدة اللقطة لازم تكون أكبر من صفر" }
         require(fps > 0) { "معدل الإطارات غير صالح" }
         val (width, height) = dimensionsFor(spec.aspectRatio)
-        val frameCount = (spec.durationMs.toLong() * fps / 1000L).toInt()
+        val frameCount = if (spec.frames > 0) spec.frames else (spec.durationMs.toLong() * fps / 1000L).toInt()
         require(frameCount > 0) { "عدد إطارات اللقطة لازم يكون أكبر من صفر" }
         outputDir.mkdirs()
 

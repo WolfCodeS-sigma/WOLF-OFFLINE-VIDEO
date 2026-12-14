@@ -1,0 +1,224 @@
+name: Filament story to MP4
+
+# Renders the short story one segment at a time on parallel emulators, then assembles the
+# segments into the final film and muxes the narration.
+#
+# Why a matrix: the emulator renders a frame in about eleven seconds with shadows on, and
+# the narration is 6,876 frames at 24 fps. One job would run for a day. The scene plan in
+# assets/story/scene-plan.json cuts the timeline into segments of at most 299 frames, so the
+# slowest job here is around an hour, and the assembled result is exactly as long as the
+# voice - no segment is trimmed or stretched.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  announce:
+    name: Mark that this run started
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Commit a start marker to the branch
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/story
+          {
+            echo "run_id: ${{ github.run_id }}"
+            echo "run_number: ${{ github.run_number }}"
+            echo "sha: ${{ github.sha }}"
+            echo "started_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > evidence/story/run-started.txt
+          git config user.name "wolf-ci"
+          git config user.email "ci@wolfcodes.local"
+          git add evidence/story/run-started.txt
+          git commit -m "ci: filament story run started (${{ github.run_number }})"
+          git push origin HEAD:${{ github.ref_name }}
+
+  render-segment:
+    name: Render story segment ${{ matrix.segment }}
+    needs: announce
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 30
+      matrix:
+        segment: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Free disk space on the runner
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk || true
+          docker system prune -af || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-31;google_apis;x86_64
+
+      - name: Enable KVM acceleration for the Android emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "This runner does not expose the KVM device required for the emulator." >&2
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+          cache-provider: basic
+
+      - name: Build the debug APK
+        run: gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug
+
+      - name: Render the segment on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
+          emulator-boot-timeout: 1800
+          working-directory: ${{ github.workspace }}
+          script: |
+            set -euo pipefail
+            gradle --no-daemon :app:connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStorySceneExportTest \
+              -Pandroid.testInstrumentationRunnerArguments.scene=${{ matrix.segment }}
+
+      - name: Collect the segment
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p evidence/story
+          timeout -k 5 45 bash -c 'adb logcat -d > evidence/story/logcat-segment-${{ matrix.segment }}.txt 2>&1' || true
+          cp -r app/build/outputs/androidTest-results/connected/debug \
+            "evidence/story/androidtest-results-${{ matrix.segment }}" || true
+          timeout -k 5 60 bash -c "adb shell run-as com.wolfcodes.offline ls -la /sdcard/Android/data/com.wolfcodes.offline/files" || true
+          timeout -k 5 120 bash -c "adb pull /sdcard/Download/WolfStory/ evidence/story/ || true"
+          ls -la evidence/story || true
+
+      - name: Commit the segment to the branch
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "wolf-ci"
+          git config user.email "ci@wolfcodes.local"
+          for attempt in 1 2 3 4 5 6 7 8; do
+            git fetch --quiet origin
+            git reset --quiet --mixed "origin/${{ github.ref_name }}"
+            git add -f evidence/story
+            if git diff --cached --quiet; then
+              echo "No segment to commit."
+              exit 0
+            fi
+            git commit -q -m "ci: story segment ${{ matrix.segment }} (${{ github.run_number }})"
+            if git push --quiet origin "HEAD:${{ github.ref_name }}"; then
+              echo "Segment committed on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected on attempt $attempt; retrying."
+            sleep $((attempt * 5))
+          done
+          echo "Could not commit the segment after 8 attempts." >&2
+          exit 1
+
+  assemble:
+    name: Assemble the film and mux the narration
+    needs: render-segment
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Assemble the segments and mux the narration
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/story/film
+          python3 - <<'PY'
+          import json, pathlib, subprocess, sys
+          plan = json.loads(pathlib.Path('app/src/main/assets/story/scene-plan.json').read_text(encoding='utf-8'))
+          fps = plan['fps']
+          expected = plan['totalFrames']
+          segments = plan['segments']
+          paths = []
+          missing = []
+          for seg in segments:
+              index = seg['index']
+              candidate = None
+              for path in pathlib.Path('evidence/story').rglob('segment-%02d.mp4' % index):
+                  candidate = path
+                  break
+              if candidate is None:
+                  missing.append(index)
+              else:
+                  paths.append(candidate)
+          if missing:
+              print('missing segments: %s' % missing, file=sys.stderr)
+              sys.exit(1)
+          listing = pathlib.Path('evidence/story/film/concat.txt')
+          listing.write_text(''.join("file '%s'\n" % p.resolve() for p in paths), encoding='utf-8')
+          subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',str(listing),'-c','copy','evidence/story/film/video.mp4'], check=True)
+          subprocess.run(['ffmpeg','-y','-v','error','-i','evidence/story/film/video.mp4','-i','media/narration-shakir.mp3','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','128k','evidence/story/WOLF-story-16x9.mp4'], check=True)
+          probe = subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,r_frame_rate','-show_entries','format=duration','-of','json','evidence/story/WOLF-story-16x9.mp4'], check=True, capture_output=True, text=True)
+          info = json.loads(probe.stdout)
+          print(json.dumps(info, indent=2))
+          duration = float(info['format']['duration'])
+          video = [s for s in info['streams'] if s['codec_name'] == 'h264'][0]
+          frames = int(video.get('nb_frames') or 0)
+          print('expected frames %d, assembled frames %d, duration %.3fs' % (expected, frames, duration))
+          if frames != expected:
+              raise SystemExit('assembled frame count %d does not match the plan %d' % (frames, expected))
+          if abs(duration - expected / fps) > 0.2:
+              raise SystemExit('assembled duration %.3f does not match %.3f' % (duration, expected / fps))
+          pathlib.Path('evidence/story/film/assembly-report.txt').write_text(
+              'segments: %d\nexpected frames: %d\nassembled frames: %d\nduration: %.3fs\nfps: %d\n' % (
+                  len(paths), expected, frames, duration, fps), encoding='utf-8')
+          PY
+
+      - name: Commit the film to the branch
+        run: |
+          set -euo pipefail
+          git config user.name "wolf-ci"
+          git config user.email "ci@wolfcodes.local"
+          git fetch --quiet origin
+          git reset --quiet --mixed "origin/${{ github.ref_name }}"
+          git add -f evidence/story/WOLF-story-16x9.mp4 evidence/story/film/assembly-report.txt
+          if git diff --cached --quiet; then
+            echo "No film to commit."
+            exit 0
+          fi
+          git commit -q -m "ci: assembled story film (${{ github.run_number }})"
+          git push origin "HEAD:${{ github.ref_name }}"
