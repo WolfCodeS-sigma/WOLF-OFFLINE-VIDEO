@@ -54,7 +54,8 @@ internal class WolfFilamentShotRenderer(
     private val width: Int,
     private val height: Int,
     materialPayload: ByteArray,
-    characterPayload: ByteArray
+    characterPayload: ByteArray,
+    characterMaterialPayload: ByteArray
 ) {
     private class Mesh(
         val vertexBuffer: VertexBuffer,
@@ -113,6 +114,25 @@ internal class WolfFilamentShotRenderer(
     private val material: Material = Material.Builder()
         .payload(materialPayloadBuffer, materialPayload.size)
         .build(engine)
+
+    // The character's own lit material. gltfio's ubershader renders the body flat on this
+    // emulator, so the character gets a material compiled for its exact vertex layout.
+    private val characterMaterialBuffer: ByteBuffer =
+        ByteBuffer.allocateDirect(characterMaterialPayload.size)
+            .order(ByteOrder.nativeOrder())
+            .apply {
+                put(characterMaterialPayload)
+                flip()
+            }
+    private val characterMaterial: Material = Material.Builder()
+        .payload(characterMaterialBuffer, characterMaterialPayload.size)
+        .build(engine)
+    private val characterMaterialInstance: MaterialInstance =
+        characterMaterial.createInstance().apply {
+            setParameter("baseColor", 0.52f, 0.36f, 0.29f, 1.0f)
+            setParameter("roughness", 0.85f)
+            setParameter("metallic", 0.0f)
+        }
     private val meshes = mutableListOf<Mesh>()
     private val instances = mutableListOf<MaterialInstance>()
     private val renderables = mutableListOf<Int>()
@@ -214,6 +234,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: environment built")
         buildEntity()
         Log.i(TAG, "stage: entity built")
+        buildControl()
         buildLights()
         engine.flushAndWait()
         Log.i(TAG, "stage: scene ready")
@@ -394,6 +415,7 @@ internal class WolfFilamentShotRenderer(
                 renderables.setReceiveShadows(ri, true)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
+                renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
                 characterMaterialSummary.append("${asset.getName(entity)}:$name ")
                 // Force the skin's PBR values onto whatever material gltfio bound. If the
                 // body still renders black after this, the material itself is unusable and
@@ -410,6 +432,21 @@ internal class WolfFilamentShotRenderer(
         }
         asset.releaseSourceData()
         characterAsset = asset
+    }
+
+    /**
+     * Control object: a sphere with the shot's own lit material, standing at the same
+     * depth as the character. If this is shaded and the character is not, the character's
+     * material is the problem; if both are flat, the lighting is.
+     */
+    private fun buildControl() {
+        addRenderable(
+            sphereMesh(0.85f, 0.45f, -3.2f, 0.28f, 0.28f, 0.28f, rings = 18, segments = 24),
+            floatArrayOf(0.55f, 0.55f, 0.58f, 1f),
+            0.6f,
+            0f
+        )
+        Log.i(TAG, "stage: control sphere built")
     }
 
     private fun buildLights() {

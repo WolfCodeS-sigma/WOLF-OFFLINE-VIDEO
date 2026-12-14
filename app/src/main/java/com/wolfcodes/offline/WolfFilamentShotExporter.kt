@@ -54,6 +54,7 @@ internal object WolfFilamentShotExporter {
 
     private const val MATERIAL_ASSET = "materials/shot_lit.filamat"
     private const val CHARACTER_ASSET = "character/wolf-character-walk.glb"
+    private const val CHARACTER_MATERIAL_ASSET = "materials/wolf_character.filamat"
     private const val TAG = "WolfFilamentShot"
 
     fun dimensionsFor(aspectRatio: String): Pair<Int, Int> =
@@ -78,6 +79,8 @@ internal object WolfFilamentShotExporter {
         // The rigged character ships as a GLB inside the APK, so the shot has a real
         // model with a skeleton instead of primitives.
         val characterPayload = context.assets.open(CHARACTER_ASSET).use { it.readBytes() }
+        val characterMaterialPayload =
+            context.assets.open(CHARACTER_MATERIAL_ASSET).use { it.readBytes() }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val ratioTag = if (spec.aspectRatio == "16:9") "16x9" else "9x16"
         val name = "WOLF_${spec.seriesNumber}_${spec.entityId}_${stamp}_${ratioTag}.mp4"
@@ -89,7 +92,7 @@ internal object WolfFilamentShotExporter {
         try {
             encodeFrames(
             context, raw, width, height, fps, bitRate, frameCount, materialPayload,
-            characterPayload, spec
+            characterPayload, characterMaterialPayload, spec
         ) { frame ->
                 renderedFrames = frame
                 onProgress?.invoke(frame, frameCount)
@@ -130,6 +133,7 @@ internal object WolfFilamentShotExporter {
         frameCount: Int,
         materialPayload: ByteArray,
         characterPayload: ByteArray,
+        characterMaterialPayload: ByteArray,
         spec: ShotSpec,
         onFrame: (Int) -> Unit
     ) {
@@ -156,7 +160,9 @@ internal object WolfFilamentShotExporter {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
             muxer = MediaMuxer(raw.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            renderer = WolfFilamentShotRenderer(width, height, materialPayload, characterPayload)
+            renderer = WolfFilamentShotRenderer(
+                width, height, materialPayload, characterPayload, characterMaterialPayload
+            )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
             for (frame in 0 until frameCount) {

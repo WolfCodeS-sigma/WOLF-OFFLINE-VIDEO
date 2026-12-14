@@ -1,0 +1,22 @@
+material {
+    name : wolfCharacter,
+    shadingModel : lit,
+    parameters : [
+        { type : float4, name : baseColor },
+        { type : float, name : roughness },
+        { type : float, name : metallic }
+    ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {}
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor.rgb = materialParams.baseColor.rgb;
+        material.roughness = materialParams.roughness;
+        material.metallic = materialParams.metallic;
+    }
+}
