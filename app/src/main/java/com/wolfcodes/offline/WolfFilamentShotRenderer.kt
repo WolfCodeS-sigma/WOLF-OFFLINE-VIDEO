@@ -99,6 +99,7 @@ internal class WolfFilamentShotRenderer(
     private var characterResourceLoader: ResourceLoader? = null
     private var characterAsset: FilamentAsset? = null
     private var characterAnimator: Animator? = null
+    private val characterMaterialSummary = StringBuilder()
 
     // Filament reads the material payload through its native address, so the buffer
     // must be direct; a heap buffer gives the JNI layer a bogus pointer.
@@ -387,11 +388,19 @@ internal class WolfFilamentShotRenderer(
             val primitives = renderables.getPrimitiveCount(ri)
             for (p in 0 until primitives) {
                 val instance = renderables.getMaterialInstanceAt(ri, p)
-                Log.i(
-                    TAG,
-                    "stage: character primitive entity=${asset.getName(entity)} " +
-                        "p=$p material=${instance?.name}"
-                )
+                val name = instance?.name ?: "null"
+                characterMaterialSummary.append("${asset.getName(entity)}:$name ")
+                // Force the skin's PBR values onto whatever material gltfio bound. If the
+                // body still renders black after this, the material itself is unusable and
+                // the numbers below say which one it is.
+                if (instance != null) {
+                    runCatching {
+                        instance.setParameter("baseColorFactor", 0.30f, 0.20f, 0.155f, 1.0f)
+                        instance.setParameter("roughnessFactor", 0.88f)
+                        instance.setParameter("metallicFactor", 0.0f)
+                    }.onFailure { Log.w(TAG, "stage: material override failed: ${it.message}") }
+                }
+                Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
             }
         }
         asset.releaseSourceData()
@@ -504,6 +513,8 @@ internal class WolfFilamentShotRenderer(
             } catch (_: Exception) {
             }
         }
+        // Logged again at the end: logcat keeps only the tail, and this line has to survive.
+        Log.i(TAG, "stage: character materials: $characterMaterialSummary")
         characterAsset = null
         characterAnimator = null
         try {
