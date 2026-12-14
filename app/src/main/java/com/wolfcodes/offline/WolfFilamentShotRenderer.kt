@@ -196,9 +196,9 @@ internal class WolfFilamentShotRenderer(
         // camera applies a photographic exposure, so a 2.6 lux key light renders as pure
         // black. The three bands calibrate the useful range in one run.
         when (frameIndex) {
-            0 -> setExposureLevel(800f)
-            20 -> setExposureLevel(4_000f)
-            40 -> setExposureLevel(20_000f)
+            0 -> setExposureLevel(20_000f, 2.8f, 1f / 60f, 400f)
+            20 -> setExposureLevel(20_000f, 2.8f, 1f / 30f, 800f)
+            40 -> setExposureLevel(20_000f, 2.8f, 1f / 15f, 1600f)
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
@@ -248,12 +248,24 @@ internal class WolfFilamentShotRenderer(
      * model is photometric, so these are the values that decide whether a surface lands in
      * the visible range at the camera's default exposure.
      */
-    private fun setExposureLevel(keyLux: Float) {
+    private fun setExposureLevel(
+        keyLux: Float,
+        aperture: Float,
+        shutterSpeed: Float,
+        sensitivity: Float
+    ) {
         val manager = engine.lightManager
         if (keyLightEntity != 0) manager.setIntensity(keyLightEntity, keyLux)
         if (fillLightEntity != 0) manager.setIntensity(fillLightEntity, keyLux * 0.25f)
         indirectLight?.setIntensity(keyLux * 0.05f)
-        Log.i(TAG, "stage: exposure key=$keyLux lux")
+        // Filament's default camera exposure (f/16, 1/125 s, ISO 100) is tuned for bright
+        // daylight: an indoor 20,000 lux scene comes back as 1/255. The bands raise the
+        // exposure by roughly two orders of magnitude to find the usable range in one run.
+        camera.setExposure(aperture, shutterSpeed, sensitivity)
+        Log.i(
+            TAG,
+            "stage: exposure key=$keyLux lux f/$aperture shutter=$shutterSpeed iso=$sensitivity"
+        )
     }
 
     private fun buildEnvironment() {
