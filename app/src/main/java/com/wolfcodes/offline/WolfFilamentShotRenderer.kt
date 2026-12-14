@@ -7,6 +7,7 @@ import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
 import com.google.android.filament.Filament
+import com.google.android.filament.IndirectLight
 import com.google.android.filament.IndexBuffer
 import com.google.android.filament.LightManager
 import com.google.android.filament.Material
@@ -84,6 +85,7 @@ internal class WolfFilamentShotRenderer(
     private val instances = mutableListOf<MaterialInstance>()
     private val renderables = mutableListOf<Int>()
     private val lights = mutableListOf<Int>()
+    private var indirectLight: IndirectLight? = null
 
     private val cameraEntity: Int = entityManager.create()
     private val camera: Camera = engine.createCamera(cameraEntity)
@@ -158,10 +160,14 @@ internal class WolfFilamentShotRenderer(
     }
 
     private fun buildLights() {
+        // Post-processing is off on this software GL path, so Filament's tone mapping is
+        // not applied: the directional intensity goes straight through to the pixels.
+        // Lux values in the tens of thousands clip every channel to white, so the lights
+        // stay in the 1.5..3.0 range and a small indirect light lifts the shadows.
         val key = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(0.62f, 0.72f, 0.95f)
-            .intensity(90_000f)
+            .intensity(2.6f)
             .direction(-0.35f, -0.85f, -0.4f)
             .castShadows(false)
             .build(engine, key)
@@ -172,13 +178,20 @@ internal class WolfFilamentShotRenderer(
         val fill = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(0.55f, 0.50f, 0.45f)
-            .intensity(25_000f)
+            .intensity(1.5f)
             .direction(0.6f, -0.3f, 0.5f)
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
         lights += fill
         Log.i(TAG, "stage: fill light built")
+
+        indirectLight = IndirectLight.Builder()
+            .irradiance(1, floatArrayOf(0.05f, 0.06f, 0.08f))
+            .intensity(1.0f)
+            .build(engine)
+        scene.setIndirectLight(indirectLight)
+        Log.i(TAG, "stage: indirect light built")
     }
 
     private fun addRenderable(
@@ -235,13 +248,15 @@ internal class WolfFilamentShotRenderer(
             engine.flushAndWait()
         } catch (_: Exception) {
         }
-        renderables.forEach { entity ->
+        (renderables + lights).forEach { entity ->
             try {
                 scene.removeEntity(entity)
                 engine.destroyEntity(entity)
             } catch (_: Exception) {
             }
         }
+        lights.clear()
+        renderables.clear()
         instances.forEach { instance ->
             try {
                 engine.destroyMaterialInstance(instance)
@@ -265,13 +280,20 @@ internal class WolfFilamentShotRenderer(
         } catch (_: Exception) {
         }
         try {
+            indirectLight?.let { light -> engine.destroyIndirectLight(light) }
+            indirectLight = null
+        } catch (_: Exception) {
+        }
+        try {
+            // The swap chain goes first: it is the surface the renderer presented to.
+            engine.destroySwapChain(swapChain)
+            engine.destroyRenderer(renderer)
             engine.destroyView(view)
             engine.destroyScene(scene)
-            engine.destroyRenderer(renderer)
-            engine.destroySwapChain(swapChain)
             engine.flushAndWait()
         } catch (_: Exception) {
         }
+        Log.i(TAG, "stage: renderer released")
         try {
             engine.destroy()
         } catch (_: Exception) {
