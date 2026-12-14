@@ -434,9 +434,15 @@ internal class WolfFilamentShotRenderer(
                 // the numbers below say which one it is.
                 if (instance != null) {
                     runCatching {
-                        instance.setParameter("baseColorFactor", 0.52f, 0.36f, 0.29f, 1.0f)
-                        instance.setParameter("roughnessFactor", 0.88f)
+                        // The lit side read (212, 201, 191) against an albedo ratio of
+                        // 1 : 0.69 : 0.56, so a neutral term of about a third of the value
+                        // was sitting on top of the diffuse and washing the skin out. A
+                        // deeper, more saturated albedo at full roughness and zero specular
+                        // intensity takes the sheen off and lets the hue show.
+                        instance.setParameter("baseColorFactor", 0.40f, 0.24f, 0.16f, 1.0f)
+                        instance.setParameter("roughnessFactor", 1.0f)
                         instance.setParameter("metallicFactor", 0.0f)
+                        instance.setParameter("specularIntensity", 0.0f)
                     }.onFailure { Log.w(TAG, "stage: material override failed: ${it.message}") }
                 }
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
