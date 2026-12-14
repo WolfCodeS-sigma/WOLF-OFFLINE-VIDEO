@@ -10,20 +10,9 @@ INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentShotMp4Integrati
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=4
-INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=1.746346875, spread=70.42399999999999)
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
-
-INSTRUMENTATION_STATUS: stream=
-Error in testSingleFilamentShotProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest):
-java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=1.746346875, spread=70.42399999999999)
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
-
+INSTRUMENTATION_STATUS: stream=.
 INSTRUMENTATION_STATUS: test=testSingleFilamentShotProducesPlayableMp4
-INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_STATUS: class=com.wolfcodes.offline.WolfFilamentSurfaceProbeTest
 INSTRUMENTATION_STATUS: current=2
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -69,16 +58,9 @@ INSTRUMENTATION_STATUS: test=filamentClearColourReachesADisplaySurface
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 297.021
-There was 1 failure:
-1) testSingleFilamentShotProducesPlayableMp4(com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest)
-java.lang.AssertionError: الفريم عند 0 مللي فاضي أو أسود (mean=1.746346875, spread=70.42399999999999)
-at org.junit.Assert.fail(Assert.java:89)
-at org.junit.Assert.assertTrue(Assert.java:42)
-at com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest.testSingleFilamentShotProducesPlayableMp4(WolfFilamentShotMp4IntegrationTest.kt:158)
+Time: 274.858
 
-FAILURES!!!
-Tests run: 4,  Failures: 1
+OK (4 tests)
 
 
 INSTRUMENTATION_CODE: -1
