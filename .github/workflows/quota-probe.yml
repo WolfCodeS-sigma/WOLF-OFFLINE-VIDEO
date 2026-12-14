@@ -1,0 +1,18 @@
+name: Quota probe
+
+# A one-minute job that does nothing. If this cannot start, the account has no
+# Actions minutes left and no emulator run will start either.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: One trivial job
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say something
+        run: echo "the runner started"
