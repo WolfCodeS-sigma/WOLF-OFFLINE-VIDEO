@@ -146,22 +146,16 @@ jobs:
           emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
           emulator-boot-timeout: 1800
           working-directory: ${{ github.workspace }}
-          script: |
-            set -euo pipefail
-            gradle --no-daemon :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStorySceneExportTest \
-              -Pandroid.testInstrumentationRunnerArguments.scene=${{ matrix.segment }}
+          # The action runs its script one line at a time, so the gradle call has to live
+          # in a file: a backslash continuation reached gradle as a literal argument and
+          # the segment job died with "Task '\\' not found" before the test started.
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-story-segment.sh" ${{ matrix.segment }}
 
       - name: Collect the segment
         if: always()
         run: |
           set -uo pipefail
           mkdir -p evidence/story
-          timeout -k 5 45 bash -c 'adb logcat -d > evidence/story/logcat-segment-${{ matrix.segment }}.txt 2>&1' || true
-          cp -r app/build/outputs/androidTest-results/connected/debug \
-            "evidence/story/androidtest-results-${{ matrix.segment }}" || true
-          timeout -k 5 60 bash -c "adb shell run-as com.wolfcodes.offline ls -la /sdcard/Android/data/com.wolfcodes.offline/files" || true
-          timeout -k 5 120 bash -c "adb pull /sdcard/Download/WolfStory/ evidence/story/ || true"
           ls -la evidence/story || true
 
       - name: Commit the segment to the branch
@@ -208,14 +202,25 @@ jobs:
           import json, pathlib, subprocess, sys
           plan = json.loads(pathlib.Path('app/src/main/assets/story/scene-plan.json').read_text(encoding='utf-8'))
           fps = plan['fps']
-          expected = plan['totalFrames']
-          segments = plan['segments']
+          all_segments = plan['segments']
+          total_frames = plan['totalFrames']
+          # story-render.json names the segments this run asked for. A subset is a smoke
+          # test of the whole path, so it assembles a partial film and skips the narration
+          # mux instead of failing on the segments it never asked to render.
+          requested = [int(n) for n in json.loads(pathlib.Path('story-render.json').read_text(encoding='utf-8'))['segments']]
+          by_index = {int(seg['index']): seg for seg in all_segments}
+          unknown = [n for n in requested if n not in by_index]
+          if unknown:
+              raise SystemExit('story-render.json names segments that are not in the plan: %s' % unknown)
+          full = sorted(requested) == sorted(by_index)
+          segments = [by_index[n] for n in sorted(requested)]
+          expected = sum(int(seg['frames']) for seg in segments)
           paths = []
           missing = []
           for seg in segments:
-              index = seg['index']
+              index = int(seg['index'])
               candidate = None
-              for path in pathlib.Path('evidence/story').rglob('segment-%02d.mp4' % index):
+              for path in sorted(pathlib.Path('evidence/story').rglob('segment-%02d.mp4' % index)):
                   candidate = path
                   break
               if candidate is None:
@@ -227,22 +232,29 @@ jobs:
               sys.exit(1)
           listing = pathlib.Path('evidence/story/film/concat.txt')
           listing.write_text(''.join("file '%s'\n" % p.resolve() for p in paths), encoding='utf-8')
-          subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',str(listing),'-c','copy','evidence/story/film/video.mp4'], check=True)
-          subprocess.run(['ffmpeg','-y','-v','error','-i','evidence/story/film/video.mp4','-i','media/narration-shakir.mp3','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','128k','evidence/story/WOLF-story-16x9.mp4'], check=True)
-          probe = subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,r_frame_rate','-show_entries','format=duration','-of','json','evidence/story/WOLF-story-16x9.mp4'], check=True, capture_output=True, text=True)
+          silent = pathlib.Path('evidence/story/film/video.mp4')
+          subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',str(listing),'-c','copy',str(silent)], check=True)
+          out = pathlib.Path('evidence/story/WOLF-story-16x9.mp4') if full else pathlib.Path('evidence/story/WOLF-story-partial.mp4')
+          if full:
+              subprocess.run(['ffmpeg','-y','-v','error','-i',str(silent),'-i','media/narration-shakir.mp3','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','128k',str(out)], check=True)
+          else:
+              out.write_bytes(silent.read_bytes())
+          probe = subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,r_frame_rate','-show_entries','format=duration','-of','json',str(out)], check=True, capture_output=True, text=True)
           info = json.loads(probe.stdout)
           print(json.dumps(info, indent=2))
           duration = float(info['format']['duration'])
-          video = [s for s in info['streams'] if s['codec_name'] == 'h264'][0]
+          video = [st for st in info['streams'] if st['codec_name'] == 'h264'][0]
           frames = int(video.get('nb_frames') or 0)
-          print('expected frames %d, assembled frames %d, duration %.3fs' % (expected, frames, duration))
+          print('expected frames %d, assembled frames %d, duration %.3fs, full film %s' % (expected, frames, duration, full))
           if frames != expected:
-              raise SystemExit('assembled frame count %d does not match the plan %d' % (frames, expected))
+              raise SystemExit('assembled frame count %d does not match the expected %d' % (frames, expected))
           if abs(duration - expected / fps) > 0.2:
               raise SystemExit('assembled duration %.3f does not match %.3f' % (duration, expected / fps))
+          if full and expected != total_frames:
+              raise SystemExit('full film frame count %d does not match the plan %d' % (expected, total_frames))
           pathlib.Path('evidence/story/film/assembly-report.txt').write_text(
-              'segments: %d\nexpected frames: %d\nassembled frames: %d\nduration: %.3fs\nfps: %d\n' % (
-                  len(paths), expected, frames, duration, fps), encoding='utf-8')
+              'segments: %d %s\nfull film: %s\nexpected frames: %d\nassembled frames: %d\nduration: %.3fs\nfps: %d\noutput: %s\n' % (
+                  len(paths), sorted(requested), full, expected, frames, duration, fps, out.name), encoding='utf-8')
           PY
 
       - name: Commit the film to the branch
@@ -250,12 +262,21 @@ jobs:
           set -euo pipefail
           git config user.name "wolf-ci"
           git config user.email "ci@wolfcodes.local"
-          git fetch --quiet origin
-          git reset --quiet --mixed "origin/${{ github.ref_name }}"
-          git add -f evidence/story/WOLF-story-16x9.mp4 evidence/story/film/assembly-report.txt
-          if git diff --cached --quiet; then
-            echo "No film to commit."
-            exit 0
-          fi
-          git commit -q -m "ci: assembled story film (${{ github.run_number }})"
-          git push origin "HEAD:${{ github.ref_name }}"
+          for attempt in 1 2 3 4 5 6 7 8; do
+            git fetch --quiet origin
+            git reset --quiet --mixed "origin/${{ github.ref_name }}"
+            git add -f evidence/story/WOLF-story-16x9.mp4 evidence/story/WOLF-story-partial.mp4 evidence/story/film/assembly-report.txt
+            if git diff --cached --quiet; then
+              echo "No film to commit."
+              exit 0
+            fi
+            git commit -q -m "ci: assembled story film (${{ github.run_number }})"
+            if git push --quiet origin "HEAD:${{ github.ref_name }}"; then
+              echo "Film committed on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected on attempt $attempt; retrying."
+            sleep $((attempt * 5))
+          done
+          echo "Could not commit the film after 8 attempts." >&2
+          exit 1
