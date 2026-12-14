@@ -123,6 +123,40 @@ internal class WolfFilamentShotRenderer(
         .texture(RenderTarget.AttachmentPoint.DEPTH, depthTexture)
         .build(engine)
 
+    // Diagnostic probes: a 256x256 target rendered with nothing but the clear colour, and
+    // the same target rendered with the real scene. They answer, in one run, whether the
+    // clear reaches a render target at all and whether the scene geometry draws into one.
+    private val probeColor: Texture = Texture.Builder()
+        .width(PROBE_SIZE)
+        .height(PROBE_SIZE)
+        .levels(1)
+        .sampler(Texture.Sampler.SAMPLER_2D)
+        .format(Texture.InternalFormat.RGBA8)
+        .usage(
+            Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE or Texture.Usage.BLIT_SRC
+        )
+        .build(engine)
+    private val probeDepth: Texture = Texture.Builder()
+        .width(PROBE_SIZE)
+        .height(PROBE_SIZE)
+        .levels(1)
+        .sampler(Texture.Sampler.SAMPLER_2D)
+        .format(Texture.InternalFormat.DEPTH24)
+        .usage(Texture.Usage.DEPTH_ATTACHMENT)
+        .build(engine)
+    private val probeTarget: RenderTarget = RenderTarget.Builder()
+        .texture(RenderTarget.AttachmentPoint.COLOR, probeColor)
+        .texture(RenderTarget.AttachmentPoint.DEPTH, probeDepth)
+        .build(engine)
+    private val probeCameraEntity: Int = entityManager.create()
+    private val probeCamera: Camera = engine.createCamera(probeCameraEntity)
+    private val probeViewEmpty: View = engine.createView()
+    private val probeViewScene: View = engine.createView()
+    private val probeEmptyPixels: ByteBuffer =
+        ByteBuffer.allocateDirect(PROBE_SIZE * PROBE_SIZE * 4).order(ByteOrder.nativeOrder())
+    private val probeScenePixels: ByteBuffer =
+        ByteBuffer.allocateDirect(PROBE_SIZE * PROBE_SIZE * 4).order(ByteOrder.nativeOrder())
+
     // Renderer.beginFrame() takes a swap chain in this binding even when the view draws
     // into an offscreen render target, so the frame driver owns a 1x1 dummy surface.
     // Nothing is ever read from it: the pixels come from readPixels() on the render target.
@@ -162,8 +196,32 @@ internal class WolfFilamentShotRenderer(
         buildEntity()
         Log.i(TAG, "stage: entity built")
         buildLights()
+        configureProbes()
         engine.flushAndWait()
         Log.i(TAG, "stage: scene ready")
+    }
+
+    private fun configureProbes() {
+        probeCamera.setProjection(
+            45.0,
+            1.0,
+            0.1,
+            100.0,
+            Camera.Fov.VERTICAL
+        )
+        probeCamera.lookAt(0.0, 1.5, 2.6, 0.0, 1.05, 0.0, 0.0, 1.0, 0.0)
+        probeViewEmpty.setCamera(probeCamera)
+        probeViewEmpty.setRenderTarget(probeTarget)
+        probeViewEmpty.setViewport(Viewport(0, 0, PROBE_SIZE, PROBE_SIZE))
+        probeViewEmpty.setPostProcessingEnabled(false)
+        probeViewEmpty.setShadowingEnabled(false)
+        probeViewScene.setScene(scene)
+        probeViewScene.setCamera(probeCamera)
+        probeViewScene.setRenderTarget(probeTarget)
+        probeViewScene.setViewport(Viewport(0, 0, PROBE_SIZE, PROBE_SIZE))
+        probeViewScene.setPostProcessingEnabled(false)
+        probeViewScene.setShadowingEnabled(false)
+        Log.i(TAG, "stage: probes configured")
     }
 
     /**
@@ -184,6 +242,28 @@ internal class WolfFilamentShotRenderer(
         // software EGL it dereferences a null surface inside eglPresentationTimeANDROID
         // and kills the engine thread.
         val frameStarted = renderer.beginFrame(swapChain, frameTimeNanos)
+        if (frameIndex == 0) {
+            // Probe A: an empty view rendered with a magenta clear colour. If the read-back is
+            // magenta, the clear and the render target path work; if it is black, they do not.
+            renderer.setClearOptions(
+                Renderer.ClearOptions().apply {
+                    clearColor = floatArrayOf(1f, 0f, 1f, 1f)
+                    clear = true
+                }
+            )
+            renderer.render(probeViewEmpty)
+            readProbe(probeEmptyPixels)
+            restoreClearOptions()
+        }
+        if (frameIndex == 1) {
+            Log.i(TAG, "stage: probe A clear-only ${describeProbe(probeEmptyPixels)}")
+            // Probe B: the real scene rendered into the same target with the normal clear.
+            renderer.render(probeViewScene)
+            readProbe(probeScenePixels)
+        }
+        if (frameIndex == 2) {
+            Log.i(TAG, "stage: probe B scene ${describeProbe(probeScenePixels)}")
+        }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
             Log.i(
@@ -225,6 +305,58 @@ internal class WolfFilamentShotRenderer(
                 "stage: frame $frameIndex/$frameCount rendered on thread ${Thread.currentThread().name}"
             )
         }
+    }
+
+    private fun readProbe(destination: ByteBuffer) {
+        destination.clear()
+        renderer.readPixels(
+            probeTarget,
+            0,
+            0,
+            PROBE_SIZE,
+            PROBE_SIZE,
+            Texture.PixelBufferDescriptor(
+                destination,
+                Texture.Format.RGBA,
+                Texture.Type.UBYTE,
+                4,
+                0,
+                0,
+                PROBE_SIZE,
+                null,
+                null
+            )
+        )
+    }
+
+    private fun restoreClearOptions() {
+        renderer.setClearOptions(
+            Renderer.ClearOptions().apply {
+                clearColor = floatArrayOf(0.10f, 0.20f, 0.35f, 1f)
+                clear = true
+            }
+        )
+    }
+
+    private fun describeProbe(buffer: ByteBuffer): String {
+        val pixels = PROBE_SIZE * PROBE_SIZE
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var a = 0L
+        var samples = 0L
+        var pixel = 0
+        while (pixel < pixels) {
+            val index = pixel * 4
+            r += (buffer.get(index).toInt() and 0xFF).toLong()
+            g += (buffer.get(index + 1).toInt() and 0xFF).toLong()
+            b += (buffer.get(index + 2).toInt() and 0xFF).toLong()
+            a += (buffer.get(index + 3).toInt() and 0xFF).toLong()
+            samples++
+            pixel += 64
+        }
+        if (samples == 0L) return "no samples"
+        return "r=${r / samples} g=${g / samples} b=${b / samples} a=${a / samples}"
     }
 
     private fun buildEnvironment() {
@@ -382,6 +514,16 @@ internal class WolfFilamentShotRenderer(
             engine.destroySwapChain(swapChain)
             dummySurface.release()
             dummyTexture.release()
+        } catch (_: Exception) {
+        }
+        try {
+            engine.destroyView(probeViewEmpty)
+            engine.destroyView(probeViewScene)
+            engine.destroyCameraComponent(probeCameraEntity)
+            entityManager.destroy(probeCameraEntity)
+            engine.destroyRenderTarget(probeTarget)
+            engine.destroyTexture(probeDepth)
+            engine.destroyTexture(probeColor)
         } catch (_: Exception) {
         }
         try {
@@ -608,5 +750,6 @@ internal class WolfFilamentShotRenderer(
 
     private companion object {
         const val TAG = "WolfFilamentShot"
+        const val PROBE_SIZE = 256
     }
 }
