@@ -277,7 +277,7 @@ internal class WolfFilamentShotRenderer(
         // f/2.8, 1/60 s, ISO 400 lands the shot at mean luma 94 with real detail, while
         // the default exposure (f/16, 1/125, ISO 100) renders the same scene black.
         if (frameIndex == 0) {
-            setExposureLevel(4_000f, 2.8f, 1f / 60f, 100f)
+            setExposureLevel(2_500f, 2.8f, 1f / 60f, 100f)
         }
         if (frameIndex == 0) {
             val options = renderer.clearOptions
@@ -485,7 +485,7 @@ internal class WolfFilamentShotRenderer(
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(800f)
+            .intensity(400f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built")
