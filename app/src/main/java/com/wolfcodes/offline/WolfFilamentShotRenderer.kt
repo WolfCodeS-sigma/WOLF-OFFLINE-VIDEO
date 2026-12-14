@@ -202,9 +202,8 @@ internal class WolfFilamentShotRenderer(
         // early blown-out white frame) ran with it enabled, and every run after it was
         // switched off came back black on this backend. Shadowing stays off for cost.
         view.setPostProcessingEnabled(true)
-        // Shadowing stays off until the key level is pinned: the renderable flags and the
-        // light are wired for it, but turning it on before the level is known would mix
-        // two causes in one run.
+        // Shadowing follows the key band: the bands that cast shadows turn it on, the
+        // control bands turn it off, so one run shows both.
         view.setShadowingEnabled(false)
         // A distinctive clear colour makes "nothing was drawn" distinguishable from
         // "something was drawn but the scene is black" in the exported frames.
@@ -343,12 +342,14 @@ internal class WolfFilamentShotRenderer(
         if (activeKeyBand >= 0) scene.removeEntity(keyBandEntities[activeKeyBand])
         scene.addEntity(keyBandEntities[band])
         activeKeyBand = band
-        currentKeyLux = KEY_BANDS[band][0]
         val spec = KEY_BANDS[band]
+        currentKeyLux = spec[0]
+        val shadowsOn = spec[1] > 0f
+        view.setShadowingEnabled(shadowsOn)
         Log.i(
             TAG,
-            "stage: key band $band intensity=${spec[0]} at (${spec[1]}, ${spec[2]}, " +
-                "${spec[3]}) falloff=${spec[4]}"
+            "stage: key band $band intensity=${spec[0]} shadows=$shadowsOn at " +
+                "($KEY_X, $KEY_Y, $KEY_Z) falloff=$KEY_FALLOFF"
         )
     }
 
@@ -423,8 +424,8 @@ internal class WolfFilamentShotRenderer(
             for (p in 0 until primitives) {
                 // Shadows are half the look: the figure has to cast on the floor and
                 // receive the key, so both flags go on explicitly.
-                renderables.setCastShadows(ri, false)
-                renderables.setReceiveShadows(ri, false)
+                renderables.setCastShadows(ri, true)
+                renderables.setReceiveShadows(ri, true)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
                 renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
@@ -442,6 +443,18 @@ internal class WolfFilamentShotRenderer(
                     }.onFailure { Log.w(TAG, "stage: material override failed: ${it.message}") }
                 }
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
+            }
+        }
+        // The GLB carries two unskinned helper meshes beside the skinned body: the eyes
+        // (Human.high-poly) and the eyebrows (Human.eyebrow001). They have no JOINTS_0 or
+        // WEIGHTS_0, so they do not follow the skin and render as two small bright blobs
+        // floating between the figure's legs. They are invisible at this framing, so they
+        // leave the scene instead of being lit.
+        for (entity in asset.entities) {
+            val nodeName = asset.getName(entity)
+            if (nodeName == "Human.eyebrow001" || nodeName == "Human.high-poly") {
+                scene.removeEntity(entity)
+                Log.i(TAG, "stage: unskinned helper mesh removed from the scene: $nodeName")
             }
         }
         asset.releaseSourceData()
@@ -474,9 +487,9 @@ internal class WolfFilamentShotRenderer(
             LightManager.Builder(LightManager.Type.POINT)
                 .color(0.62f, 0.74f, 1.0f)
                 .intensity(spec[0])
-                .position(spec[1], spec[2], spec[3])
-                .falloff(spec[4])
-                .castShadows(false)
+                .position(KEY_X, KEY_Y, KEY_Z)
+                .falloff(KEY_FALLOFF)
+                .castShadows(spec[1] > 0f)
                 .build(engine, entity)
             keyBandEntities[band] = entity
             lights += entity
@@ -545,8 +558,10 @@ internal class WolfFilamentShotRenderer(
             mesh.indexBuffer
         )
         builder.material(0, instance)
+        // The room is the receiver: the floor has to catch the figure's cast shadow, and
+        // the walls do not need to cast onto anything.
         builder.castShadows(false)
-        builder.receiveShadows(false)
+        builder.receiveShadows(true)
         builder.culling(false)
         Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
@@ -880,14 +895,27 @@ internal class WolfFilamentShotRenderer(
          * so a repeat is visibly a repeat, band 2 pulls the same intensity to a tighter
          * falloff, and bands 3 to 5 raise the intensity and the distance.
          */
+        /**
+         * Each band is intensity in lumens and whether the key casts shadows. The first
+         * three bands light the shot with shadows on at three levels, the last three repeat
+         * the same three levels with shadows off, so one run answers both questions: what
+         * level puts the figure where it belongs, and whether a cast shadow renders at all
+         * on this backend.
+         */
         private val KEY_BANDS = arrayOf(
-            floatArrayOf(60_000f, 0.9f, 1.85f, -2.2f, 14f),
-            floatArrayOf(60_000f, 0.9f, 1.85f, -2.2f, 14f),
-            floatArrayOf(60_000f, 1.2f, 2.4f, -1.6f, 6f),
-            floatArrayOf(300_000f, 1.2f, 2.4f, -1.6f, 6f),
-            floatArrayOf(300_000f, 1.6f, 3.0f, -1.4f, 8f),
-            floatArrayOf(2_000_000f, 1.6f, 3.0f, -1.4f, 8f)
+            floatArrayOf(800_000f, 1f),
+            floatArrayOf(1_600_000f, 1f),
+            floatArrayOf(400_000f, 1f),
+            floatArrayOf(800_000f, 0f),
+            floatArrayOf(1_600_000f, 0f),
+            floatArrayOf(400_000f, 0f)
         )
+
+        /** The key sits high on the camera side so the cast shadow runs back and left. */
+        private const val KEY_X = 2.0f
+        private const val KEY_Y = 3.6f
+        private const val KEY_Z = -1.0f
+        private const val KEY_FALLOFF = 7.0f
 
         const val TAG = "WolfFilamentShot"
     }
