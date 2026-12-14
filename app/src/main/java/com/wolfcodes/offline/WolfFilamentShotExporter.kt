@@ -157,7 +157,11 @@ internal object WolfFilamentShotExporter {
                 renderer.renderFrame(frame, frameCount, fps, rgba)
                 rgbaToI420(rgba, i420, width, height)
                 if (frame == 0) {
-                    Log.i(TAG, "stage: frame 0 read-back mean luma ${meanLuma(i420, width, height)}")
+                    Log.i(
+                        TAG,
+                        "stage: frame 0 read-back mean luma ${meanLuma(i420, width, height)} " +
+                            describeChannels(rgba, width, height)
+                    )
                 }
                 queueFrame(codec, i420, frame.toLong() * 1_000_000L / fps.toLong())
                 drain(codec, muxer, info, state, waitForOutput = false)
@@ -280,6 +284,36 @@ internal object WolfFilamentShotExporter {
     private fun clampToByte(value: Int): Byte {
         val clamped = if (value < 0) 0 else if (value > 255) 255 else value
         return clamped.toByte()
+    }
+
+    /**
+     * Mean of the four read-back channels plus the first pixel, sampled every 64th pixel.
+     * A buffer that was never written reads r=g=b=a=0, while a rendered frame has alpha 255
+     * everywhere, so this separates "Filament drew nothing" from "the read-back never ran".
+     */
+    private fun describeChannels(rgba: ByteBuffer, width: Int, height: Int): String {
+        val pixels = width * height
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var a = 0L
+        var samples = 0L
+        var pixel = 0
+        while (pixel < pixels) {
+            val index = pixel * 4
+            r += (rgba.get(index).toInt() and 0xFF).toLong()
+            g += (rgba.get(index + 1).toInt() and 0xFF).toLong()
+            b += (rgba.get(index + 2).toInt() and 0xFF).toLong()
+            a += (rgba.get(index + 3).toInt() and 0xFF).toLong()
+            samples++
+            pixel += 64
+        }
+        val first = "pixel0=${rgba.get(0).toInt() and 0xFF}," +
+            "${rgba.get(1).toInt() and 0xFF}," +
+            "${rgba.get(2).toInt() and 0xFF}," +
+            "${rgba.get(3).toInt() and 0xFF}"
+        if (samples == 0L) return "rgba no samples $first"
+        return "rgba r=${r / samples} g=${g / samples} b=${b / samples} a=${a / samples} $first"
     }
 
     private fun meanLuma(i420: ByteArray, width: Int, height: Int): Double {

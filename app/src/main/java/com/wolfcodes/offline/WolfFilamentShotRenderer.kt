@@ -174,7 +174,12 @@ internal class WolfFilamentShotRenderer(
         // and kills the engine thread.
         val frameStarted = renderer.beginFrame(swapChain, frameTimeNanos)
         if (frameIndex == 0) {
-            Log.i(TAG, "stage: beginFrame returned $frameStarted")
+            val options = renderer.clearOptions
+            Log.i(
+                TAG,
+                "stage: beginFrame returned $frameStarted clear=${options.clear} " +
+                    "clearColor=${options.clearColor.joinToString()}"
+            )
         }
         renderer.render(view)
         if (rgbaDestination != null) {
