@@ -2,7 +2,7 @@
 
 emulator-5554primary½
 œ
-"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42íğ€ÙÀà¿:êò€ÙÀÓÆŠB
+"WolfFilamentShotMp4IntegrationTestcom.wolfcodes.offline)testSingleFilamentShotProducesPlayableMp42ò€Ù€Œ:Êõ€Ù€½‚B
 emulator-5554primary"‡
 
 logcatandroidñ
@@ -17,7 +17,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo—
 ‰
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2êò€Ù€ƒ“:êò€ÙÀõä•B
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlinefilamentClearOnTheMainThread2Êõ€ÙÀØ£ :Ëõ€ÙÀ²ÖµB
 emulator-5554primary"ô
 
 logcatandroidŞ
@@ -32,7 +32,7 @@
 device-info.cpuinfoandroid‹
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo•
 ˆ
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2êò€ÙÀ‡Ù—:êò€ÙÀ‡Ù—B
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offlineplainEglClearProducesPixels2Ëõ€ÙÀß¸º:Ëõ€ÙÀÉÓB
 emulator-5554primary"ó
 
 logcatandroidİ
@@ -45,9 +45,9 @@
 ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/meminfo"®
 
 device-info.cpuinfoandroid‹
-ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo°
-•
-WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2êò€Ù€§„›:ëò€Ù€«B
+ˆ/home/runner/work/WOLF-OFFLINE-VIDEO/WOLF-OFFLINE-VIDEO/app/build/outputs/androidTest-results/connected/debug/emulator-5554 - 12/cpuinfo±
+–
+WolfFilamentSurfaceProbeTestcom.wolfcodes.offline)filamentClearColourReachesADisplaySurface2Ëõ€ÙÀö€Ø:Ëõ€Ù€ãÙøB
 emulator-5554primary"
 
 logcatandroidë
