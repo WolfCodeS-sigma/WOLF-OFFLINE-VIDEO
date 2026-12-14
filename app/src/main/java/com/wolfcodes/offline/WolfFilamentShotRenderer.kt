@@ -392,7 +392,18 @@ internal class WolfFilamentShotRenderer(
 
         // The asset is authored standing at the world origin, so it only needs to move
         // back to the mark the camera looks at. Column-major, translation in 12..14.
-        val root = asset.root
+        //
+        // asset.root alone is not enough: it is whatever node gltfio reports as the scene
+        // root, and between two GLBs baked from different Mixamo clips it came back as a
+        // node that is not the parent of the skinned meshes (root=9 on the walk asset,
+        // root=206 on the run asset, which then rendered an empty room). Every node with no
+        // parent is moved instead, so the character lands on its mark whatever the asset's
+        // internal hierarchy looks like.
+        val transformManager = engine.transformManager
+        val roots = asset.entities.filter { entity ->
+            transformManager.hasComponent(entity) && transformManager.getParent(entity) == 0
+        }.ifEmpty { listOf(asset.root) }
+        for (root in roots) {
         if (root != 0) {
             val matrix = floatArrayOf(
                 1f, 0f, 0f, 0f,
@@ -402,6 +413,7 @@ internal class WolfFilamentShotRenderer(
             )
             engine.transformManager.setTransform(root, matrix)
         }
+        }
         // The walk is baked into the GLB, so the shot drives it by time instead of by
         // wall clock: frame i samples the clip at i / fps, which keeps the frame pure
         // (R-2.6).
@@ -409,7 +421,8 @@ internal class WolfFilamentShotRenderer(
         characterAnimator = animator
         Log.i(
             TAG,
-            "stage: character loaded, ${asset.entities.size} entities, root=$root, " +
+            "stage: character loaded, ${asset.entities.size} entities, " +
+                "roots=${roots.joinToString()} assetRoot=${asset.root}, " +
                 "animations=${animator.animationCount}, " +
                 "duration=${if (animator.animationCount > 0) animator.getAnimationDuration(0) else 0f}s"
         )
