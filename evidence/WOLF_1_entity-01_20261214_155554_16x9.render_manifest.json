@@ -1,0 +1,20 @@
+{
+  "render_mode": "single_shot",
+  "engine": "filament",
+  "codec": "android.media.MediaCodec/AVC + MediaMuxer",
+  "shot_id": "S01-SH01",
+  "clip_id": "CLIP_01_STAND",
+  "entity_id": "entity-01",
+  "shot_reveal_level": 1,
+  "applied_camera_movement": "PUSH_IN",
+  "start_ms": 0,
+  "end_ms": 2500,
+  "frame_count": 60,
+  "rendered_frames": 60,
+  "fps": 24,
+  "width": 1920,
+  "height": 1080,
+  "byte_size": 2792559,
+  "seed": 20261213,
+  "possession_point": null
+}
