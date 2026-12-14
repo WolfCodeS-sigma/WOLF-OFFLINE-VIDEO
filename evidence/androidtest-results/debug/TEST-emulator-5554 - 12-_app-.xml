@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8' ?>
-<testsuite name="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" tests="4" failures="0" errors="0" skipped="0" time="300.522" timestamp="2026-12-14T16:45:44" hostname="localhost">
+<testsuite name="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" tests="4" failures="0" errors="0" skipped="0" time="317.78" timestamp="2026-12-14T17:14:07" hostname="localhost">
   <properties>
     <property name="device" value="emulator-5554 - 12" />
     <property name="flavor" value="" />
     <property name="project" value=":app" />
   </properties>
-  <testcase name="testSingleFilamentShotProducesPlayableMp4" classname="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" time="298.753" />
-  <testcase name="filamentClearOnTheMainThread" classname="com.wolfcodes.offline.WolfFilamentSurfaceProbeTest" time="0.428" />
-  <testcase name="plainEglClearProducesPixels" classname="com.wolfcodes.offline.WolfFilamentSurfaceProbeTest" time="0.035" />
-  <testcase name="filamentClearColourReachesADisplaySurface" classname="com.wolfcodes.offline.WolfFilamentSurfaceProbeTest" time="0.157" />
+  <testcase name="testSingleFilamentShotProducesPlayableMp4" classname="com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest" time="315.877" />
+  <testcase name="filamentClearOnTheMainThread" classname="com.wolfcodes.offline.WolfFilamentSurfaceProbeTest" time="0.305" />
+  <testcase name="plainEglClearProducesPixels" classname="com.wolfcodes.offline.WolfFilamentSurfaceProbeTest" time="0.023" />
+  <testcase name="filamentClearColourReachesADisplaySurface" classname="com.wolfcodes.offline.WolfFilamentSurfaceProbeTest" time="0.182" />
 </testsuite>
