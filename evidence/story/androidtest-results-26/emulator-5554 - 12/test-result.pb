@@ -1,14 +1,14 @@
 
 
-emulator-5554primary�
+emulator-5554primary�
 y
-WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2�ց�����:�������B
-emulator-5554primary�
-�java.lang.AssertionError: فريم المقطع عند 12217 مللي فاضي أو أسود (mean=6.734122916666662, spread=86.42399999999999)
+WolfStorySceneExportTestcom.wolfcodes.offlineexportStoryScene2�ׁ�����:�������B
+emulator-5554primary�
+�java.lang.AssertionError: فريم المقطع عند 8300 مللي فاضي أو أسود (mean=6.854901388888885, spread=86.42399999999999)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
 at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
-java.lang.AssertionError�java.lang.AssertionError: فريم المقطع عند 12217 مللي فاضي أو أسود (mean=6.734122916666662, spread=86.42399999999999)
+java.lang.AssertionError�java.lang.AssertionError: فريم المقطع عند 8300 مللي فاضي أو أسود (mean=6.854901388888885, spread=86.42399999999999)
 at org.junit.Assert.fail(Assert.java:89)
 at org.junit.Assert.assertTrue(Assert.java:42)
 at com.wolfcodes.offline.WolfStorySceneExportTest.exportStoryScene(WolfStorySceneExportTest.kt:120)
