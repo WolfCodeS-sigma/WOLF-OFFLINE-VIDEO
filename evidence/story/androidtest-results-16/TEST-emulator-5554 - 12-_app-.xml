@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.wolfcodes.offline.WolfStorySceneExportTest" tests="1" failures="0" errors="0" skipped="0" time="1404.028" timestamp="2026-12-14T22:43:08" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 12" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="exportStoryScene" classname="com.wolfcodes.offline.WolfStorySceneExportTest" time="1402.252" />
+</testsuite>
