@@ -75,7 +75,12 @@ print("BODY_TRIS:", sum(len(p.vertices) - 2 for p in human.data.polygons))
 
 
 
-bpy.ops.import_scene.fbx(filepath="/tmp/mixamo/Walking_inplace_official.fbx", use_anim=True,
+# The clip to bake and the name of the GLB to write come from the environment, so the
+# same script proves the bake on any official Mixamo clip without edits.
+CLIP = os.environ.get("WOLF_CLIP", "/tmp/mixamo/Walking_inplace_official.fbx")
+CLIP_NAME = os.environ.get("WOLF_CLIP_NAME", "wolf-character-walk")
+print("CLIP:", CLIP, "NAME:", CLIP_NAME)
+bpy.ops.import_scene.fbx(filepath=CLIP, use_anim=True,
                          automatic_bone_orientation=False)
 src = [o for o in bpy.data.objects if o.type == 'ARMATURE' and o != rig][0]
 mixamo_bones = [b.name for b in src.data.bones]
@@ -201,9 +206,9 @@ bpy.ops.object.select_all(action='DESELECT')
 for o in [human] + added_objects + [rig]:
     o.select_set(True)
 bpy.context.view_layer.objects.active = rig
-bpy.ops.export_scene.gltf(filepath=os.path.join(out, "wolf-character-walk.glb"),
+bpy.ops.export_scene.gltf(filepath=os.path.join(out, CLIP_NAME + ".glb"),
                           export_format='GLB', use_selection=True,
                           export_animations=True, export_skins=True,
                           export_image_format='AUTO')
-print("GLB_BYTES:", os.path.getsize(os.path.join(out, "wolf-character-walk.glb")))
+print("GLB_BYTES:", os.path.getsize(os.path.join(out, CLIP_NAME + ".glb")))
 print("BAKE_DONE")
