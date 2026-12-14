@@ -101,7 +101,12 @@ internal class WolfFilamentShotRenderer(
         .levels(1)
         .sampler(Texture.Sampler.SAMPLER_2D)
         .format(Texture.InternalFormat.RGBA8)
-        .usage(Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE)
+        // BLIT_SRC is required by Renderer.readPixels(): without it Filament logs
+        // "readPixels() must be called with a renderTarget with COLOR0 created with
+        // TextureUsage::BLIT_SRC" and copies nothing, leaving the buffer all zeros.
+        .usage(
+            Texture.Usage.COLOR_ATTACHMENT or Texture.Usage.SAMPLEABLE or Texture.Usage.BLIT_SRC
+        )
         .build(engine)
     private val renderTarget: RenderTarget = RenderTarget.Builder()
         .texture(RenderTarget.AttachmentPoint.COLOR, colorTexture)
