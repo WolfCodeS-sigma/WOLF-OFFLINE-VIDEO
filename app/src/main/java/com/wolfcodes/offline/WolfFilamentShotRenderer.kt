@@ -499,13 +499,13 @@ internal class WolfFilamentShotRenderer(
         // 0.09 and the figure at 88, so the walls stay near a third of that.
         // The walls were graded down to a wall albedo of 0.003 to kill a lit-studio backdrop,
         // and that went too far the other way: the room stopped reading as a room at all and
-        // the figure looked like it was standing in a void. 1.8x keeps the wall far below the
+        // the figure looked like it was standing in a void. 1.35x keeps the wall far below the
         // figure while letting its shape - corners, the floor line, the door and the window -
         // show in the frame.
         val wallColor = floatArrayOf(
-            framing.wallColor.first.toFloat() * 1.8f,
-            framing.wallColor.second.toFloat() * 1.8f,
-            framing.wallColor.third.toFloat() * 1.8f,
+            framing.wallColor.first.toFloat() * 1.35f,
+            framing.wallColor.second.toFloat() * 1.35f,
+            framing.wallColor.third.toFloat() * 1.35f,
             1f
         )
         val floorColor = floatArrayOf(
@@ -565,7 +565,7 @@ internal class WolfFilamentShotRenderer(
         val frameColor = floatArrayOf(0.024f, 0.021f, 0.017f, 1f)
         val boardColor = floatArrayOf(0.013f, 0.011f, 0.009f, 1f)
         // A cold shaft from the window: bright enough to read as the one lit thing in the room.
-        val moonlight = floatArrayOf(0.10f, 0.13f, 0.19f, 1f)
+        val moonlight = floatArrayOf(0.045f, 0.058f, 0.085f, 1f)
 
         // Skirting board: it draws the floor line, which is what makes the wall read as a wall.
         val skirt = 0.09f
@@ -734,7 +734,7 @@ internal class WolfFilamentShotRenderer(
                     s, 0f, 0f, 0f,
                     0f, s, 0f, 0f,
                     0f, 0f, s, 0f,
-                    0f, 0f, (framing.figureZ + 2.0).toFloat(), 1f
+                    ENTITY_X, 0f, (framing.figureZ + ENTITY_Z_OFFSET).toFloat(), 1f
                 )
             )
         }
@@ -818,7 +818,9 @@ internal class WolfFilamentShotRenderer(
 
         val fill = entityManager.create()
         LightManager.Builder(LightManager.Type.POINT)
-            .color(1.0f, 0.72f, 0.48f)
+            // Only just warm: at 0.72 green the fill tinted the floor orange enough that the
+            // character check measured the floor as part of the figure.
+            .color(1.0f, 0.88f, 0.78f)
             .intensity(fillIntensity)
             .position(fillX, fillY, fillZ)
             .falloff(KEY_FALLOFF)
@@ -1279,6 +1281,14 @@ internal class WolfFilamentShotRenderer(
 
         /** Light channel of the walls and the ceiling: lit by the environment, never the key. */
         const val ROOM_CHANNEL = 0
+
+        /**
+         * Where the entity stands: a little in front of the narrator's path and to its
+         * right, so it stays inside the frame instead of sliding off the edge the moment
+         * the walk starts. It keeps 40-50 cm of air from every surface (R-3.10).
+         */
+        const val ENTITY_X = -0.9f
+        const val ENTITY_Z_OFFSET = 1.2f
 
         const val TAG = "WolfFilamentShot"
     }

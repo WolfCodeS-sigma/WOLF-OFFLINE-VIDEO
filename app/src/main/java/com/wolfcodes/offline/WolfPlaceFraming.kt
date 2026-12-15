@@ -78,7 +78,7 @@ object WolfPlaceFraming {
      * over a whole 1.067 s cycle, which is a bob, not a walk), so the travel is added by
      * the renderer and it has to match the stride.
      */
-    const val WALK_SPEED = 1.33
+    const val WALK_SPEED = 1.32
 
     /**
      * How much of the figure's travel the camera follows.
@@ -237,7 +237,10 @@ object WolfPlaceFraming {
     /** Where the figure stands [seconds] into the shot, walking along the room's width. */
     fun figureXFor(place: PlaceParameters, seconds: Double): Double {
         val limit = maxTravelFor(place)
-        return (-limit + WALK_SPEED * seconds).coerceIn(-limit, limit)
+        // Start half a radius to the left of the middle, not against the wall: a camera that
+        // starts at the wall fills a third of the frame with that wall.
+        val start = -place.radiusMeters * 0.5
+        return (start + WALK_SPEED * seconds).coerceIn(-limit, limit)
     }
 
     fun cameraFor(
