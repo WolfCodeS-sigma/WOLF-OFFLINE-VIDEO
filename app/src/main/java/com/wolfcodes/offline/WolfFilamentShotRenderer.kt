@@ -55,8 +55,16 @@ internal class WolfFilamentShotRenderer(
     private val height: Int,
     materialPayload: ByteArray,
     characterPayload: ByteArray,
-    characterMaterialPayload: ByteArray
+    characterMaterialPayload: ByteArray,
+    /**
+     * The place this shot happens in. One builder reads its parameters (R-3.7): the room,
+     * the floor material, the fog and the camera all come from the place, so a different
+     * location is different data, never different code.
+     */
+    private val place: PlaceParameters
 ) {
+    /** The room and camera solved from [place]. */
+    private val framing: WolfPlaceFraming.Room = WolfPlaceFraming.roomFor(place)
     private class Mesh(
         val vertexBuffer: VertexBuffer,
         val indexBuffer: IndexBuffer,
@@ -224,7 +232,7 @@ internal class WolfFilamentShotRenderer(
             View.FogOptions().apply {
                 enabled = false
                 color = floatArrayOf(0.035f, 0.042f, 0.065f)
-                density = 0.085f
+                density = place.fogDensity.toFloat()
                 height = 0.0f
                 heightFalloff = 0.0f
                 inScatteringStart = 0.8f
@@ -355,20 +363,74 @@ internal class WolfFilamentShotRenderer(
     }
 
     private fun buildEnvironment() {
-        // A narrow room with a ceiling: the walls close the frame in, which is what makes a
-        // horror shot read as a space instead of a studio backdrop.
-        // The room is a black box: at the key level the figure needs, any wall albedo
-        // above about 0.05 reads as a lit backdrop and the shot goes back to looking like
-        // a studio. The measured frames at 1.6 million lumens put the wall near 140 with
-        // 0.09 and the figure at 88, so the walls drop to a third of that.
-        val wallColor = floatArrayOf(0.012f, 0.013f, 0.017f, 1f)
-        val floorColor = floatArrayOf(0.020f, 0.020f, 0.025f, 1f)
-        addRenderable(boxMesh(0f, -0.05f, 0f, 10f, 0.1f, 20f), floorColor, 0.95f, 0f)
-        addRenderable(boxMesh(0f, 2f, -6f, 12f, 4f, 0.1f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(0f, 2f, 4f, 12f, 4f, 0.1f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(-5f, 2f, -1f, 0.1f, 4f, 20f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(5f, 2f, -1f, 0.1f, 4f, 20f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(0f, 4f, -1f, 12f, 0.1f, 20f), wallColor, 0.9f, 0f)
+        // The room comes from the place's parameters. A place's radius sets how wide and how
+        // deep the room is and where the figure stands in it; its ceiling sets the lid; its
+        // wall colour, floor kind, plank count and furniture count set what the surfaces look
+        // like and what stands in the way.
+        //
+        // The room stays a black box on purpose: at the key level the figure needs, any wall
+        // albedo above about 0.05 reads as a lit backdrop and the shot goes back to looking
+        // like a studio. The measured frames at 1.6 million lumens put the wall near 140 with
+        // 0.09 and the figure at 88, so the walls stay near a third of that.
+        val wallColor = floatArrayOf(
+            framing.wallColor.first.toFloat(),
+            framing.wallColor.second.toFloat(),
+            framing.wallColor.third.toFloat(),
+            1f
+        )
+        val floorColor = floatArrayOf(
+            framing.floorColor.first.toFloat(),
+            framing.floorColor.second.toFloat(),
+            framing.floorColor.third.toFloat(),
+            1f
+        )
+        val halfWidth = framing.halfWidth.toFloat()
+        val halfDepth = framing.halfDepth.toFloat()
+        val ceiling = framing.ceilingMeters.toFloat()
+        addRenderable(
+            boxMesh(0f, -0.05f, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f),
+            floorColor,
+            framing.floorRoughness.toFloat(),
+            0f
+        )
+        // The walls sit just outside the floor so their inner faces are what the camera sees.
+        addRenderable(boxMesh(0f, ceiling / 2f, -halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(0f, ceiling / 2f, halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(-halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f)
+        addRenderable(boxMesh(0f, ceiling, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f), wallColor, 0.9f, 0f)
+        // Floorboards: narrow, long, slightly proud of the floor so they read as planks
+        // rather than as a texture that is not there.
+        for (index in 0 until framing.plankCount) {
+            val span = halfWidth * 2f
+            val plankWidth = span / (framing.plankCount.coerceAtLeast(1) * 1.6f)
+            val x = -halfWidth + plankWidth + index * (plankWidth * 1.6f)
+            addRenderable(
+                boxMesh(x, 0.005f, 0f, plankWidth, 0.01f, halfDepth * 1.8f),
+                floatArrayOf(
+                    (floorColor[0] * 1.4f),
+                    (floorColor[1] * 1.3f),
+                    (floorColor[2] * 1.2f),
+                    1f
+                ),
+                0.9f,
+                0f
+            )
+        }
+        // Furniture as visual obstacles (R-3.14): plain blocks low enough to hide behind,
+        // placed toward the camera side so they break the sightline to the figure.
+        for (index in 0 until framing.furnitureCount) {
+            val fraction = (index + 1).toFloat() / (framing.furnitureCount + 1)
+            val x = -halfWidth * 0.55f + fraction * halfWidth * 1.1f
+            val z = framing.figureZ.toFloat() + 1.6f + index * 0.5f
+            val height = 0.55f + (index % 3) * 0.15f
+            addRenderable(
+                boxMesh(x, height / 2f, z, 0.7f, height, 0.55f),
+                wallColor,
+                0.95f,
+                0f
+            )
+        }
     }
 
     /**
@@ -405,7 +467,7 @@ internal class WolfFilamentShotRenderer(
                 1f, 0f, 0f, 0f,
                 0f, 1f, 0f, 0f,
                 0f, 0f, 1f, 0f,
-                0f, 0f, -3.2f, 1f
+                0f, 0f, framing.figureZ.toFloat(), 1f
             )
             engine.transformManager.setTransform(root, matrix)
         }
@@ -576,17 +638,23 @@ internal class WolfFilamentShotRenderer(
      * face culling the whole frame comes out black.
      */
     private fun updateCamera(progress: Float) {
-        // A slow push-in down the room toward the figure at z = -3.2.
-        //
-        // Framing is measured, not eyeballed: at 45 degrees vertical over 16:9 the frame is
-        // 0.8284 * distance tall, so the 1.666 m figure fills 54% of the frame at the start
-        // of the move and 66% at the end - inside the half-to-two-thirds the direction calls
-        // for. The look-at is aimed at (-0.9, 0.95): 0.9 m to the left of the figure drops
-        // it on the right third, and 0.95 m high keeps the feet in frame with headroom above
-        // the head. Aiming at the figure's chest put it dead centre, small, in an empty room.
-        val eyeZ = 0.55 - 0.70 * progress
-        val eyeY = 1.62 - 0.02 * progress
-        camera.lookAt(0.0, eyeY, eyeZ, -0.9, 0.95, -3.2, 0.0, 1.0, 0.0)
+        // The push-in is solved from the place: how far the camera can stand is set by the
+        // room's radius, and that distance decides how much of the frame the figure fills. A
+        // narrow place ends up tight or cropped, an open field puts the figure at two thirds.
+        // The look-at sits to the left of the figure so it lands on the right third with its
+        // shadow running into frame.
+        val solved = WolfPlaceFraming.cameraFor(place, progress.toDouble())
+        camera.lookAt(
+            solved.eyeX,
+            solved.eyeY,
+            solved.eyeZ,
+            solved.lookAtX,
+            solved.lookAtY,
+            solved.lookAtZ,
+            0.0,
+            1.0,
+            0.0
+        )
     }
 
     fun release() {

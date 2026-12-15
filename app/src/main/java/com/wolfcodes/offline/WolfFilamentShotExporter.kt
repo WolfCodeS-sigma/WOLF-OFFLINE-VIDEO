@@ -50,7 +50,13 @@ internal object WolfFilamentShotExporter {
          * so the segments add up to the narration length exactly, and deriving the count
          * back out of a millisecond duration loses a frame on most scene lengths.
          */
-        val frames: Int = 0
+        val frames: Int = 0,
+        /**
+         * The place this shot happens in, by id in `assets/story/places.json`. The renderer
+         * builds the room, the floor and the camera from that place's parameters, so a
+         * different location is different data and never different code (R-3.7).
+         */
+        val locationId: String = DEFAULT_LOCATION_ID
     )
 
     data class Result(
@@ -64,6 +70,13 @@ internal object WolfFilamentShotExporter {
     )
 
     private const val MATERIAL_ASSET = "materials/shot_lit.filamat"
+    /**
+     * The place a shot renders in when the caller names none. It is the room the shot was
+     * graded in, and every place in `assets/story/places.json` is built by the same builder.
+     */
+    const val DEFAULT_LOCATION_ID = "place-hall"
+    /** The place catalog, as parameters (R-3.7). */
+    const val PLACES_ASSET = "story/places.json"
     const val CHARACTER_ASSET = "character/wolf-character-walk.glb"
     const val CHARACTER_ASSET_RUN = "character/wolf-character-run.glb"
     private const val CHARACTER_MATERIAL_ASSET = "materials/wolf_character.filamat"
@@ -71,6 +84,21 @@ internal object WolfFilamentShotExporter {
 
     fun dimensionsFor(aspectRatio: String): Pair<Int, Int> =
         if (aspectRatio == "16:9") 1920 to 1080 else 1080 to 1920
+
+    /**
+     * Reads the place catalog once and returns the place this shot asked for.
+     *
+     * The catalog is a build input, not a runtime download: it is an asset, it is validated
+     * on load, and a place that is missing is a hard failure rather than a silent fallback to
+     * a default room. A shot that quietly rendered the wrong location would be worse than one
+     * that refuses to render.
+     */
+    private fun resolvePlace(context: Context, locationId: String): PlaceParameters {
+        val json = context.assets.open(PLACES_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val catalog = WolfPlaceCatalogReader.parse(json)
+        check(catalog.isValid) { "the place catalog has problems: ${catalog.issues}" }
+        return catalog.require(locationId)
+    }
 
     fun export(
         context: Context,
@@ -172,8 +200,10 @@ internal object WolfFilamentShotExporter {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
             muxer = MediaMuxer(raw.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val place = resolvePlace(context, spec.locationId)
+            Log.i(TAG, "stage: place ${WolfPlaceFraming.describe(place, 0.0)}")
             renderer = WolfFilamentShotRenderer(
-                width, height, materialPayload, characterPayload, characterMaterialPayload
+                width, height, materialPayload, characterPayload, characterMaterialPayload, place
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 

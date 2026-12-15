@@ -1,0 +1,173 @@
+package com.wolfcodes.offline
+
+import kotlin.math.tan
+
+/**
+ * Turns a place's parameters into the room the renderer builds and the camera that frames
+ * the figure inside it.
+ *
+ * The geometry and the camera have to be solved together. A place's radius decides how far
+ * the camera can stand from the figure, and that distance decides how much of the frame the
+ * 1.666 m figure fills - so a narrow corridor gives a tight, cropped shot and an open field
+ * gives a figure at two thirds height. Hard-coding one room (the old 10 x 20 m box with the
+ * camera 3.75 m out) meant every place would have looked the same.
+ *
+ * Everything here is arithmetic with no Filament types, so the framing of every place can be
+ * checked on the JVM instead of by rendering.
+ */
+object WolfPlaceFraming {
+
+    /** The rendered figure's height in metres, measured from the exported GLB. */
+    const val FIGURE_HEIGHT = 1.666
+
+    /** 45 degrees vertical, the projection the shot has always used. */
+    const val VERTICAL_FOV_DEGREES = 45.0
+
+    /** 16:9 for the film. */
+    const val ASPECT = 16.0 / 9.0
+
+    /** R-3.10: keep at least this much air between the figure and the wall behind it. */
+    const val FIGURE_WALL_MARGIN = 0.9
+
+    /** R-3.6: the camera never comes closer to a wall than this. */
+    const val CAMERA_WALL_MARGIN = 0.5
+
+    /** The fraction of frame height the figure should fill where there is room for it. */
+    const val PREFERRED_FIGURE_FRACTION = 0.60
+
+    /** Where the figure's feet sit in the frame, from the top edge. */
+    const val FIGURE_FEET_FRACTION = 0.82
+
+    /**
+     * How far the look-at sits to the left of the figure, as a fraction of the frame's half
+     * width. It is what puts the figure on the right third with its cast shadow running into
+     * frame.
+     */
+    const val LOOK_AT_LEFT_FRACTION = 0.33
+
+    /** The eye stays at standing height, a little above the figure's chest. */
+    const val EYE_HEIGHT = 1.62
+
+    /** The room a place builds: one floor, four walls, a ceiling. */
+    data class Room(
+        val halfWidth: Double,
+        val halfDepth: Double,
+        val ceilingMeters: Double,
+        val figureZ: Double,
+        val wallColor: Triple<Double, Double, Double>,
+        val floorColor: Triple<Double, Double, Double>,
+        val floorRoughness: Double,
+        val plankCount: Int,
+        val furnitureCount: Int,
+        val fogDensity: Double
+    )
+
+    /** The camera at one point of the push-in. */
+    data class Camera(
+        val eyeX: Double,
+        val eyeY: Double,
+        val eyeZ: Double,
+        val lookAtX: Double,
+        val lookAtY: Double,
+        val lookAtZ: Double,
+        val distanceToFigure: Double,
+        /** The figure's height as a fraction of the frame; above 1.0 means it is cropped. */
+        val figureFraction: Double
+    )
+
+    /** Frame height in metres at a given distance, for a 45-degree vertical field of view. */
+    fun frameHeightAt(distanceMeters: Double): Double =
+        2.0 * distanceMeters * tan(Math.toRadians(VERTICAL_FOV_DEGREES) / 2.0)
+
+    /** Frame width in metres at a given distance. */
+    fun frameWidthAt(distanceMeters: Double): Double = frameHeightAt(distanceMeters) * ASPECT
+
+    /**
+     * The distance the camera would like, from the preferred figure fraction.
+     */
+    fun preferredDistance(): Double =
+        (FIGURE_HEIGHT / PREFERRED_FIGURE_FRACTION) / (2.0 * tan(Math.toRadians(VERTICAL_FOV_DEGREES) / 2.0))
+
+    /**
+     * The furthest the camera can stand inside a place of this radius: the figure sits
+     * [FIGURE_WALL_MARGIN] in front of the back wall, and the camera keeps
+     * [CAMERA_WALL_MARGIN] from the front wall.
+     */
+    fun maxDistanceFor(radiusMeters: Double): Double {
+        val depth = 2.0 * radiusMeters
+        return (depth - FIGURE_WALL_MARGIN - CAMERA_WALL_MARGIN).coerceAtLeast(0.4)
+    }
+
+    fun roomFor(place: PlaceParameters): Room {
+        val radius = place.radiusMeters
+        val figureZ = -(radius - FIGURE_WALL_MARGIN)
+        // The floor reads a little brighter than the walls: the shadow has to land on
+        // something visible, and the figure's feet need a surface to stand on.
+        val floorColor = when (place.floorKind) {
+            PlaceFloorKind.CONCRETE -> Triple(0.020, 0.020, 0.025)
+            PlaceFloorKind.EARTH -> Triple(0.024, 0.019, 0.014)
+            PlaceFloorKind.SAND -> Triple(0.030, 0.026, 0.018)
+            PlaceFloorKind.WATER -> Triple(0.010, 0.014, 0.018)
+            PlaceFloorKind.WOOD -> Triple(0.022, 0.016, 0.011)
+            PlaceFloorKind.TILE -> Triple(0.024, 0.024, 0.026)
+            PlaceFloorKind.STONE -> Triple(0.021, 0.021, 0.022)
+        }
+        val roughness = if (place.floorKind == PlaceFloorKind.WATER) 0.25 else 0.95
+        return Room(
+            halfWidth = radius,
+            halfDepth = radius,
+            ceilingMeters = place.ceilingMeters,
+            figureZ = figureZ,
+            wallColor = place.wallColor,
+            floorColor = floorColor,
+            floorRoughness = roughness,
+            plankCount = place.plankCount,
+            furnitureCount = place.furnitureCount,
+            fogDensity = place.fogDensity
+        )
+    }
+
+    /**
+     * The camera at [progress] of the push-in, for a place of [radiusMeters].
+     *
+     * The push-in keeps the distance it has in the reference shot (3.75 m down to 3.05 m)
+     * wherever the place is big enough, and shortens itself in a place too small for it.
+     */
+    fun cameraFor(place: PlaceParameters, progress: Double): Camera {
+        val room = roomFor(place)
+        val preferred = preferredDistance()
+        val furthest = maxDistanceFor(place.radiusMeters)
+        val start = minOf(preferred * 1.12, furthest)
+        val end = minOf(preferred * 0.91, furthest)
+        val distance = start + (end - start) * progress.coerceIn(0.0, 1.0)
+        val frameHeight = frameHeightAt(distance)
+        val halfWidth = frameWidthAt(distance) / 2.0
+        val eyeZ = room.figureZ + distance
+        return Camera(
+            eyeX = 0.0,
+            eyeY = EYE_HEIGHT,
+            eyeZ = eyeZ,
+            // Left of the figure, so the figure lands on the right third.
+            lookAtX = -LOOK_AT_LEFT_FRACTION * halfWidth,
+            lookAtY = (FIGURE_FEET_FRACTION - 0.5) * frameHeight,
+            lookAtZ = room.figureZ,
+            distanceToFigure = distance,
+            figureFraction = FIGURE_HEIGHT / frameHeight
+        )
+    }
+
+    /** A one-line summary for the manifest and the test report. */
+    fun describe(place: PlaceParameters, progress: Double): String {
+        val camera = cameraFor(place, progress)
+        return String.format(
+            java.util.Locale.ROOT,
+            "place=%s radius=%.2f ceiling=%.2f distance=%.2f figure=%.3f eyeZ=%.2f",
+            place.id,
+            place.radiusMeters,
+            place.ceilingMeters,
+            camera.distanceToFigure,
+            camera.figureFraction,
+            camera.eyeZ
+        )
+    }
+}

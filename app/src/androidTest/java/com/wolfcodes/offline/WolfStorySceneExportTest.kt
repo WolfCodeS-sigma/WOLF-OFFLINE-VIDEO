@@ -48,6 +48,8 @@ class WolfStorySceneExportTest {
         val segment = scenes.getJSONObject(sceneIndex - 1)
         val frames = segment.getInt("frames")
         val characterAsset = segment.getString("characterAsset")
+        // The place is data: the renderer builds the room and the camera from it.
+        val locationId = segment.optString("locationId", WolfFilamentShotExporter.DEFAULT_LOCATION_ID)
 
         val spec = WolfFilamentShotExporter.ShotSpec(
             shotId = "STORY-S%02d".format(sceneIndex),
@@ -60,7 +62,8 @@ class WolfStorySceneExportTest {
             seed = 20261214L + sceneIndex,
             aspectRatio = aspectRatio,
             characterAsset = characterAsset,
-            frames = frames
+            frames = frames,
+            locationId = locationId
         )
 
         val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
@@ -87,6 +90,7 @@ class WolfStorySceneExportTest {
         report.appendLine("segment: $sceneIndex")
         report.appendLine("frames requested: $frames")
         report.appendLine("character asset: $characterAsset")
+        report.appendLine("location: $locationId")
         report.appendLine("mp4: ${result.file.absolutePath}")
         report.appendLine("bytes: ${result.file.length()}")
         report.appendLine("width: ${result.width} height: ${result.height}")
