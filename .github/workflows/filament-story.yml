@@ -93,7 +93,20 @@ jobs:
           cache-provider: basic
 
       - name: Build the debug APK
-        run: gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug
+        run: |
+          set -uo pipefail
+          # Maven Central answered 429 under the full matrix: two of the thirty segments
+          # died while resolving build dependencies, before any frame was rendered. A retry
+          # costs seconds; a lost segment costs the whole film.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug; then
+              exit 0
+            fi
+            echo "build attempt ${attempt} failed; retrying"
+            sleep $((attempt * 30))
+          done
+          echo "the build failed three times"
+          exit 1
 
       - name: Render the segment on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -182,7 +195,20 @@ jobs:
           cache-provider: basic
 
       - name: Build the debug APK
-        run: gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug
+        run: |
+          set -uo pipefail
+          # Maven Central answered 429 under the full matrix: two of the thirty segments
+          # died while resolving build dependencies, before any frame was rendered. A retry
+          # costs seconds; a lost segment costs the whole film.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug; then
+              exit 0
+            fi
+            echo "build attempt ${attempt} failed; retrying"
+            sleep $((attempt * 30))
+          done
+          echo "the build failed three times"
+          exit 1
 
       - name: Download every rendered segment
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
