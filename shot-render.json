@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "note": "framing probe: 24 frames, duration assertion now follows the requested length"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "two places on the emulator: a hall and a narrow corridor, eight frames each"}

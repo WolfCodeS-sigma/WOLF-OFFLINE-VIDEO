@@ -78,6 +78,9 @@ jobs:
           import json, pathlib
           data = json.loads(pathlib.Path('shot-render.json').read_text(encoding='utf-8'))
           clip = str(data.get('clip', 'both'))
+          test_class = str(data.get('testClass', ''))
+          if test_class:
+              print('WOLF_TEST_CLASS=%s' % test_class)
           duration = str(int(data.get('durationMs', 2500)))
           print('WOLF_SHOT_CLIP=%s' % clip)
           print('WOLF_SHOT_DURATION_MS=%s' % duration)
