@@ -68,31 +68,26 @@ class WolfPlaceSceneExportTest {
             frames[place] = frame
         }
 
-        // The rooms must not look alike. If the place parameters were ignored, both shots
-        // would render the same box and this difference would be near zero.
         val first = frames[places[0]]!!
         val second = frames[places[1]]!!
+        // The rooms must not look alike. Comparing two full 1080p bitmaps pixel by pixel
+        // loaded both into memory and crashed the process, so the comparison runs on a
+        // 64 x 36 signature: enough to tell two rooms apart, cheap enough to survive.
+        val signatureA = signature(first)
+        val signatureB = signature(second)
         var different = 0
-        var sampled = 0
-        var y = 0
-        while (y < first.height) {
-            var x = 0
-            while (x < first.width) {
-                val a = first.getPixel(x, y)
-                val b = second.getPixel(x, y)
-                val delta = kotlin.math.abs(((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)) +
-                    kotlin.math.abs(((a shr 8) and 0xFF) - ((b shr 8) and 0xFF)) +
-                    kotlin.math.abs((a and 0xFF) - (b and 0xFF))
-                if (delta > 30) different++
-                sampled++
-                x += 4
-            }
-            y += 4
+        for (index in signatureA.indices) {
+            val a = signatureA[index]
+            val b = signatureB[index]
+            val delta = kotlin.math.abs(((a shr 16) and 0xFF) - ((b shr 16) and 0xFF)) +
+                kotlin.math.abs(((a shr 8) and 0xFF) - ((b shr 8) and 0xFF)) +
+                kotlin.math.abs((a and 0xFF) - (b and 0xFF))
+            if (delta > 30) different++
         }
-        val changedFraction = different.toDouble() / sampled.toDouble()
+        val changedFraction = different.toDouble() / signatureA.size
         report.appendLine("pixels differing between the two places: %.4f".format(changedFraction))
         assertTrue(
-            "the two places render almost the same picture ($changedFraction of pixels differ)",
+            "the two places render almost the same picture ($changedFraction of the signature differs)",
             changedFraction > 0.10
         )
 
@@ -112,6 +107,15 @@ class WolfPlaceSceneExportTest {
         reportFile.writeText(report.toString(), Charsets.UTF_8)
         publishToDownloads(context, reportFile)
         frames.values.forEach { it.recycle() }
+    }
+
+    /** A small, downscaled copy of a frame, used to compare two rooms cheaply. */
+    private fun signature(bitmap: Bitmap): IntArray {
+        val scaled = Bitmap.createScaledBitmap(bitmap, 64, 36, true)
+        val pixels = IntArray(64 * 36)
+        scaled.getPixels(pixels, 0, 64, 0, 0, 64, 36)
+        scaled.recycle()
+        return pixels
     }
 
     private fun render(context: Context, place: String): WolfFilamentShotExporter.Result {
