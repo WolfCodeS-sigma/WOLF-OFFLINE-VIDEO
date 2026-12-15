@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "light channels: the key lights the subject, never the walls"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "catalog fog mapped onto the renderers scale (0.12-0.70 -> 0.02-0.12)"}

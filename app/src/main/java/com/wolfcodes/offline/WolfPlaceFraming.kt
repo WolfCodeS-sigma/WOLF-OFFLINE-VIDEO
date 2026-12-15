@@ -74,6 +74,28 @@ object WolfPlaceFraming {
         val figureFraction: Double
     )
 
+    /**
+     * Maps the catalog's fog density onto the renderer's scale.
+     *
+     * The approved catalog carries densities from 0.15 to 0.70, while the shot was graded at
+     * 0.085 and the plan's own ceiling is 0.12. The two numbers are on different scales, not
+     * different opinions: passing the catalog's value straight through turned the room into a
+     * milky veil - the wall read as a smooth bright gradient across half the frame and the
+     * figure check measured the room as the subject.
+     *
+     * The catalog's range is mapped onto 0.02 to 0.12, which keeps every place's fog in the
+     * order the catalog put it and keeps the renderer inside the plan's ceiling.
+     */
+    fun filamentFogDensity(catalogDensity: Double): Float {
+        val lowest = 0.12
+        val highest = 0.70
+        val targetLowest = 0.02
+        val targetHighest = 0.12
+        val clamped = catalogDensity.coerceIn(lowest, highest)
+        val fraction = (clamped - lowest) / (highest - lowest)
+        return (targetLowest + fraction * (targetHighest - targetLowest)).toFloat()
+    }
+
     /** Frame height in metres at a given distance, for a 45-degree vertical field of view. */
     fun frameHeightAt(distanceMeters: Double): Double =
         2.0 * distanceMeters * tan(Math.toRadians(VERTICAL_FOV_DEGREES) / 2.0)

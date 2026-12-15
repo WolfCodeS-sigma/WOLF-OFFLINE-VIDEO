@@ -279,7 +279,7 @@ internal class WolfFilamentShotRenderer(
             View.FogOptions().apply {
                 enabled = false
                 color = floatArrayOf(0.035f, 0.042f, 0.065f)
-                density = place.fogDensity.toFloat()
+                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity)
                 height = 0.0f
                 heightFalloff = 0.0f
                 inScatteringStart = 0.8f

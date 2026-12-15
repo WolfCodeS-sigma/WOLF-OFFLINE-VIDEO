@@ -133,6 +133,24 @@ class WolfPlaceFramingTest {
     }
 
     @Test
+    fun theCatalogFogIsMappedOntoTheRenderersScale() {
+        // The catalog's 0.12-0.70 must land inside 0.02-0.12 for the renderer, in the same
+        // order the catalog put it: a denser place stays denser.
+        assertEquals(0.02, WolfPlaceFraming.filamentFogDensity(0.12).toDouble(), 0.001)
+        assertEquals(0.12, WolfPlaceFraming.filamentFogDensity(0.70).toDouble(), 0.001)
+        val narrow = WolfPlaceFraming.filamentFogDensity(0.20)
+        val open = WolfPlaceFraming.filamentFogDensity(0.60)
+        assertTrue("a denser place did not stay denser", open > narrow)
+        for (place in catalog().places) {
+            val mapped = WolfPlaceFraming.filamentFogDensity(place.fogDensity)
+            assertTrue(
+                "${place.id} maps to $mapped, outside the plan's 0.02-0.12 window",
+                mapped in 0.02f..0.12f
+            )
+        }
+    }
+
+    @Test
     fun theCeilingOfTheRoomFollowsThePlace() {
         for (place in catalog().places) {
             assertEquals(
