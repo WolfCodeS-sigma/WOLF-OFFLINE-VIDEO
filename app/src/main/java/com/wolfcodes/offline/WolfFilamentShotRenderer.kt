@@ -383,7 +383,6 @@ internal class WolfFilamentShotRenderer(
         // the light.
         val figureXf = figureX.toFloat()
         engine.lightManager.setPosition(keyBandEntities[0], keyX + figureXf, keyY, keyZ)
-        engine.lightManager.setPosition(fillLightEntity, fillX + figureXf, fillY, fillZ)
         updateCamera(progress, figureX)
         characterAnimator?.let { animator ->
             if (animator.animationCount > 0) {
@@ -802,6 +801,9 @@ internal class WolfFilamentShotRenderer(
         }
         Log.i(TAG, "stage: ${KEY_LEVELS.size} key bands built")
 
+        // The rim is a static accent, not a second moving source: it never moves, never casts
+        // a shadow, and only separates the figure's edge from the wall. The key stays the one
+        // dynamic light in the shot (Mostafa, 16/12, rule R-9.2).
         val rim = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(0.55f, 0.68f, 1.0f)
@@ -814,8 +816,12 @@ internal class WolfFilamentShotRenderer(
         engine.lightManager.setLightChannel(rim, ROOM_CHANNEL, false)
         lights += rim
         rimLightEntity = rim
-        Log.i(TAG, "stage: rim light built")
+        Log.i(TAG, "stage: rim light built (static, no shadows)")
 
+        // The fill is the minimum that keeps the key's own shadow from reading as a hole in
+        // the body. It is static in the room - it does not walk with the figure - and it casts
+        // nothing, so the only thing that moves and the only thing that draws a shadow is the
+        // key (R-9.2).
         val fill = entityManager.create()
         LightManager.Builder(LightManager.Type.POINT)
             // Only just warm: at 0.72 green the fill tinted the floor orange enough that the
@@ -831,7 +837,7 @@ internal class WolfFilamentShotRenderer(
         engine.lightManager.setLightChannel(fill, ROOM_CHANNEL, false)
         lights += fill
         fillLightEntity = fill
-        Log.i(TAG, "stage: fill light built")
+        Log.i(TAG, "stage: fill light built (static, no shadows) at ($fillX, $fillY, $fillZ) intensity=$fillIntensity")
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
