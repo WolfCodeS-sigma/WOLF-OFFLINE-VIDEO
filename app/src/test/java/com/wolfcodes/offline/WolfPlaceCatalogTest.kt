@@ -217,13 +217,15 @@ class WolfPlaceCatalogTest {
     @Test
     fun theWallColourKeepsItsHueAtTheGradedBrightness() {
         // The catalog gives a display colour; the renderer needs the graded albedo. The hue
-        // has to survive that scaling, and the brightness has to land on the measured level.
+        // has to survive that scaling, and the brightness has to land on the level that keeps
+        // the room a black box - the environment light alone makes a 0.012 wall read as a lit
+        // backdrop.
         for (place in catalog().places) {
             val (r, g, b) = place.wallAlbedo
             val luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
             assertTrue(
                 "${place.id} wall luminance $luminance is not at the graded level",
-                luminance in 0.008..0.020
+                luminance in 0.0015..0.006
             )
             assertTrue("${place.id} has no wall colour", place.wallHex.startsWith("#"))
         }

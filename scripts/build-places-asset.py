@@ -39,10 +39,12 @@ FLOOR_KEYS = {
     "حصى": "gravel",
 }
 
-# The wall colour in the approved file is a display colour. The shot is graded at a wall
-# albedo near 0.012, because anything above about 0.05 turns the room into a lit backdrop.
-# The hue is kept and the brightness is scaled to the graded level.
-WALL_ALBEDO_TARGET = 0.012
+# The wall colour in the approved file is a display colour. The room has to stay a black box,
+# and the environment light alone lights a wall at 0.012 to a visible grey: the light channels
+# already keep every punctual light off the walls and the wall still read as a lit backdrop.
+# The hue is kept and the brightness is scaled down to 0.003, which leaves the wall as a
+# shape in the dark rather than a surface.
+WALL_ALBEDO_TARGET = 0.003
 
 
 def srgb_to_linear(channel):

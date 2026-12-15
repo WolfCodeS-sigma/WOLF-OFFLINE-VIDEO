@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "catalog fog mapped onto the renderers scale (0.12-0.70 -> 0.02-0.12)"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "wall albedo 0.003 so the environment light leaves the room dark"}

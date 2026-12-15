@@ -15,9 +15,9 @@
       "floorKind": "tile",
       "wallHex": "#6E6157",
       "wallAlbedo": [
-        0.01491,
-        0.01143,
-        0.00911
+        0.00373,
+        0.00286,
+        0.00228
       ],
       "fogDensity": 0.16,
       "furnitureCount": 3,
@@ -34,9 +34,9 @@
       "floorKind": "wood",
       "wallHex": "#6B5B4A",
       "wallAlbedo": [
-        0.01589,
-        0.01131,
-        0.0074
+        0.00397,
+        0.00283,
+        0.00185
       ],
       "fogDensity": 0.15,
       "furnitureCount": 4,
@@ -53,9 +53,9 @@
       "floorKind": "tile",
       "wallHex": "#7A6E5F",
       "wallAlbedo": [
-        0.01449,
-        0.01161,
-        0.00852
+        0.00362,
+        0.0029,
+        0.00213
       ],
       "fogDensity": 0.2,
       "furnitureCount": 6,
@@ -72,9 +72,9 @@
       "floorKind": "tile",
       "wallHex": "#8A8578",
       "wallAlbedo": [
-        0.01296,
-        0.01196,
-        0.00958
+        0.00324,
+        0.00299,
+        0.00239
       ],
       "fogDensity": 0.18,
       "furnitureCount": 5,
@@ -91,9 +91,9 @@
       "floorKind": "tile",
       "wallHex": "#9AA0A0",
       "wallAlbedo": [
-        0.01122,
-        0.01221,
-        0.01221
+        0.00281,
+        0.00305,
+        0.00305
       ],
       "fogDensity": 0.22,
       "furnitureCount": 2,
@@ -110,9 +110,9 @@
       "floorKind": "tile",
       "wallHex": "#5C5349",
       "wallAlbedo": [
-        0.01436,
-        0.01161,
-        0.00894
+        0.00359,
+        0.0029,
+        0.00224
       ],
       "fogDensity": 0.24,
       "furnitureCount": 1,
@@ -129,9 +129,9 @@
       "floorKind": "concrete",
       "wallHex": "#3F3B36",
       "wallAlbedo": [
-        0.0134,
-        0.01179,
-        0.00995
+        0.00335,
+        0.00295,
+        0.00249
       ],
       "fogDensity": 0.3,
       "furnitureCount": 3,
@@ -148,9 +148,9 @@
       "floorKind": "tile",
       "wallHex": "#4A4640",
       "wallAlbedo": [
-        0.01324,
-        0.01184,
-        0.00991
+        0.00331,
+        0.00296,
+        0.00248
       ],
       "fogDensity": 0.28,
       "furnitureCount": 1,
@@ -167,9 +167,9 @@
       "floorKind": "concrete",
       "wallHex": "#3B3936",
       "wallAlbedo": [
-        0.01273,
-        0.01191,
-        0.01074
+        0.00318,
+        0.00298,
+        0.00268
       ],
       "fogDensity": 0.26,
       "furnitureCount": 5,
@@ -186,9 +186,9 @@
       "floorKind": "stone",
       "wallHex": "#2B2724",
       "wallAlbedo": [
-        0.01386,
-        0.01164,
-        0.01012
+        0.00346,
+        0.00291,
+        0.00253
       ],
       "fogDensity": 0.48,
       "furnitureCount": 5,
@@ -205,9 +205,9 @@
       "floorKind": "concrete",
       "wallHex": "#4B4640",
       "wallAlbedo": [
-        0.01352,
-        0.01177,
-        0.00985
+        0.00338,
+        0.00294,
+        0.00246
       ],
       "fogDensity": 0.28,
       "furnitureCount": 6,
@@ -224,9 +224,9 @@
       "floorKind": "tile",
       "wallHex": "#6A6053",
       "wallAlbedo": [
-        0.01435,
-        0.01164,
-        0.00861
+        0.00359,
+        0.00291,
+        0.00215
       ],
       "fogDensity": 0.24,
       "furnitureCount": 7,
@@ -243,9 +243,9 @@
       "floorKind": "tile",
       "wallHex": "#706556",
       "wallAlbedo": [
-        0.01448,
-        0.01163,
-        0.00832
+        0.00362,
+        0.00291,
+        0.00208
       ],
       "fogDensity": 0.22,
       "furnitureCount": 8,
@@ -262,9 +262,9 @@
       "floorKind": "concrete",
       "wallHex": "#55504A",
       "wallAlbedo": [
-        0.01335,
-        0.01179,
-        0.01007
+        0.00334,
+        0.00295,
+        0.00252
       ],
       "fogDensity": 0.26,
       "furnitureCount": 6,
@@ -281,9 +281,9 @@
       "floorKind": "concrete",
       "wallHex": "#2E2A27",
       "wallAlbedo": [
-        0.01376,
-        0.01166,
-        0.01022
+        0.00344,
+        0.00291,
+        0.00255
       ],
       "fogDensity": 0.52,
       "furnitureCount": 7,
@@ -300,9 +300,9 @@
       "floorKind": "wood",
       "wallHex": "#332C25",
       "wallAlbedo": [
-        0.01505,
-        0.01145,
-        0.00841
+        0.00376,
+        0.00286,
+        0.0021
       ],
       "fogDensity": 0.5,
       "furnitureCount": 8,
@@ -319,9 +319,9 @@
       "floorKind": "earth",
       "wallHex": "#6B6252",
       "wallAlbedo": [
-        0.01415,
-        0.01175,
-        0.00812
+        0.00354,
+        0.00294,
+        0.00203
       ],
       "fogDensity": 0.26,
       "furnitureCount": 4,
@@ -338,9 +338,9 @@
       "floorKind": "water",
       "wallHex": "#2F3A33",
       "wallAlbedo": [
-        0.00882,
-        0.01312,
-        0.01027
+        0.0022,
+        0.00328,
+        0.00257
       ],
       "fogDensity": 0.62,
       "furnitureCount": 2,
@@ -357,9 +357,9 @@
       "floorKind": "earth",
       "wallHex": "#3E4432",
       "wallAlbedo": [
-        0.01073,
-        0.01287,
-        0.0071
+        0.00268,
+        0.00322,
+        0.00178
       ],
       "fogDensity": 0.58,
       "furnitureCount": 3,
@@ -376,9 +376,9 @@
       "floorKind": "stone",
       "wallHex": "#5A5348",
       "wallAlbedo": [
-        0.0139,
-        0.01176,
-        0.00881
+        0.00347,
+        0.00294,
+        0.0022
       ],
       "fogDensity": 0.6,
       "furnitureCount": 3,
@@ -395,9 +395,9 @@
       "floorKind": "earth",
       "wallHex": "#514838",
       "wallAlbedo": [
-        0.0148,
-        0.01166,
-        0.00712
+        0.0037,
+        0.00291,
+        0.00178
       ],
       "fogDensity": 0.34,
       "furnitureCount": 5,
@@ -414,9 +414,9 @@
       "floorKind": "water",
       "wallHex": "#333A30",
       "wallAlbedo": [
-        0.01007,
-        0.01288,
-        0.00899
+        0.00252,
+        0.00322,
+        0.00225
       ],
       "fogDensity": 0.62,
       "furnitureCount": 4,
@@ -433,9 +433,9 @@
       "floorKind": "water",
       "wallHex": "#2C3630",
       "wallAlbedo": [
-        0.00892,
-        0.01307,
-        0.01047
+        0.00223,
+        0.00327,
+        0.00262
       ],
       "fogDensity": 0.64,
       "furnitureCount": 2,
@@ -452,9 +452,9 @@
       "floorKind": "asphalt",
       "wallHex": "#33333A",
       "wallAlbedo": [
-        0.01176,
-        0.01176,
-        0.01504
+        0.00294,
+        0.00294,
+        0.00376
       ],
       "fogDensity": 0.55,
       "furnitureCount": 5,
@@ -471,9 +471,9 @@
       "floorKind": "earth",
       "wallHex": "#3A3830",
       "wallAlbedo": [
-        0.01288,
-        0.01204,
-        0.009
+        0.00322,
+        0.00301,
+        0.00225
       ],
       "fogDensity": 0.6,
       "furnitureCount": 4,
@@ -490,9 +490,9 @@
       "floorKind": "sand",
       "wallHex": "#4A4438",
       "wallAlbedo": [
-        0.01399,
-        0.01181,
-        0.00808
+        0.0035,
+        0.00295,
+        0.00202
       ],
       "fogDensity": 0.58,
       "furnitureCount": 3,
@@ -509,9 +509,9 @@
       "floorKind": "stone",
       "wallHex": "#4A453E",
       "wallAlbedo": [
-        0.01356,
-        0.01178,
-        0.00954
+        0.00339,
+        0.00295,
+        0.00238
       ],
       "fogDensity": 0.3,
       "furnitureCount": 2,
@@ -528,9 +528,9 @@
       "floorKind": "asphalt",
       "wallHex": "#3A3A40",
       "wallAlbedo": [
-        0.01182,
-        0.01182,
-        0.01432
+        0.00295,
+        0.00295,
+        0.00358
       ],
       "fogDensity": 0.56,
       "furnitureCount": 4,
@@ -547,9 +547,9 @@
       "floorKind": "concrete",
       "wallHex": "#3F3F44",
       "wallAlbedo": [
-        0.01186,
-        0.01186,
-        0.01379
+        0.00297,
+        0.00297,
+        0.00345
       ],
       "fogDensity": 0.6,
       "furnitureCount": 3,
@@ -566,9 +566,9 @@
       "floorKind": "concrete",
       "wallHex": "#26262A",
       "wallAlbedo": [
-        0.01183,
-        0.01183,
-        0.01414
+        0.00296,
+        0.00296,
+        0.00353
       ],
       "fogDensity": 0.55,
       "furnitureCount": 3,
@@ -585,9 +585,9 @@
       "floorKind": "water",
       "wallHex": "#1E2A30",
       "wallAlbedo": [
-        0.00726,
-        0.01295,
-        0.01653
+        0.00182,
+        0.00324,
+        0.00413
       ],
       "fogDensity": 0.7,
       "furnitureCount": 0,
@@ -604,9 +604,9 @@
       "floorKind": "water",
       "wallHex": "#26332F",
       "wallAlbedo": [
-        0.00779,
-        0.01331,
-        0.01143
+        0.00195,
+        0.00333,
+        0.00286
       ],
       "fogDensity": 0.66,
       "furnitureCount": 2,
@@ -623,9 +623,9 @@
       "floorKind": "sand",
       "wallHex": "#4A4638",
       "wallAlbedo": [
-        0.01342,
-        0.01201,
-        0.00775
+        0.00336,
+        0.003,
+        0.00194
       ],
       "fogDensity": 0.62,
       "furnitureCount": 3,
@@ -642,9 +642,9 @@
       "floorKind": "marble",
       "wallHex": "#5E574B",
       "wallAlbedo": [
-        0.01384,
-        0.01179,
-        0.0087
+        0.00346,
+        0.00295,
+        0.00218
       ],
       "fogDensity": 0.22,
       "furnitureCount": 5,
@@ -661,9 +661,9 @@
       "floorKind": "stone",
       "wallHex": "#4F4A42",
       "wallAlbedo": [
-        0.01349,
-        0.01182,
-        0.0094
+        0.00337,
+        0.00295,
+        0.00235
       ],
       "fogDensity": 0.26,
       "furnitureCount": 6,
@@ -680,9 +680,9 @@
       "floorKind": "earth",
       "wallHex": "#3B3A32",
       "wallAlbedo": [
-        0.01254,
-        0.01213,
-        0.00914
+        0.00313,
+        0.00303,
+        0.00229
       ],
       "fogDensity": 0.66,
       "furnitureCount": 8,
@@ -699,9 +699,9 @@
       "floorKind": "stone",
       "wallHex": "#2A2622",
       "wallAlbedo": [
-        0.01393,
-        0.01166,
-        0.00963
+        0.00348,
+        0.00292,
+        0.00241
       ],
       "fogDensity": 0.56,
       "furnitureCount": 2,
@@ -718,9 +718,9 @@
       "floorKind": "tile",
       "wallHex": "#8A8F8C",
       "wallAlbedo": [
-        0.01132,
-        0.01223,
-        0.01168
+        0.00283,
+        0.00306,
+        0.00292
       ],
       "fogDensity": 0.24,
       "furnitureCount": 5,
@@ -737,9 +737,9 @@
       "floorKind": "tile",
       "wallHex": "#7E8480",
       "wallAlbedo": [
-        0.01113,
-        0.01231,
-        0.01151
+        0.00278,
+        0.00308,
+        0.00288
       ],
       "fogDensity": 0.26,
       "furnitureCount": 7,
@@ -756,9 +756,9 @@
       "floorKind": "tile",
       "wallHex": "#6E7268",
       "wallAlbedo": [
-        0.01144,
-        0.01235,
-        0.01016
+        0.00286,
+        0.00309,
+        0.00254
       ],
       "fogDensity": 0.28,
       "furnitureCount": 8,
@@ -775,9 +775,9 @@
       "floorKind": "concrete",
       "wallHex": "#45423C",
       "wallAlbedo": [
-        0.01301,
-        0.01191,
-        0.00988
+        0.00325,
+        0.00298,
+        0.00247
       ],
       "fogDensity": 0.34,
       "furnitureCount": 9,
@@ -794,9 +794,9 @@
       "floorKind": "tile",
       "wallHex": "#6A5F4E",
       "wallAlbedo": [
-        0.01466,
-        0.01164,
-        0.00775
+        0.00366,
+        0.00291,
+        0.00194
       ],
       "fogDensity": 0.28,
       "furnitureCount": 5,
@@ -813,9 +813,9 @@
       "floorKind": "tile",
       "wallHex": "#5E5648",
       "wallAlbedo": [
-        0.01413,
-        0.01175,
-        0.00818
+        0.00353,
+        0.00294,
+        0.00205
       ],
       "fogDensity": 0.26,
       "furnitureCount": 5,
@@ -832,9 +832,9 @@
       "floorKind": "earth",
       "wallHex": "#554C3C",
       "wallAlbedo": [
-        0.01468,
-        0.01168,
-        0.0073
+        0.00367,
+        0.00292,
+        0.00183
       ],
       "fogDensity": 0.32,
       "furnitureCount": 9,
@@ -851,9 +851,9 @@
       "floorKind": "wood",
       "wallHex": "#4E4234",
       "wallAlbedo": [
-        0.01586,
-        0.01134,
-        0.00715
+        0.00397,
+        0.00284,
+        0.00179
       ],
       "fogDensity": 0.28,
       "furnitureCount": 6,
@@ -870,9 +870,9 @@
       "floorKind": "concrete",
       "wallHex": "#4A4842",
       "wallAlbedo": [
-        0.01267,
-        0.01199,
-        0.01008
+        0.00317,
+        0.003,
+        0.00252
       ],
       "fogDensity": 0.3,
       "furnitureCount": 5,
@@ -889,9 +889,9 @@
       "floorKind": "metal",
       "wallHex": "#3A3A3E",
       "wallAlbedo": [
-        0.01188,
-        0.01188,
-        0.01353
+        0.00297,
+        0.00297,
+        0.00338
       ],
       "fogDensity": 0.3,
       "furnitureCount": 6,
@@ -908,9 +908,9 @@
       "floorKind": "metal",
       "wallHex": "#3E3E42",
       "wallAlbedo": [
-        0.01189,
-        0.01189,
-        0.01344
+        0.00297,
+        0.00297,
+        0.00336
       ],
       "fogDensity": 0.3,
       "furnitureCount": 5,
@@ -927,9 +927,9 @@
       "floorKind": "metal",
       "wallHex": "#3C3C40",
       "wallAlbedo": [
-        0.01188,
-        0.01188,
-        0.01348
+        0.00297,
+        0.00297,
+        0.00337
       ],
       "fogDensity": 0.28,
       "furnitureCount": 6,
@@ -946,9 +946,9 @@
       "floorKind": "metal",
       "wallHex": "#4A4A4E",
       "wallAlbedo": [
-        0.0119,
-        0.0119,
-        0.01324
+        0.00298,
+        0.00298,
+        0.00331
       ],
       "fogDensity": 0.26,
       "furnitureCount": 0,
@@ -965,9 +965,9 @@
       "floorKind": "sand",
       "wallHex": "#4E4838",
       "wallAlbedo": [
-        0.01398,
-        0.01189,
-        0.00726
+        0.00349,
+        0.00297,
+        0.00181
       ],
       "fogDensity": 0.56,
       "furnitureCount": 0,
@@ -984,9 +984,9 @@
       "floorKind": "stone",
       "wallHex": "#403C36",
       "wallAlbedo": [
-        0.01341,
-        0.01182,
-        0.00965
+        0.00335,
+        0.00295,
+        0.00241
       ],
       "fogDensity": 0.54,
       "furnitureCount": 5,
@@ -1003,9 +1003,9 @@
       "floorKind": "stone",
       "wallHex": "#22201E",
       "wallAlbedo": [
-        0.01309,
-        0.01182,
-        0.01062
+        0.00327,
+        0.00295,
+        0.00266
       ],
       "fogDensity": 0.58,
       "furnitureCount": 5,
@@ -1022,9 +1022,9 @@
       "floorKind": "earth",
       "wallHex": "#4A4438",
       "wallAlbedo": [
-        0.01399,
-        0.01181,
-        0.00808
+        0.0035,
+        0.00295,
+        0.00202
       ],
       "fogDensity": 0.58,
       "furnitureCount": 2,
@@ -1041,9 +1041,9 @@
       "floorKind": "stone",
       "wallHex": "#2E2A26",
       "wallAlbedo": [
-        0.01379,
-        0.01169,
-        0.00979
+        0.00345,
+        0.00292,
+        0.00245
       ],
       "fogDensity": 0.34,
       "furnitureCount": 1,
