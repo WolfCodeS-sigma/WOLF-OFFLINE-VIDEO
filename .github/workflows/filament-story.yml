@@ -130,15 +130,59 @@ jobs:
           retention-days: 7
 
   assemble:
-    name: Assemble the film and mux the narration
+    name: Assemble the film on the device
     needs: render-segment
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref_name }}
+
+      - name: Check the delivery path for outside media tools
+        run: bash scripts/check-no-external-tools.sh
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Free disk space on the runner
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk || true
+          docker system prune -af || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-31;google_apis;x86_64
+
+      - name: Enable KVM acceleration for the Android emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "This runner does not expose the KVM device required for the emulator." >&2
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+          cache-provider: basic
+
+      - name: Build the debug APK
+        run: gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug
 
       - name: Download every rendered segment
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -147,79 +191,30 @@ jobs:
           merge-multiple: true
           path: evidence/story
 
-      - name: Assemble the segments and mux the narration
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/story/film
-          python3 - <<'PY'
-          import json, pathlib, subprocess, sys
-          plan = json.loads(pathlib.Path('app/src/main/assets/story/scene-plan.json').read_text(encoding='utf-8'))
-          fps = plan['fps']
-          all_segments = plan['segments']
-          total_frames = plan['totalFrames']
-          # story-render.json names the segments this run asked for. A subset is a smoke
-          # test of the whole path, so it assembles a partial film and skips the narration
-          # mux instead of failing on the segments it never asked to render.
-          requested = [int(n) for n in json.loads(pathlib.Path('story-render.json').read_text(encoding='utf-8'))['segments']]
-          by_index = {int(seg['index']): seg for seg in all_segments}
-          unknown = [n for n in requested if n not in by_index]
-          if unknown:
-              raise SystemExit('story-render.json names segments that are not in the plan: %s' % unknown)
-          full = sorted(requested) == sorted(by_index)
-          segments = [by_index[n] for n in sorted(requested)]
-          expected = sum(int(seg['frames']) for seg in segments)
-          paths = []
-          missing = []
-          for seg in segments:
-              index = int(seg['index'])
-              candidate = None
-              for path in sorted(pathlib.Path('evidence/story').rglob('segment-%02d.mp4' % index)):
-                  candidate = path
-                  break
-              if candidate is None:
-                  missing.append(index)
-              else:
-                  paths.append(candidate)
-          if missing:
-              print('missing segments: %s' % missing, file=sys.stderr)
-              sys.exit(1)
-          listing = pathlib.Path('evidence/story/film/concat.txt')
-          listing.write_text(''.join("file '%s'\n" % p.resolve() for p in paths), encoding='utf-8')
-          silent = pathlib.Path('evidence/story/film/video.mp4')
-          subprocess.run(['ffmpeg','-y','-v','error','-f','concat','-safe','0','-i',str(listing),'-c','copy',str(silent)], check=True)
-          out = pathlib.Path('evidence/story/WOLF-story-16x9.mp4') if full else pathlib.Path('evidence/story/WOLF-story-partial.mp4')
-          if full:
-              subprocess.run(['ffmpeg','-y','-v','error','-i',str(silent),'-i','media/narration-shakir.mp3','-map','0:v:0','-map','1:a:0','-c:v','copy','-c:a','aac','-b:a','128k',str(out)], check=True)
-          else:
-              out.write_bytes(silent.read_bytes())
-          probe = subprocess.run(['ffprobe','-v','error','-show_entries','stream=codec_name,width,height,nb_frames,r_frame_rate','-show_entries','format=duration','-of','json',str(out)], check=True, capture_output=True, text=True)
-          info = json.loads(probe.stdout)
-          print(json.dumps(info, indent=2))
-          duration = float(info['format']['duration'])
-          video = [st for st in info['streams'] if st['codec_name'] == 'h264'][0]
-          frames = int(video.get('nb_frames') or 0)
-          print('expected frames %d, assembled frames %d, duration %.3fs, full film %s' % (expected, frames, duration, full))
-          if frames != expected:
-              raise SystemExit('assembled frame count %d does not match the expected %d' % (frames, expected))
-          if abs(duration - expected / fps) > 0.2:
-              raise SystemExit('assembled duration %.3f does not match %.3f' % (duration, expected / fps))
-          if full and expected != total_frames:
-              raise SystemExit('full film frame count %d does not match the plan %d' % (expected, total_frames))
-          pathlib.Path('evidence/story/film/assembly-report.txt').write_text(
-              'segments: %d %s\nfull film: %s\nexpected frames: %d\nassembled frames: %d\nduration: %.3fs\nfps: %d\noutput: %s\n' % (
-                  len(paths), sorted(requested), full, expected, frames, duration, fps, out.name), encoding='utf-8')
-          PY
+      - name: Assemble the film on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
+          emulator-boot-timeout: 1800
+          working-directory: ${{ github.workspace }}
+          # The film is joined by MediaMuxer on the device, so the join itself runs here.
+          # Nothing in this job calls ffmpeg or any other outside media tool.
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-story-assemble.sh"
 
       - name: Upload the film as an artifact
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          # The branch stays code only. A 50 MB film in git is 50 MB in every clone
-          # forever, and the film is regenerable.
           name: wolf-story-film
           path: |
             evidence/story/WOLF-story-16x9.mp4
-            evidence/story/WOLF-story-partial.mp4
-            evidence/story/film/assembly-report.txt
+            evidence/story/assembly-report.txt
+            evidence/story/logcat-assembly.txt
           if-no-files-found: warn
           retention-days: 14

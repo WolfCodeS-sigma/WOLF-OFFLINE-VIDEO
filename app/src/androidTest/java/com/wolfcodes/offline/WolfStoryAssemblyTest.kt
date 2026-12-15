@@ -1,0 +1,216 @@
+package com.wolfcodes.offline
+
+import android.content.Context
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
+import android.net.Uri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.nio.ByteBuffer
+
+/**
+ * Assembles the film on the device with Android's own media APIs.
+ *
+ * The segments arrive as separate MP4s and the narration as an MP3. Joining them is a
+ * container job, so it belongs to MediaMuxer: the video samples are copied from each segment
+ * into one track with their presentation times shifted by the running total, and the audio
+ * comes from the project's own mixer, which decodes and re-encodes through MediaCodec.
+ *
+ * Nothing outside the Android platform touches the delivered file. The assembly used to run
+ * on the CI runner through ffmpeg's stream copy, which was a violation even though it did not
+ * re-encode.
+ */
+@RunWith(AndroidJUnit4::class)
+class WolfStoryAssemblyTest {
+
+    @Test
+    fun assembleTheFilmOnTheDevice() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dir = context.getExternalFilesDir(null) ?: context.filesDir
+        val plan = JSONObject(
+            File(dir, "scene-plan.json").readText(Charsets.UTF_8)
+        )
+        val fps = plan.getInt("fps")
+        val totalFrames = plan.getInt("totalFrames")
+        val segments = plan.getJSONArray("segments")
+
+        val segmentFiles = mutableListOf<File>()
+        for (index in 0 until segments.length()) {
+            val number = segments.getJSONObject(index).getInt("index")
+            val file = File(dir, "segment-%02d.mp4".format(number))
+            assertTrue("missing segment $number at ${file.absolutePath}", file.exists())
+            segmentFiles += file
+        }
+
+        // 1) The audio: the project's own mixer turns the narration into one AAC track.
+        val narration = File(dir, "narration-shakir.mp3")
+        assertTrue("the narration is missing at ${narration.absolutePath}", narration.exists())
+        val mixedAudio = File(dir, "assembly-audio.m4a")
+        WolfAudioMixer.mix(
+            context = context,
+            narrationUri = Uri.fromFile(narration),
+            effectsFile = null,
+            outputFile = mixedAudio,
+            maxDurationUs = totalFrames * 1_000_000L / fps
+        )
+        assertTrue("the mixer produced no audio", mixedAudio.exists() && mixedAudio.length() > 0)
+
+        // 2) The film: one video track from every segment, plus the mixed audio track.
+        val output = File(dir, "WOLF-story-16x9.mp4")
+        if (output.exists()) output.delete()
+        val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        var videoTrack = -1
+        var audioTrack = -1
+        val buffer = ByteBuffer.allocateDirect(2 * 1024 * 1024)
+        val info = MediaCodec.BufferInfo()
+        var writtenFrames = 0L
+
+        val audioExtractor = MediaExtractor()
+        audioExtractor.setDataSource(mixedAudio.absolutePath)
+        val audioInputTrack = firstAudioTrack(audioExtractor)
+        assertNotNull("the mixed audio has no audio track", audioInputTrack)
+        audioExtractor.selectTrack(audioInputTrack!!)
+
+        try {
+            // Both tracks have to exist before the muxer starts.
+            val firstExtractor = MediaExtractor()
+            firstExtractor.setDataSource(segmentFiles.first().absolutePath)
+            val firstVideoTrack = firstVideoTrack(firstExtractor)
+            assertNotNull("the first segment has no video track", firstVideoTrack)
+            val videoFormat = firstExtractor.getTrackFormat(firstVideoTrack!!)
+            firstExtractor.release()
+            videoTrack = muxer.addTrack(videoFormat)
+            audioTrack = muxer.addTrack(audioExtractor.getTrackFormat(audioInputTrack))
+            muxer.start()
+
+            var startUs = 0L
+            for (file in segmentFiles) {
+                val extractor = MediaExtractor()
+                extractor.setDataSource(file.absolutePath)
+                val track = firstVideoTrack(extractor)
+                assertNotNull("${file.name} has no video track", track)
+                extractor.selectTrack(track!!)
+                var lastUs = startUs
+                while (true) {
+                    buffer.clear()
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    info.offset = 0
+                    info.size = size
+                    info.presentationTimeUs = startUs + extractor.sampleTime
+                    info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    muxer.writeSampleData(videoTrack, buffer, info)
+                    lastUs = info.presentationTimeUs
+                    writtenFrames++
+                    extractor.advance()
+                }
+                // The next segment starts one frame after this one's last sample, so the
+                // join never repeats or drops a frame.
+                startUs = lastUs + 1_000_000L / fps
+                extractor.release()
+            }
+
+            var audioSamples = 0L
+            while (true) {
+                buffer.clear()
+                val size = audioExtractor.readSampleData(buffer, 0)
+                if (size < 0) break
+                info.offset = 0
+                info.size = size
+                info.presentationTimeUs = audioExtractor.sampleTime
+                info.flags = if (audioExtractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                    MediaCodec.BUFFER_FLAG_KEY_FRAME
+                } else {
+                    0
+                }
+                muxer.writeSampleData(audioTrack, buffer, info)
+                audioSamples++
+                audioExtractor.advance()
+            }
+            assertTrue("no audio samples were written", audioSamples > 0)
+        } finally {
+            runCatching { muxer.stop() }
+            runCatching { muxer.release() }
+            audioExtractor.release()
+        }
+
+        // 3) The film has to be what the plan asked for.
+        assertEquals("assembled video frames", totalFrames.toLong(), writtenFrames)
+        val retriever = MediaMetadataRetriever()
+        retriever.setDataSource(output.absolutePath)
+        val durationMs = retriever
+            .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            ?.toLongOrNull() ?: 0L
+        retriever.release()
+        val expectedMs = totalFrames * 1000L / fps
+        assertTrue(
+            "the film is ${durationMs}ms, expected about ${expectedMs}ms",
+            kotlin.math.abs(durationMs - expectedMs) <= 500L
+        )
+
+        // connectedAndroidTest uninstalls the app when the run ends, which deletes the
+        // app's external files directory, so the film and the report are also published
+        // through MediaStore where the CI script can pull them.
+        publishToDownloads(context, output)
+
+        val report = File(dir, "assembly-report.txt")
+        report.writeText(
+            "segments: ${segmentFiles.size}\n" +
+                "frames: $writtenFrames\n" +
+                "expected frames: $totalFrames\n" +
+                "duration: ${durationMs}ms\n" +
+                "fps: $fps\n" +
+                "output: ${output.absolutePath}\n",
+            Charsets.UTF_8
+        )
+        publishToDownloads(context, report)
+    }
+
+    private fun publishToDownloads(context: Context, file: File) {
+        if (!file.exists() || file.length() == 0L) return
+        try {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(
+                    android.provider.MediaStore.MediaColumns.MIME_TYPE,
+                    if (file.extension == "mp4") "video/mp4" else "text/plain"
+                )
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfStory")
+            }
+            val uri = context.contentResolver.insert(
+                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                values
+            ) ?: return
+            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                file.inputStream().use { it.copyTo(stream) }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun firstVideoTrack(extractor: MediaExtractor): Int? =
+        (0 until extractor.trackCount).firstOrNull {
+            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)
+                ?.startsWith("video/") == true
+        }
+
+    private fun firstAudioTrack(extractor: MediaExtractor): Int? =
+        (0 until extractor.trackCount).firstOrNull {
+            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)
+                ?.startsWith("audio/") == true
+        }
+}
