@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "note": "The place catalog of R-3.15. One builder reads these parameters; a place outside the four categories is rejected. This file carries the first ten records from the plan's own vocabulary; the full fifty-five record list is still owed by the plan and is tracked in the map, not invented here.",
+  "places": [
+    {
+      "id": "place-corridor-narrow",
+      "displayName": "ممر ضيق",
+      "category": "narrow-closed",
+      "narrowKind": "corridor-well",
+      "radiusMeters": 1.6,
+      "ceilingMeters": 4.0,
+      "wallColor": [0.012, 0.012, 0.014],
+      "floorKind": "concrete",
+      "plankCount": 0,
+      "fogDensity": 0.02,
+      "furnitureCount": 0
+    },
+    {
+      "id": "place-well-shaft",
+      "displayName": "بئر",
+      "category": "narrow-closed",
+      "narrowKind": "corridor-well",
+      "radiusMeters": 1.5,
+      "ceilingMeters": 4.0,
+      "wallColor": [0.010, 0.011, 0.012],
+      "floorKind": "stone",
+      "plankCount": 0,
+      "fogDensity": 0.03,
+      "furnitureCount": 1
+    },
+    {
+      "id": "place-closed-room",
+      "displayName": "غرفة مغلقة",
+      "category": "narrow-closed",
+      "narrowKind": "closed-room",
+      "radiusMeters": 2.0,
+      "ceilingMeters": 3.0,
+      "wallColor": [0.012, 0.011, 0.010],
+      "floorKind": "wood",
+      "plankCount": 6,
+      "fogDensity": 0.02,
+      "furnitureCount": 2
+    },
+    {
+      "id": "place-hall",
+      "displayName": "قاعة",
+      "category": "wide-closed",
+      "radiusMeters": 4.5,
+      "ceilingMeters": 3.6,
+      "wallColor": [0.011, 0.011, 0.013],
+      "floorKind": "tile",
+      "plankCount": 0,
+      "fogDensity": 0.03,
+      "furnitureCount": 4
+    },
+    {
+      "id": "place-hospital-ward",
+      "displayName": "عنبر مستشفى",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 3.2,
+      "wallColor": [0.014, 0.015, 0.014],
+      "floorKind": "tile",
+      "plankCount": 0,
+      "fogDensity": 0.03,
+      "furnitureCount": 5
+    },
+    {
+      "id": "place-basement",
+      "displayName": "قبو",
+      "category": "wide-closed",
+      "radiusMeters": 3.2,
+      "ceilingMeters": 2.6,
+      "wallColor": [0.010, 0.010, 0.011],
+      "floorKind": "earth",
+      "plankCount": 0,
+      "fogDensity": 0.05,
+      "furnitureCount": 3
+    },
+    {
+      "id": "place-cellar-passage",
+      "displayName": "سرداب",
+      "category": "wide-closed",
+      "radiusMeters": 3.0,
+      "ceilingMeters": 2.4,
+      "wallColor": [0.009, 0.009, 0.010],
+      "floorKind": "stone",
+      "plankCount": 0,
+      "fogDensity": 0.06,
+      "furnitureCount": 2
+    },
+    {
+      "id": "place-threshing-floor",
+      "displayName": "الجرن",
+      "category": "open-agri-water",
+      "radiusMeters": 6.5,
+      "ceilingMeters": 8.0,
+      "wallColor": [0.008, 0.008, 0.009],
+      "floorKind": "earth",
+      "plankCount": 0,
+      "fogDensity": 0.12,
+      "furnitureCount": 2
+    },
+    {
+      "id": "place-field",
+      "displayName": "حقل",
+      "category": "open-agri-water",
+      "radiusMeters": 7.5,
+      "ceilingMeters": 9.0,
+      "wallColor": [0.007, 0.008, 0.009],
+      "floorKind": "earth",
+      "plankCount": 0,
+      "fogDensity": 0.12,
+      "furnitureCount": 1
+    },
+    {
+      "id": "place-canal",
+      "displayName": "ترعة",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 10.0,
+      "wallColor": [0.006, 0.007, 0.008],
+      "floorKind": "water",
+      "plankCount": 0,
+      "fogDensity": 0.12,
+      "furnitureCount": 1
+    }
+  ]
+}
