@@ -91,13 +91,16 @@ internal class WolfFilamentShotRenderer(
     init {
         val halfWidth = framing.halfWidth
         val ceiling = framing.ceilingMeters
-        // How much of the graded position fits inside this room, as a fraction.
-        val fitX = (0.6 * halfWidth / 1.8).coerceAtMost(1.0)
-        val fitY = (0.8 * ceiling / 3.2).coerceAtMost(1.0)
-        val fitZ = (0.45 * framing.halfDepth / 1.6).coerceAtMost(1.0)
-        keyX = (KEY_X * fitX).toFloat()
-        keyY = (KEY_Y * fitY).toFloat()
-        keyZ = (framing.figureZ + (KEY_Z - (-3.2f)) * fitZ * 1.0).toFloat()
+        // The key sits a quarter of the way out from the centre line, not half: at half it
+        // stood 1.8 m from a 3.6 m room's side wall while standing 2.84 m from the figure,
+        // and with a falloff exponent of five the wall took about ten times the figure's
+        // illuminance. It rendered as a lit studio backdrop with a smooth warm gradient over
+        // half the frame, which is the opposite of the shot.
+        keyX = (0.25 * halfWidth).toFloat()
+        keyY = (0.70 * ceiling).toFloat().coerceAtMost(KEY_Y)
+        // A third of the way in front of the figure: far enough that the cast shadow runs back
+        // and left, close enough to stay well inside the room.
+        keyZ = (framing.figureZ + 0.35 * halfWidth).toFloat()
         val figureY = 0.9
         val distance = kotlin.math.sqrt(
             (keyX * keyX +

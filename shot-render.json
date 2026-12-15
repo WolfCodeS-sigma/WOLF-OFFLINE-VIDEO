@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "retry after Maven Central rate-limited the build (HTTP 429), code unchanged"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "key moved off the side wall: x=0.25r, z=figureZ+0.35r"}
