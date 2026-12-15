@@ -441,11 +441,15 @@ internal class WolfFilamentShotRenderer(
             0f
         )
         // The walls sit just outside the floor so their inner faces are what the camera sees.
-        addRenderable(boxMesh(0f, ceiling / 2f, -halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(0f, ceiling / 2f, halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(-halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f)
-        addRenderable(boxMesh(0f, ceiling, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f), wallColor, 0.9f, 0f)
+        // The walls and the ceiling sit on the room's own light channel: the key lights the
+        // subject and the floor, never the walls. Without this the wall of a 3.6 m room takes
+        // the key at close range and renders as a smooth lit backdrop - measured at about ten
+        // times the figure's illuminance when the key stood half a radius out.
+        addRenderable(boxMesh(0f, ceiling / 2f, -halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+        addRenderable(boxMesh(0f, ceiling / 2f, halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+        addRenderable(boxMesh(-halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+        addRenderable(boxMesh(halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+        addRenderable(boxMesh(0f, ceiling, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f), wallColor, 0.9f, 0f, ROOM_CHANNEL)
         // Furniture as visual obstacles (R-3.14): plain blocks low enough to hide behind,
         // placed toward the camera side so they break the sightline to the figure.
         for (index in 0 until framing.furnitureCount) {
@@ -480,6 +484,12 @@ internal class WolfFilamentShotRenderer(
         requireNotNull(asset) { "gltfio could not parse the character GLB" }
         resourceLoader.loadResources(asset)
         scene.addEntities(asset.entities)
+        // The figure is on the subject channel so the key reaches it.
+        for (entity in asset.entities) {
+            if (engine.renderableManager.getInstance(entity) != 0) {
+                engine.renderableManager.setChannel(entity, SUBJECT_CHANNEL)
+            }
+        }
 
         // The asset is authored standing at the world origin, so it only needs to move
         // back to the mark the camera looks at. Column-major, translation in 12..14.
@@ -578,6 +588,10 @@ internal class WolfFilamentShotRenderer(
                 .castShadows(true)
                 .build(engine, entity)
             keyBandEntities[band] = entity
+            // The key lights the subject channel only. Channel 0 is left to the environment,
+            // so the walls of a small room no longer take the key at close range.
+            engine.lightManager.setLightChannel(entity, SUBJECT_CHANNEL, true)
+            engine.lightManager.setLightChannel(entity, ROOM_CHANNEL, false)
             lights += entity
         }
         Log.i(TAG, "stage: ${KEY_LEVELS.size} key bands built")
@@ -590,6 +604,8 @@ internal class WolfFilamentShotRenderer(
             .castShadows(false)
             .build(engine, rim)
         scene.addEntity(rim)
+        engine.lightManager.setLightChannel(rim, SUBJECT_CHANNEL, true)
+        engine.lightManager.setLightChannel(rim, ROOM_CHANNEL, false)
         lights += rim
         rimLightEntity = rim
         Log.i(TAG, "stage: rim light built")
@@ -603,6 +619,8 @@ internal class WolfFilamentShotRenderer(
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
+        engine.lightManager.setLightChannel(fill, SUBJECT_CHANNEL, true)
+        engine.lightManager.setLightChannel(fill, ROOM_CHANNEL, false)
         lights += fill
         fillLightEntity = fill
         Log.i(TAG, "stage: fill light built")
@@ -619,7 +637,8 @@ internal class WolfFilamentShotRenderer(
         mesh: Mesh,
         color: FloatArray,
         roughness: Float,
-        metallic: Float
+        metallic: Float,
+        channel: Int = SUBJECT_CHANNEL
     ): Int {
         val tag = "renderable-${renderables.size}"
         val entity = entityManager.create()
@@ -651,7 +670,9 @@ internal class WolfFilamentShotRenderer(
         builder.culling(false)
         Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
-        Log.i(TAG, "stage: $tag renderable built")
+        // The light channel decides which punctual lights reach this surface.
+        engine.renderableManager.setChannel(entity, channel)
+        Log.i(TAG, "stage: $tag renderable built on light channel $channel")
         scene.addEntity(entity)
         renderables += entity
         meshes += mesh
@@ -1014,6 +1035,12 @@ internal class WolfFilamentShotRenderer(
         // soft lit backdrop; 5.0 takes it to 16 percent while the figure keeps 72, and the
         // intensity is raised to hold the figure at the same luma.
         private const val KEY_FALLOFF = 5.0f
+
+        /** Light channel of the subject, the floor and the furniture. */
+        const val SUBJECT_CHANNEL = 1
+
+        /** Light channel of the walls and the ceiling: lit by the environment, never the key. */
+        const val ROOM_CHANNEL = 0
 
         const val TAG = "WolfFilamentShot"
     }

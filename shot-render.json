@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "key moved off the side wall: x=0.25r, z=figureZ+0.35r"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "light channels: the key lights the subject, never the walls"}
