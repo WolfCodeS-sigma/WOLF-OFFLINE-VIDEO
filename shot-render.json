@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "framing probe for the per-place lens: corridor place-07 must frame the whole figure"}
+{"clip": "walk", "durationMs": 10000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "note": "lighting focus shot: room-scaled fill 0.15 of the key, walk clip, 10 s at 24 fps"}

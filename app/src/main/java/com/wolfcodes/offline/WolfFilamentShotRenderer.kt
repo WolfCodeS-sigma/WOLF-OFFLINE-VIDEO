@@ -88,6 +88,22 @@ internal class WolfFilamentShotRenderer(
      * squared distance ratio, which holds the figure's luma and leaves the room dark.
      */
     private val keyIntensityScale: Float
+
+    /**
+     * The fill light: camera side, low, on the other side of the figure from the key.
+     *
+     * It was hard-coded at (-2.4, 1.3, -0.8) with 900 lumens. That position is outside the
+     * wall of any room narrower than 2.4 m, and 900 lumens against the key's 1.8 million is
+     * three thousand times too weak to reach the shadow the key casts on the figure's own
+     * body. The result was a body with hard black holes where the arm and the torso shadow
+     * fell - visible on every corridor and bedroom frame of the first full film. Both the
+     * position and the intensity now come from the room and the key.
+     */
+    private val fillX: Float
+    private val fillY: Float
+    private val fillZ: Float
+    private val fillIntensity: Float
+
     init {
         val halfWidth = framing.halfWidth
         val ceiling = framing.ceilingMeters
@@ -111,6 +127,27 @@ internal class WolfFilamentShotRenderer(
         // and the figure at (0, 0.9, -3.2).
         val reference = 3.33
         keyIntensityScale = ((distance / reference) * (distance / reference)).toFloat()
+
+        // The fill sits low on the camera side, opposite the key, so the shadow side of the
+        // body is modelled instead of black. Its distance is solved the same way as the
+        // key's and its intensity is tied to the key's, so the ratio at the figure is the
+        // same in every room: about 2.7 stops under the key, which reads as form rather
+        // than as a second lit side.
+        fillX = (-0.35 * halfWidth).toFloat()
+        fillY = (0.45 * ceiling).toFloat()
+        fillZ = (framing.figureZ + 0.55 * halfWidth).toFloat()
+        val fillDistance = kotlin.math.sqrt(
+            (fillX * fillX +
+                (fillY - figureY) * (fillY - figureY) +
+                (fillZ - framing.figureZ.toFloat()) * (fillZ - framing.figureZ.toFloat())).toDouble()
+        )
+        val fillRatio = (fillDistance / distance) * (fillDistance / distance)
+        fillIntensity = (FILL_TO_KEY_RATIO * KEY_LEVELS[0] * keyIntensityScale * fillRatio).toFloat()
+        Log.i(
+            TAG,
+            "stage: fill at ($fillX, $fillY, $fillZ) intensity=$fillIntensity " +
+                "distance=$fillDistance ratio=${FILL_TO_KEY_RATIO}"
+        )
     }
     private class Mesh(
         val vertexBuffer: VertexBuffer,
@@ -619,9 +656,9 @@ internal class WolfFilamentShotRenderer(
         val fill = entityManager.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(1.0f, 0.72f, 0.48f)
-            .intensity(900f)
-            .position(-2.4f, 1.3f, -0.8f)
-            .falloff(12.0f)
+            .intensity(fillIntensity)
+            .position(fillX, fillY, fillZ)
+            .falloff(KEY_FALLOFF)
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
@@ -1041,6 +1078,15 @@ internal class WolfFilamentShotRenderer(
         // soft lit backdrop; 5.0 takes it to 16 percent while the figure keeps 72, and the
         // intensity is raised to hold the figure at the same luma.
         private const val KEY_FALLOFF = 5.0f
+
+        /**
+         * The fill's illuminance at the figure as a fraction of the key's.
+         *
+         * 0.15 is 2.7 stops under the key: the shadow side of the body reads as modelled
+         * form instead of a black hole, and the shot keeps its single-source look. The old
+         * 900 lumens was 0.0005 of the key - a fill in name only.
+         */
+        private const val FILL_TO_KEY_RATIO = 0.15f
 
         /** Light channel of the subject, the floor and the furniture. */
         const val SUBJECT_CHANNEL = 1
