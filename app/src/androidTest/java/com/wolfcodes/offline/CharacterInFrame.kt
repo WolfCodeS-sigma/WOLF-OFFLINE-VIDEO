@@ -22,14 +22,20 @@ data class CharacterBox(
     /** Bottom of the warm region. */
     val bottom: Double,
     /** Horizontal centre of the warm region. */
-    val centreX: Double
+    val centreX: Double,
+    /** Left and right edges of the warm region, as fractions of the frame width. */
+    val left: Double,
+    val right: Double
 ) {
     /** How much of the frame height the figure spans. */
     val height: Double get() = bottom - top
 
+    /** How much of the frame width the figure spans. */
+    val width: Double get() = right - left
+
     override fun toString(): String =
-        "coverage=%.4f top=%.3f bottom=%.3f height=%.3f centreX=%.3f"
-            .format(coverage, top, bottom, height, centreX)
+        "coverage=%.4f top=%.3f bottom=%.3f height=%.3f width=%.3f centreX=%.3f"
+            .format(coverage, top, bottom, height, width, centreX)
 }
 
 /**
@@ -75,13 +81,15 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
     }
     val sampled = (width / step).toDouble() * (height / step).toDouble()
     if (maxY < 0) {
-        return CharacterBox(0.0, 0.0, 0.0, 0.5)
+        return CharacterBox(0.0, 0.0, 0.0, 0.5, 0.5, 0.5)
     }
     return CharacterBox(
         coverage = warm / sampled,
         top = minY.toDouble() / height,
         bottom = maxY.toDouble() / height,
-        centreX = ((minX + maxX) / 2.0) / width
+        centreX = ((minX + maxX) / 2.0) / width,
+        left = minX.toDouble() / width,
+        right = maxX.toDouble() / width
     )
 }
 
@@ -106,5 +114,12 @@ fun assertCharacterInFrame(box: CharacterBox, label: String) {
     assertTrue(
         "$label: رجل الشخصية مقطوعة من تحت الكادر ($box)",
         box.bottom in 0.72..0.99
+    )
+    // A figure is narrow; a room is not. This catches the case where a lit wall or floor
+    // passes the colour test and the whole frame is measured as the subject, which is
+    // exactly what happened once the walls took their hue from the approved catalog.
+    assertTrue(
+        "$label: المنطقة الدافية عرضها ${"%.3f".format(box.width)} من الكادر — دي أوضة مش شخصية ($box)",
+        box.width < 0.50
     )
 }
