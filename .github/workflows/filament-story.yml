@@ -38,48 +38,9 @@ jobs:
           echo "segments=$segments" >> "$GITHUB_OUTPUT"
           echo "rendering $segments"
 
-  announce:
-    name: Mark that this run started
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref_name }}
-      - name: Commit a start marker to the branch
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          mkdir -p evidence/story
-          {
-            echo "run_id: ${{ github.run_id }}"
-            echo "run_number: ${{ github.run_number }}"
-            echo "sha: ${{ github.sha }}"
-            echo "started_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          } > evidence/story/run-started.txt
-          git config user.name "wolf-ci"
-          git config user.email "ci@wolfcodes.local"
-          for attempt in 1 2 3 4 5 6; do
-            git fetch --quiet origin || true
-            git reset --quiet --mixed "origin/${{ github.ref_name }}" || true
-            git add -f evidence/story/run-started.txt
-            if git diff --cached --quiet; then
-              echo "Nothing to announce."
-              exit 0
-            fi
-            git commit -q -m "ci: filament story run started (${{ github.run_number }})" || true
-            if git push --quiet origin "HEAD:${{ github.ref_name }}"; then
-              echo "Announced on attempt $attempt."
-              exit 0
-            fi
-            echo "Push rejected on attempt $attempt; retrying."
-            sleep $((attempt * 4))
-          done
-          echo "Could not announce after 6 attempts; continuing anyway."
-
   render-segment:
     name: Render story segment ${{ matrix.segment }}
-    needs: [prepare, announce]
+    needs: [prepare]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -151,45 +112,22 @@ jobs:
           # the segment job died with "Task '\\' not found" before the test started.
           script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-story-segment.sh" ${{ matrix.segment }}
 
-      - name: Collect the segment
+      - name: Upload the segment as an artifact
         if: always()
-        run: |
-          set -uo pipefail
-          mkdir -p evidence/story
-          ls -la evidence/story || true
-
-      - name: Commit the segment to the branch
-        if: always()
-        run: |
-          set -euo pipefail
-          git config user.name "wolf-ci"
-          git config user.email "ci@wolfcodes.local"
-          for attempt in 1 2 3 4 5 6 7 8; do
-            git fetch --quiet origin
-            git reset --quiet --mixed "origin/${{ github.ref_name }}"
-            # Only this segment's own files. `git add evidence/story` staged a deletion
-            # for every segment another job had committed since this job checked out, so
-            # each push wiped the segments before it: sixteen successful renders left two
-            # MP4s on the branch.
-            PAD=$(printf '%02d' "${{ matrix.segment }}")
-            git add -f "evidence/story/segment-${PAD}.mp4" 2>/dev/null || true
-            git add -f "evidence/story/segment-${PAD}-report.txt" 2>/dev/null || true
-            git add -f "evidence/story/logcat-segment-${{ matrix.segment }}.txt" 2>/dev/null || true
-            git add -f "evidence/story/androidtest-results-${{ matrix.segment }}" 2>/dev/null || true
-            if git diff --cached --quiet; then
-              echo "No segment to commit."
-              exit 0
-            fi
-            git commit -q -m "ci: story segment ${{ matrix.segment }} (${{ github.run_number }})"
-            if git push --quiet origin "HEAD:${{ github.ref_name }}"; then
-              echo "Segment committed on attempt $attempt."
-              exit 0
-            fi
-            echo "Push rejected on attempt $attempt; retrying."
-            sleep $((attempt * 5))
-          done
-          echo "Could not commit the segment after 8 attempts." >&2
-          exit 1
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          # The MP4 goes up as an artifact instead of a branch commit. Thirty segments
+          # pushed 300 MB into the repository and every job raced the others for the
+          # branch tip, and a commit per segment is minutes of emulator time spent on
+          # nothing but git.
+          name: story-segment-${{ matrix.segment }}
+          path: |
+            evidence/story/segment-*.mp4
+            evidence/story/segment-*-report.txt
+            evidence/story/logcat-segment-${{ matrix.segment }}.txt
+          if-no-files-found: warn
+          retention-days: 7
 
   assemble:
     name: Assemble the film and mux the narration
@@ -201,6 +139,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref_name }}
+
+      - name: Download every rendered segment
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: story-segment-*
+          merge-multiple: true
+          path: evidence/story
 
       - name: Assemble the segments and mux the narration
         run: |
