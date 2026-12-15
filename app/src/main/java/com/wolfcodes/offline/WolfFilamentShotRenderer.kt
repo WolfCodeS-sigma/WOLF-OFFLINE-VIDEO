@@ -77,6 +77,17 @@ internal class WolfFilamentShotRenderer(
     private val keyX: Float
     private val keyY: Float
     private val keyZ: Float
+
+    /**
+     * How much to scale the key's lumens so the figure keeps the luma it was graded at.
+     *
+     * Moving the light closer to keep it inside a small room also brightens everything near
+     * it: a point light's illuminance falls with the square of the distance, so the graded
+     * 1.8 million lumens at 3.33 m from the figure overexposed the room at 2.84 m and the
+     * whole frame went bright enough to look like a lit set. The intensity is corrected by the
+     * squared distance ratio, which holds the figure's luma and leaves the room dark.
+     */
+    private val keyIntensityScale: Float
     init {
         val halfWidth = framing.halfWidth
         val ceiling = framing.ceilingMeters
@@ -87,6 +98,16 @@ internal class WolfFilamentShotRenderer(
         keyX = (KEY_X * fitX).toFloat()
         keyY = (KEY_Y * fitY).toFloat()
         keyZ = (framing.figureZ + (KEY_Z - (-3.2f)) * fitZ * 1.0).toFloat()
+        val figureY = 0.9
+        val distance = kotlin.math.sqrt(
+            (keyX * keyX +
+                (keyY - figureY) * (keyY - figureY) +
+                (keyZ - framing.figureZ.toFloat()) * (keyZ - framing.figureZ.toFloat())).toDouble()
+        )
+        // The reference distance is where the shot was graded: the key at (1.8, 3.2, -1.6)
+        // and the figure at (0, 0.9, -3.2).
+        val reference = 3.33
+        keyIntensityScale = ((distance / reference) * (distance / reference)).toFloat()
     }
     private class Mesh(
         val vertexBuffer: VertexBuffer,
@@ -375,7 +396,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(
             TAG,
             "stage: key band $band intensity=${KEY_LEVELS[band]} shadows=true at " +
-                "($keyX, $keyY, $keyZ) falloff=$KEY_FALLOFF"
+                "($keyX, $keyY, $keyZ) falloff=$KEY_FALLOFF scale=$keyIntensityScale"
         )
     }
 
@@ -548,7 +569,7 @@ internal class WolfFilamentShotRenderer(
                 // flat grey - that is why the figure read as white. The cold mood comes
                 // from the rim light instead of from the key.
                 .color(0.95f, 0.90f, 0.84f)
-                .intensity(KEY_LEVELS[band])
+                .intensity(KEY_LEVELS[band] * keyIntensityScale)
                 .position(keyX, keyY, keyZ)
                 .falloff(KEY_FALLOFF)
                 .castShadows(true)
