@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "two places on the emulator: a hall and a narrow corridor, eight frames each"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "two places from the approved catalog: sala (place-04) and the corridor (place-07)"}

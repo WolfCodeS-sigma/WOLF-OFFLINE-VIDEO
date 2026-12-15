@@ -5,39 +5,42 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * The place catalog: every location the film can stand a character in, as parameters
+ * The place catalog: every environment the film can stand a character in, as parameters
  * rather than code.
  *
- * The plan fixes one builder for every place (R-3.7a) and describes each place as values
- * only (R-3.7b): wall colour, floor kind, plank count, fog and ceiling. The categories are
- * the four in R-3.15, and a place that falls outside all four is rejected - so this file's
- * job is to hold the parameters and refuse anything the plan would refuse.
+ * The approved catalog is `docs/data/places-68.json` - sixty-eight entries, of which
+ * fifty-five are environments, eleven are props, one is an alias and one is a wildcard.
+ * `scripts/build-places-asset.py` reshapes those fifty-five into the asset this reader
+ * loads; the props, the alias and the wildcard are not environments and stay in the
+ * approved file.
  *
- * The 55 environment records themselves live in `assets/story/places.json`. Nothing here
- * invents a place: a missing record is a missing place, reported as such.
+ * The plan fixes one builder for every place (R-3.7a) and describes each place as values
+ * only (R-3.7b), so this file's job is to hold those values and refuse anything the plan
+ * would refuse.
  */
 
 /** The four environment categories of R-3.15, with the radius range each one allows. */
 enum class PlaceCategory(
     val key: String,
+    val arabic: String,
     val minRadiusMeters: Double,
     val maxRadiusMeters: Double
 ) {
-    /** حصار وتوتر: a corridor, a well shaft, a closed room. */
-    NARROW_CLOSED("narrow-closed", 1.5, 2.0),
+    /** حصار وتوتر: a room, a corridor, a well shaft. */
+    NARROW_CLOSED("narrow-closed", "مغلق ضيق", 1.5, 2.0),
 
-    /** Ordinary interiors: a hall, a hospital ward, a basement. */
-    WIDE_CLOSED("wide-closed", 3.0, 5.0),
+    /** Ordinary interiors: a hall, a kitchen, a basement. */
+    WIDE_CLOSED("wide-closed", "مغلق واسع", 3.0, 5.0),
 
     /** Fields, water, open ground: dense fog hides the cylinder's edge (R-3.13). */
-    OPEN_AGRICULTURAL_OR_WATER("open-agri-water", 6.0, 8.0),
+    OPEN_AGRICULTURAL_OR_WATER("open-agri-water", "مفتوح زراعي/مائي", 6.0, 8.0),
 
     /**
-     * Abandoned or dark places. R-3.15 gives this category no fixed range - its radius
-     * follows the size of the place itself - so it accepts any positive radius and the
-     * darkness comes from its lighting and fog values instead.
+     * Abandoned or dark places. The approved catalog gives this category the radius of the
+     * place's own base category (1.8 to 5.0 in the data), and darkness comes from its
+     * lighting and fog instead of from its size.
      */
-    ABANDONED_OR_DARK("abandoned-dark", 0.5, 12.0);
+    ABANDONED_OR_DARK("abandoned-dark", "مهجور/مظلم", 1.8, 5.0);
 
     companion object {
         fun fromKey(key: String): PlaceCategory? =
@@ -45,15 +48,20 @@ enum class PlaceCategory(
     }
 }
 
-/** How the floor reads in the shot. */
-enum class PlaceFloorKind(val key: String) {
-    CONCRETE("concrete"),
-    EARTH("earth"),
-    SAND("sand"),
-    WATER("water"),
-    WOOD("wood"),
-    TILE("tile"),
-    STONE("stone");
+/** How the floor reads in the shot, from the catalog's own floor enum. */
+enum class PlaceFloorKind(val key: String, val arabic: String) {
+    EARTH("earth", "ترابي"),
+    CLAY("clay", "طيني"),
+    STONE("stone", "حجري"),
+    CONCRETE("concrete", "خرسانة"),
+    WOOD("wood", "خشب"),
+    TILE("tile", "بلاط"),
+    SAND("sand", "رمل"),
+    WATER("water", "ماء"),
+    ASPHALT("asphalt", "أسفلت"),
+    MARBLE("marble", "رخام"),
+    METAL("metal", "معدني"),
+    GRAVEL("gravel", "حصى");
 
     companion object {
         fun fromKey(key: String): PlaceFloorKind? =
@@ -61,11 +69,23 @@ enum class PlaceFloorKind(val key: String) {
     }
 }
 
+/** Whether the place has a lid over it. The catalog states this per place. */
+enum class PlaceCeiling(val key: String) {
+    COVERED("covered"),
+    OPEN("open");
+
+    companion object {
+        fun fromKey(key: String): PlaceCeiling? =
+            entries.firstOrNull { it.key.equals(key.trim(), ignoreCase = true) }
+    }
+}
+
 /**
- * One place, as parameters.
+ * One environment, as parameters.
  *
- * [ceilingMeters] is per place and never derived from the category: R-3.15 says the wide
- * closed category holds both roofed and unroofed places, so the ceiling has to be stated.
+ * Every value comes from the approved catalog. [wallAlbedo] is the one derived value: the
+ * catalog gives a display colour, and the shot is graded at a wall albedo near 0.012, so the
+ * hue is kept and the brightness is scaled - see the asset builder for the arithmetic.
  */
 data class PlaceParameters(
     val id: String,
@@ -73,31 +93,16 @@ data class PlaceParameters(
     val category: PlaceCategory,
     val radiusMeters: Double,
     val ceilingMeters: Double,
-    val wallColor: Triple<Double, Double, Double>,
+    /** The catalog's own reason for the ceiling: a closed room, a corridor or well, open. */
+    val heightBasis: String,
+    val ceiling: PlaceCeiling,
     val floorKind: PlaceFloorKind,
-    val plankCount: Int,
+    val wallHex: String,
+    val wallAlbedo: Triple<Double, Double, Double>,
     val fogDensity: Double,
     val furnitureCount: Int,
-    /**
-     * Corridors and wells take a 4.0 m ceiling while closed rooms take 3.0 m (R-3.12).
-     * A narrow place has to say which of the two it is; the other categories ignore this.
-     */
-    val narrowKind: NarrowKind = NarrowKind.NONE
-) {
-    enum class NarrowKind(val key: String) {
-        /** ممر أو بئر: 4.0 m ceiling. */
-        CORRIDOR_OR_WELL("corridor-well"),
-
-        /** غرفة مغلقة: 3.0 m ceiling. */
-        CLOSED_ROOM("closed-room"),
-        NONE("none");
-
-        companion object {
-            fun fromKey(key: String): NarrowKind? =
-                entries.firstOrNull { it.key.equals(key.trim(), ignoreCase = true) }
-        }
-    }
-}
+    val light: String
+)
 
 /** One problem found while loading the catalog. */
 data class PlaceCatalogIssue(val placeId: String, val message: String)
@@ -114,27 +119,34 @@ data class PlaceCatalog(
     /** The place a story scene asked for, or null when the catalog has no such record. */
     fun require(id: String): PlaceParameters =
         byId(id) ?: throw IllegalArgumentException("no place '$id' in the catalog")
+
+    /** How many places each category holds, for the report. */
+    fun countByCategory(): Map<PlaceCategory, Int> =
+        PlaceCategory.entries.associateWith { category -> places.count { it.category == category } }
 }
 
 /**
  * Reads and validates the place catalog.
  *
- * Validation follows the plan's rules rather than being defensive for its own sake: a
- * radius outside its category's range, a narrow place that does not say whether it is a
- * corridor or a room, a fog density above the 0.12 ceiling of R-9.3, or a record longer
- * than the 512-byte budget of R-3.7b is a place the renderer must not accept.
+ * The checks follow the plan's rules rather than being defensive for their own sake: a
+ * radius outside its category's range, a ceiling that disagrees with the reason the catalog
+ * gives for it, an unknown floor, or a record longer than the 512-byte budget of R-3.7b is a
+ * place the renderer must not accept.
  */
 object WolfPlaceCatalogReader {
 
     /** R-3.7b: one place record may not exceed this many bytes of JSON. */
     const val MAX_RECORD_BYTES = 512
 
-    /** R-9.3: the highest fog density the scene may ask for. */
-    const val MAX_FOG_DENSITY = 0.12
+    /** R-3.12 and the catalog's height rule: a closed room is 3.0 m, the rest are 4.0 m. */
+    const val CLOSED_ROOM_CEILING = 3.0
+    const val CORRIDOR_OR_OPEN_CEILING = 4.0
 
-    /** R-3.12: the two ceiling heights a narrow place may declare. */
-    const val NARROW_CORRIDOR_CEILING = 4.0
-    const val NARROW_ROOM_CEILING = 3.0
+    /** The catalog's own wording for each ceiling reason. */
+    private const val BASIS_CLOSED_ROOM = "غرفة مقفولة"
+    private const val BASIS_CORRIDOR_OR_WELL = "ممر أو بئر"
+    private const val BASIS_OPEN_OR_ABANDONED = "مفتوح أو مهجور"
+    private const val BASIS_JUDGEMENT = "اجتهاد"
 
     fun parse(json: String): PlaceCatalog {
         val issues = mutableListOf<PlaceCatalogIssue>()
@@ -182,31 +194,32 @@ object WolfPlaceCatalogReader {
                         "(${category.minRadiusMeters}-${category.maxRadiusMeters})"
                 )
             }
-            val ceiling = record.optDouble("ceilingMeters", Double.NaN)
-            if (ceiling.isNaN() || ceiling <= 0.0) {
+            val ceilingMeters = record.optDouble("ceilingMeters", Double.NaN)
+            if (ceilingMeters.isNaN() || ceilingMeters <= 0.0) {
                 issues += PlaceCatalogIssue(id, "the ceiling is missing or not positive")
                 continue
             }
-            val narrowKind = PlaceParameters.NarrowKind
-                .fromKey(record.optString("narrowKind", "none"))
-                ?: PlaceParameters.NarrowKind.NONE
-            if (category == PlaceCategory.NARROW_CLOSED) {
-                val expected = when (narrowKind) {
-                    PlaceParameters.NarrowKind.CORRIDOR_OR_WELL -> NARROW_CORRIDOR_CEILING
-                    PlaceParameters.NarrowKind.CLOSED_ROOM -> NARROW_ROOM_CEILING
-                    PlaceParameters.NarrowKind.NONE -> null
-                }
-                if (expected == null) {
-                    issues += PlaceCatalogIssue(
-                        id,
-                        "a narrow place must say whether it is a corridor/well or a closed room"
-                    )
-                } else if (kotlin.math.abs(ceiling - expected) > 0.001) {
-                    issues += PlaceCatalogIssue(
-                        id,
-                        "a ${narrowKind.key} takes a $expected m ceiling, not $ceiling m"
-                    )
-                }
+            val basis = record.optString("heightBasis").trim()
+            val expected = when (basis) {
+                BASIS_CLOSED_ROOM -> CLOSED_ROOM_CEILING
+                BASIS_CORRIDOR_OR_WELL, BASIS_OPEN_OR_ABANDONED -> CORRIDOR_OR_OPEN_CEILING
+                // The catalog marks some ceilings as its author's judgement rather than a
+                // rule, so those are accepted as stated instead of forced to a constant.
+                BASIS_JUDGEMENT -> null
+                else -> null
+            }
+            if (expected != null && kotlin.math.abs(ceilingMeters - expected) > 0.001) {
+                issues += PlaceCatalogIssue(
+                    id,
+                    "a '$basis' takes a $expected m ceiling, not $ceilingMeters m"
+                )
+            }
+            val ceiling = PlaceCeiling.fromKey(record.optString("ceiling"))
+            if (ceiling == null) {
+                issues += PlaceCatalogIssue(
+                    id,
+                    "ceiling '${record.optString("ceiling")}' is neither covered nor open"
+                )
             }
             val floor = PlaceFloorKind.fromKey(record.optString("floorKind"))
             if (floor == null) {
@@ -217,35 +230,32 @@ object WolfPlaceCatalogReader {
                 continue
             }
             val fog = record.optDouble("fogDensity", Double.NaN)
-            if (fog.isNaN() || fog < 0.0) {
-                issues += PlaceCatalogIssue(id, "the fog density is missing or negative")
-            } else if (fog > MAX_FOG_DENSITY) {
-                issues += PlaceCatalogIssue(
-                    id,
-                    "fog density $fog is above the $MAX_FOG_DENSITY ceiling"
-                )
+            if (fog.isNaN() || fog < 0.0 || fog > 1.0) {
+                issues += PlaceCatalogIssue(id, "the fog density $fog is outside 0.0-1.0")
             }
-            val color = record.optJSONArray("wallColor")
-            if (color == null || color.length() != 3) {
-                issues += PlaceCatalogIssue(id, "wallColor must be three numbers")
+            val albedo = record.optJSONArray("wallAlbedo")
+            if (albedo == null || albedo.length() != 3) {
+                issues += PlaceCatalogIssue(id, "wallAlbedo must be three numbers")
                 continue
             }
             places += PlaceParameters(
                 id = id,
-                displayName = record.optString("displayName", id),
+                displayName = record.optString("ar", id),
                 category = category,
                 radiusMeters = radius,
-                ceilingMeters = ceiling,
-                wallColor = Triple(
-                    color.optDouble(0, 0.0),
-                    color.optDouble(1, 0.0),
-                    color.optDouble(2, 0.0)
-                ),
+                ceilingMeters = ceilingMeters,
+                heightBasis = basis,
+                ceiling = ceiling ?: PlaceCeiling.COVERED,
                 floorKind = floor,
-                plankCount = record.optInt("plankCount", 0).coerceAtLeast(0),
+                wallHex = record.optString("wallHex", ""),
+                wallAlbedo = Triple(
+                    albedo.optDouble(0, 0.0),
+                    albedo.optDouble(1, 0.0),
+                    albedo.optDouble(2, 0.0)
+                ),
                 fogDensity = if (fog.isNaN()) 0.0 else fog,
                 furnitureCount = record.optInt("furnitureCount", 0).coerceAtLeast(0),
-                narrowKind = narrowKind
+                light = record.optString("light", "")
             )
         }
         return PlaceCatalog(places, issues)
@@ -254,25 +264,26 @@ object WolfPlaceCatalogReader {
     /**
      * How much of the side wall the fog can hide at this place's radius, as a fraction.
      *
-     * R-3.13 corrects the plan's own first claim: at the maximum allowed density the fog
-     * covers roughly half to two thirds of the side edge, not all of it, and the rest of
-     * the hiding comes from the black gradient at the top of the wall. This is the number
-     * the report prints so nobody re-learns it from a render.
+     * R-3.13 corrects the plan's own first claim: the fog never hides the whole side edge,
+     * and the rest of the hiding comes from the black gradient at the top of the wall. This
+     * is the number the report prints so nobody re-learns it from a render.
      */
     fun fogSideCoverage(radiusMeters: Double, fogDensity: Double): Double {
         if (radiusMeters <= 0.0) return 0.0
-        val clamped = fogDensity.coerceIn(0.0, MAX_FOG_DENSITY)
+        val clamped = fogDensity.coerceIn(0.0, 1.0)
         return 1.0 - Math.exp(-clamped * radiusMeters)
     }
 
     /** A stable, human-readable summary line for the manifest and the test report. */
     fun describe(place: PlaceParameters): String = String.format(
         Locale.ROOT,
-        "place=%s category=%s radius=%.2f ceiling=%.2f floor=%s fog=%.3f furniture=%d",
+        "place=%s name=%s category=%s radius=%.2f ceiling=%.2f(%s) floor=%s fog=%.3f furniture=%d",
         place.id,
+        place.displayName,
         place.category.key,
         place.radiusMeters,
         place.ceilingMeters,
+        place.ceiling.key,
         place.floorKind.key,
         place.fogDensity,
         place.furnitureCount

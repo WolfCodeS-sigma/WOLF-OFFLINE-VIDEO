@@ -74,7 +74,7 @@ internal object WolfFilamentShotExporter {
      * The place a shot renders in when the caller names none. It is the room the shot was
      * graded in, and every place in `assets/story/places.json` is built by the same builder.
      */
-    const val DEFAULT_LOCATION_ID = "place-hall"
+    const val DEFAULT_LOCATION_ID = "place-04"
     /** The place catalog, as parameters (R-3.7). */
     const val PLACES_ASSET = "story/places.json"
     const val CHARACTER_ASSET = "character/wolf-character-walk.glb"

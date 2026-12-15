@@ -26,9 +26,10 @@ class WolfPlaceFramingTest {
 
     @Test
     fun theReferenceShotKeepsItsCamera() {
-        // The framing that was verified on the emulator: a 4.5 m hall puts the camera 3.75 m
-        // from the figure at the start and 3.05 m at the end.
-        val hall = catalog().byId("place-hall") ?: error("place-hall is missing")
+        // The framing that was verified on the emulator: صالة (place-04, 3.6 m radius) is big
+        // enough for the preferred distance, so it keeps the camera 3.75 m from the figure at
+        // the start and 3.05 m at the end.
+        val hall = catalog().byId("place-04") ?: error("place-04 (صالة) is missing")
         val start = WolfPlaceFraming.cameraFor(hall, 0.0)
         val end = WolfPlaceFraming.cameraFor(hall, 1.0)
         assertEquals(3.75, start.distanceToFigure, 0.05)
@@ -77,16 +78,35 @@ class WolfPlaceFramingTest {
     }
 
     @Test
-    fun openAndWidePlacesFillTheFrameAsDirected() {
+    fun placesBigEnoughForThePreferredDistanceFillTheFrameAsDirected() {
+        // A place only gets the directed half-to-two-thirds framing if its radius leaves room
+        // for the preferred distance. An abandoned place can be as small as 1.8 m - the
+        // catalog gives that category the radius of its own base place - and there the shot
+        // is tight by necessity, not by mistake.
+        var checked = 0
         for (place in catalog().places) {
-            if (place.category == PlaceCategory.NARROW_CLOSED) continue
+            if (place.radiusMeters < 3.0) continue
             for (progress in listOf(0.0, 1.0)) {
                 val figure = WolfPlaceFraming.cameraFor(place, progress).figureFraction
                 assertTrue(
                     "${place.id} at $progress fills $figure of the frame, outside 0.45-0.80",
                     figure in 0.45..0.80
                 )
+                checked++
             }
+        }
+        assertTrue("no place was checked", checked > 0)
+    }
+
+    @Test
+    fun aPlaceTooSmallForThePreferredDistanceGetsATighterShot() {
+        for (place in catalog().places) {
+            if (place.radiusMeters >= 3.0) continue
+            val figure = WolfPlaceFraming.cameraFor(place, 1.0).figureFraction
+            assertTrue(
+                "${place.id} (${place.radiusMeters} m) fills only $figure of the frame",
+                figure >= 0.70
+            )
         }
     }
 

@@ -57,7 +57,6 @@ object WolfPlaceFraming {
         val wallColor: Triple<Double, Double, Double>,
         val floorColor: Triple<Double, Double, Double>,
         val floorRoughness: Double,
-        val plankCount: Int,
         val furnitureCount: Int,
         val fogDensity: Double
     )
@@ -106,11 +105,16 @@ object WolfPlaceFraming {
         val floorColor = when (place.floorKind) {
             PlaceFloorKind.CONCRETE -> Triple(0.020, 0.020, 0.025)
             PlaceFloorKind.EARTH -> Triple(0.024, 0.019, 0.014)
+            PlaceFloorKind.CLAY -> Triple(0.026, 0.018, 0.012)
             PlaceFloorKind.SAND -> Triple(0.030, 0.026, 0.018)
+            PlaceFloorKind.GRAVEL -> Triple(0.026, 0.025, 0.023)
             PlaceFloorKind.WATER -> Triple(0.010, 0.014, 0.018)
             PlaceFloorKind.WOOD -> Triple(0.022, 0.016, 0.011)
             PlaceFloorKind.TILE -> Triple(0.024, 0.024, 0.026)
             PlaceFloorKind.STONE -> Triple(0.021, 0.021, 0.022)
+            PlaceFloorKind.MARBLE -> Triple(0.026, 0.026, 0.027)
+            PlaceFloorKind.ASPHALT -> Triple(0.012, 0.012, 0.013)
+            PlaceFloorKind.METAL -> Triple(0.018, 0.018, 0.019)
         }
         val roughness = if (place.floorKind == PlaceFloorKind.WATER) 0.25 else 0.95
         return Room(
@@ -118,10 +122,9 @@ object WolfPlaceFraming {
             halfDepth = radius,
             ceilingMeters = place.ceilingMeters,
             figureZ = figureZ,
-            wallColor = place.wallColor,
+            wallColor = place.wallAlbedo,
             floorColor = floorColor,
             floorRoughness = roughness,
-            plankCount = place.plankCount,
             furnitureCount = place.furnitureCount,
             fogDensity = place.fogDensity
         )

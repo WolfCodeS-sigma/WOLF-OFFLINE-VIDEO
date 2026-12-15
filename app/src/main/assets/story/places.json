@@ -1,129 +1,1053 @@
 {
-  "version": 1,
-  "note": "The place catalog of R-3.15. One builder reads these parameters; a place outside the four categories is rejected. This file carries the first ten records from the plan's own vocabulary; the full fifty-five record list is still owed by the plan and is tracked in the map, not invented here.",
+  "version": 2,
+  "source": "docs/data/places-68.json (approved 13 December 2026, 5:00 PM)",
+  "note": "The fifty-five environments of the approved catalog, reshaped for the renderer. Props, the alias and the wildcard stay in the approved file: they are not environments. Nothing on these records is invented; see scripts/build-places-asset.py for the only translations applied.",
+  "countEnv": 55,
   "places": [
     {
-      "id": "place-corridor-narrow",
-      "displayName": "ممر ضيق",
+      "id": "place-02",
+      "ar": "أوضة",
       "category": "narrow-closed",
-      "narrowKind": "corridor-well",
-      "radiusMeters": 1.6,
-      "ceilingMeters": 4.0,
-      "wallColor": [0.012, 0.012, 0.014],
-      "floorKind": "concrete",
-      "plankCount": 0,
-      "fogDensity": 0.02,
-      "furnitureCount": 0
+      "radiusMeters": 1.9,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#6E6157",
+      "wallAlbedo": [
+        0.01491,
+        0.01143,
+        0.00911
+      ],
+      "fogDensity": 0.16,
+      "furnitureCount": 3,
+      "light": "علوي متوسط"
     },
     {
-      "id": "place-well-shaft",
-      "displayName": "بئر",
+      "id": "place-03",
+      "ar": "أوضة نوم",
       "category": "narrow-closed",
-      "narrowKind": "corridor-well",
-      "radiusMeters": 1.5,
-      "ceilingMeters": 4.0,
-      "wallColor": [0.010, 0.011, 0.012],
-      "floorKind": "stone",
-      "plankCount": 0,
-      "fogDensity": 0.03,
-      "furnitureCount": 1
-    },
-    {
-      "id": "place-closed-room",
-      "displayName": "غرفة مغلقة",
-      "category": "narrow-closed",
-      "narrowKind": "closed-room",
       "radiusMeters": 2.0,
       "ceilingMeters": 3.0,
-      "wallColor": [0.012, 0.011, 0.010],
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
       "floorKind": "wood",
-      "plankCount": 6,
-      "fogDensity": 0.02,
-      "furnitureCount": 2
+      "wallHex": "#6B5B4A",
+      "wallAlbedo": [
+        0.01589,
+        0.01131,
+        0.0074
+      ],
+      "fogDensity": 0.15,
+      "furnitureCount": 4,
+      "light": "علوي خافت"
     },
     {
-      "id": "place-hall",
-      "displayName": "قاعة",
+      "id": "place-04",
+      "ar": "صالة",
       "category": "wide-closed",
-      "radiusMeters": 4.5,
-      "ceilingMeters": 3.6,
-      "wallColor": [0.011, 0.011, 0.013],
+      "radiusMeters": 3.6,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
       "floorKind": "tile",
-      "plankCount": 0,
-      "fogDensity": 0.03,
-      "furnitureCount": 4
+      "wallHex": "#7A6E5F",
+      "wallAlbedo": [
+        0.01449,
+        0.01161,
+        0.00852
+      ],
+      "fogDensity": 0.2,
+      "furnitureCount": 6,
+      "light": "علوي متوسط"
     },
     {
-      "id": "place-hospital-ward",
-      "displayName": "عنبر مستشفى",
-      "category": "wide-closed",
-      "radiusMeters": 5.0,
-      "ceilingMeters": 3.2,
-      "wallColor": [0.014, 0.015, 0.014],
-      "floorKind": "tile",
-      "plankCount": 0,
-      "fogDensity": 0.03,
-      "furnitureCount": 5
-    },
-    {
-      "id": "place-basement",
-      "displayName": "قبو",
-      "category": "wide-closed",
-      "radiusMeters": 3.2,
-      "ceilingMeters": 2.6,
-      "wallColor": [0.010, 0.010, 0.011],
-      "floorKind": "earth",
-      "plankCount": 0,
-      "fogDensity": 0.05,
-      "furnitureCount": 3
-    },
-    {
-      "id": "place-cellar-passage",
-      "displayName": "سرداب",
+      "id": "place-05",
+      "ar": "مطبخ",
       "category": "wide-closed",
       "radiusMeters": 3.0,
-      "ceilingMeters": 2.4,
-      "wallColor": [0.009, 0.009, 0.010],
-      "floorKind": "stone",
-      "plankCount": 0,
-      "fogDensity": 0.06,
-      "furnitureCount": 2
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#8A8578",
+      "wallAlbedo": [
+        0.01296,
+        0.01196,
+        0.00958
+      ],
+      "fogDensity": 0.18,
+      "furnitureCount": 5,
+      "light": "علوي قوي"
     },
     {
-      "id": "place-threshing-floor",
-      "displayName": "الجرن",
+      "id": "place-06",
+      "ar": "حمام",
+      "category": "narrow-closed",
+      "radiusMeters": 1.6,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#9AA0A0",
+      "wallAlbedo": [
+        0.01122,
+        0.01221,
+        0.01221
+      ],
+      "fogDensity": 0.22,
+      "furnitureCount": 2,
+      "light": "علوي قوي"
+    },
+    {
+      "id": "place-07",
+      "ar": "طرقة",
+      "category": "narrow-closed",
+      "radiusMeters": 1.5,
+      "ceilingMeters": 4.0,
+      "heightBasis": "ممر أو بئر",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#5C5349",
+      "wallAlbedo": [
+        0.01436,
+        0.01161,
+        0.00894
+      ],
+      "fogDensity": 0.24,
+      "furnitureCount": 1,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-09",
+      "ar": "سطح",
+      "category": "wide-closed",
+      "radiusMeters": 3.8,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "open",
+      "floorKind": "concrete",
+      "wallHex": "#3F3B36",
+      "wallAlbedo": [
+        0.0134,
+        0.01179,
+        0.00995
+      ],
+      "fogDensity": 0.3,
+      "furnitureCount": 3,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-10",
+      "ar": "بلكونة",
+      "category": "narrow-closed",
+      "radiusMeters": 1.5,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "open",
+      "floorKind": "tile",
+      "wallHex": "#4A4640",
+      "wallAlbedo": [
+        0.01324,
+        0.01184,
+        0.00991
+      ],
+      "fogDensity": 0.28,
+      "furnitureCount": 1,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-11",
+      "ar": "جراج",
+      "category": "wide-closed",
+      "radiusMeters": 4.2,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "concrete",
+      "wallHex": "#3B3936",
+      "wallAlbedo": [
+        0.01273,
+        0.01191,
+        0.01074
+      ],
+      "fogDensity": 0.26,
+      "furnitureCount": 5,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-12",
+      "ar": "قبو",
+      "category": "abandoned-dark",
+      "radiusMeters": 3.4,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "covered",
+      "floorKind": "stone",
+      "wallHex": "#2B2724",
+      "wallAlbedo": [
+        0.01386,
+        0.01164,
+        0.01012
+      ],
+      "fogDensity": 0.48,
+      "furnitureCount": 5,
+      "light": "محيطي فقط"
+    },
+    {
+      "id": "place-13",
+      "ar": "مخزن",
+      "category": "narrow-closed",
+      "radiusMeters": 2.0,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "concrete",
+      "wallHex": "#4B4640",
+      "wallAlbedo": [
+        0.01352,
+        0.01177,
+        0.00985
+      ],
+      "fogDensity": 0.28,
+      "furnitureCount": 6,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-15",
+      "ar": "بيت",
+      "category": "wide-closed",
+      "radiusMeters": 4.6,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#6A6053",
+      "wallAlbedo": [
+        0.01435,
+        0.01164,
+        0.00861
+      ],
+      "fogDensity": 0.24,
+      "furnitureCount": 7,
+      "light": "علوي متوسط"
+    },
+    {
+      "id": "place-16",
+      "ar": "شقة",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#706556",
+      "wallAlbedo": [
+        0.01448,
+        0.01163,
+        0.00832
+      ],
+      "fogDensity": 0.22,
+      "furnitureCount": 8,
+      "light": "علوي متوسط"
+    },
+    {
+      "id": "place-17",
+      "ar": "عمارة",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "concrete",
+      "wallHex": "#55504A",
+      "wallAlbedo": [
+        0.01335,
+        0.01179,
+        0.01007
+      ],
+      "fogDensity": 0.26,
+      "furnitureCount": 6,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-18",
+      "ar": "عمارة مهجورة",
+      "category": "abandoned-dark",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "covered",
+      "floorKind": "concrete",
+      "wallHex": "#2E2A27",
+      "wallAlbedo": [
+        0.01376,
+        0.01166,
+        0.01022
+      ],
+      "fogDensity": 0.52,
+      "furnitureCount": 7,
+      "light": "علوي خافت جدًا"
+    },
+    {
+      "id": "place-19",
+      "ar": "بيت مهجور",
+      "category": "abandoned-dark",
+      "radiusMeters": 4.4,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "covered",
+      "floorKind": "wood",
+      "wallHex": "#332C25",
+      "wallAlbedo": [
+        0.01505,
+        0.01145,
+        0.00841
+      ],
+      "fogDensity": 0.5,
+      "furnitureCount": 8,
+      "light": "علوي خافت جدًا"
+    },
+    {
+      "id": "place-20",
+      "ar": "حوش",
+      "category": "wide-closed",
+      "radiusMeters": 4.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "open",
+      "floorKind": "earth",
+      "wallHex": "#6B6252",
+      "wallAlbedo": [
+        0.01415,
+        0.01175,
+        0.00812
+      ],
+      "fogDensity": 0.26,
+      "furnitureCount": 4,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-22",
+      "ar": "ترعة",
       "category": "open-agri-water",
       "radiusMeters": 6.5,
-      "ceilingMeters": 8.0,
-      "wallColor": [0.008, 0.008, 0.009],
-      "floorKind": "earth",
-      "plankCount": 0,
-      "fogDensity": 0.12,
-      "furnitureCount": 2
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "water",
+      "wallHex": "#2F3A33",
+      "wallAlbedo": [
+        0.00882,
+        0.01312,
+        0.01027
+      ],
+      "fogDensity": 0.62,
+      "furnitureCount": 2,
+      "light": "قمر بارد خافت جدًا"
     },
     {
-      "id": "place-field",
-      "displayName": "حقل",
-      "category": "open-agri-water",
-      "radiusMeters": 7.5,
-      "ceilingMeters": 9.0,
-      "wallColor": [0.007, 0.008, 0.009],
-      "floorKind": "earth",
-      "plankCount": 0,
-      "fogDensity": 0.12,
-      "furnitureCount": 1
-    },
-    {
-      "id": "place-canal",
-      "displayName": "ترعة",
+      "id": "place-23",
+      "ar": "غيط",
       "category": "open-agri-water",
       "radiusMeters": 8.0,
-      "ceilingMeters": 10.0,
-      "wallColor": [0.006, 0.007, 0.008],
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "earth",
+      "wallHex": "#3E4432",
+      "wallAlbedo": [
+        0.01073,
+        0.01287,
+        0.0071
+      ],
+      "fogDensity": 0.58,
+      "furnitureCount": 3,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-24",
+      "ar": "جرن",
+      "category": "open-agri-water",
+      "radiusMeters": 7.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "stone",
+      "wallHex": "#5A5348",
+      "wallAlbedo": [
+        0.0139,
+        0.01176,
+        0.00881
+      ],
+      "fogDensity": 0.6,
+      "furnitureCount": 3,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-26",
+      "ar": "حظيرة",
+      "category": "wide-closed",
+      "radiusMeters": 3.8,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "earth",
+      "wallHex": "#514838",
+      "wallAlbedo": [
+        0.0148,
+        0.01166,
+        0.00712
+      ],
+      "fogDensity": 0.34,
+      "furnitureCount": 5,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-28",
+      "ar": "ساقية",
+      "category": "open-agri-water",
+      "radiusMeters": 6.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
       "floorKind": "water",
-      "plankCount": 0,
-      "fogDensity": 0.12,
-      "furnitureCount": 1
+      "wallHex": "#333A30",
+      "wallAlbedo": [
+        0.01007,
+        0.01288,
+        0.00899
+      ],
+      "fogDensity": 0.62,
+      "furnitureCount": 4,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-29",
+      "ar": "مصرف",
+      "category": "open-agri-water",
+      "radiusMeters": 7.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "water",
+      "wallHex": "#2C3630",
+      "wallAlbedo": [
+        0.00892,
+        0.01307,
+        0.01047
+      ],
+      "fogDensity": 0.64,
+      "furnitureCount": 2,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-30",
+      "ar": "شارع",
+      "category": "open-agri-water",
+      "radiusMeters": 7.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "asphalt",
+      "wallHex": "#33333A",
+      "wallAlbedo": [
+        0.01176,
+        0.01176,
+        0.01504
+      ],
+      "fogDensity": 0.55,
+      "furnitureCount": 5,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-31",
+      "ar": "طريق ريفي",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "earth",
+      "wallHex": "#3A3830",
+      "wallAlbedo": [
+        0.01288,
+        0.01204,
+        0.009
+      ],
+      "fogDensity": 0.6,
+      "furnitureCount": 4,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-32",
+      "ar": "طريق صحراوي",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "sand",
+      "wallHex": "#4A4438",
+      "wallAlbedo": [
+        0.01399,
+        0.01181,
+        0.00808
+      ],
+      "fogDensity": 0.58,
+      "furnitureCount": 3,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-33",
+      "ar": "زقاق",
+      "category": "narrow-closed",
+      "radiusMeters": 1.5,
+      "ceilingMeters": 4.0,
+      "heightBasis": "ممر أو بئر",
+      "ceiling": "open",
+      "floorKind": "stone",
+      "wallHex": "#4A453E",
+      "wallAlbedo": [
+        0.01356,
+        0.01178,
+        0.00954
+      ],
+      "fogDensity": 0.3,
+      "furnitureCount": 2,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-34",
+      "ar": "ميدان",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "asphalt",
+      "wallHex": "#3A3A40",
+      "wallAlbedo": [
+        0.01182,
+        0.01182,
+        0.01432
+      ],
+      "fogDensity": 0.56,
+      "furnitureCount": 4,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-35",
+      "ar": "كوبري",
+      "category": "open-agri-water",
+      "radiusMeters": 7.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "concrete",
+      "wallHex": "#3F3F44",
+      "wallAlbedo": [
+        0.01186,
+        0.01186,
+        0.01379
+      ],
+      "fogDensity": 0.6,
+      "furnitureCount": 3,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-36",
+      "ar": "نفق",
+      "category": "abandoned-dark",
+      "radiusMeters": 2.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "covered",
+      "floorKind": "concrete",
+      "wallHex": "#26262A",
+      "wallAlbedo": [
+        0.01183,
+        0.01183,
+        0.01414
+      ],
+      "fogDensity": 0.55,
+      "furnitureCount": 3,
+      "light": "علوي خافت جدًا"
+    },
+    {
+      "id": "place-37",
+      "ar": "بحر",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "water",
+      "wallHex": "#1E2A30",
+      "wallAlbedo": [
+        0.00726,
+        0.01295,
+        0.01653
+      ],
+      "fogDensity": 0.7,
+      "furnitureCount": 0,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-38",
+      "ar": "نهر",
+      "category": "open-agri-water",
+      "radiusMeters": 7.5,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "water",
+      "wallHex": "#26332F",
+      "wallAlbedo": [
+        0.00779,
+        0.01331,
+        0.01143
+      ],
+      "fogDensity": 0.66,
+      "furnitureCount": 2,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-39",
+      "ar": "شاطئ",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "sand",
+      "wallHex": "#4A4638",
+      "wallAlbedo": [
+        0.01342,
+        0.01201,
+        0.00775
+      ],
+      "fogDensity": 0.62,
+      "furnitureCount": 3,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-41",
+      "ar": "جامع",
+      "category": "wide-closed",
+      "radiusMeters": 4.4,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "marble",
+      "wallHex": "#5E574B",
+      "wallAlbedo": [
+        0.01384,
+        0.01179,
+        0.0087
+      ],
+      "fogDensity": 0.22,
+      "furnitureCount": 5,
+      "light": "علوي متوسط"
+    },
+    {
+      "id": "place-42",
+      "ar": "كنيسة",
+      "category": "wide-closed",
+      "radiusMeters": 4.2,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "stone",
+      "wallHex": "#4F4A42",
+      "wallAlbedo": [
+        0.01349,
+        0.01182,
+        0.0094
+      ],
+      "fogDensity": 0.26,
+      "furnitureCount": 6,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-43",
+      "ar": "مقبرة",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "earth",
+      "wallHex": "#3B3A32",
+      "wallAlbedo": [
+        0.01254,
+        0.01213,
+        0.00914
+      ],
+      "fogDensity": 0.66,
+      "furnitureCount": 8,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-44",
+      "ar": "مدفن",
+      "category": "abandoned-dark",
+      "radiusMeters": 1.8,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "covered",
+      "floorKind": "stone",
+      "wallHex": "#2A2622",
+      "wallAlbedo": [
+        0.01393,
+        0.01166,
+        0.00963
+      ],
+      "fogDensity": 0.56,
+      "furnitureCount": 2,
+      "light": "محيطي فقط"
+    },
+    {
+      "id": "place-45",
+      "ar": "مشرحة",
+      "category": "wide-closed",
+      "radiusMeters": 3.4,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#8A8F8C",
+      "wallAlbedo": [
+        0.01132,
+        0.01223,
+        0.01168
+      ],
+      "fogDensity": 0.24,
+      "furnitureCount": 5,
+      "light": "علوي قوي"
+    },
+    {
+      "id": "place-46",
+      "ar": "مستشفى",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#7E8480",
+      "wallAlbedo": [
+        0.01113,
+        0.01231,
+        0.01151
+      ],
+      "fogDensity": 0.26,
+      "furnitureCount": 7,
+      "light": "علوي قوي"
+    },
+    {
+      "id": "place-47",
+      "ar": "مدرسة",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#6E7268",
+      "wallAlbedo": [
+        0.01144,
+        0.01235,
+        0.01016
+      ],
+      "fogDensity": 0.28,
+      "furnitureCount": 8,
+      "light": "علوي متوسط"
+    },
+    {
+      "id": "place-48",
+      "ar": "مصنع",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "concrete",
+      "wallHex": "#45423C",
+      "wallAlbedo": [
+        0.01301,
+        0.01191,
+        0.00988
+      ],
+      "fogDensity": 0.34,
+      "furnitureCount": 9,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-49",
+      "ar": "مخبز",
+      "category": "wide-closed",
+      "radiusMeters": 3.0,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#6A5F4E",
+      "wallAlbedo": [
+        0.01466,
+        0.01164,
+        0.00775
+      ],
+      "fogDensity": 0.28,
+      "furnitureCount": 5,
+      "light": "علوي قوي"
+    },
+    {
+      "id": "place-50",
+      "ar": "محل",
+      "category": "wide-closed",
+      "radiusMeters": 3.0,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "tile",
+      "wallHex": "#5E5648",
+      "wallAlbedo": [
+        0.01413,
+        0.01175,
+        0.00818
+      ],
+      "fogDensity": 0.26,
+      "furnitureCount": 5,
+      "light": "علوي متوسط"
+    },
+    {
+      "id": "place-51",
+      "ar": "سوق",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "open",
+      "floorKind": "earth",
+      "wallHex": "#554C3C",
+      "wallAlbedo": [
+        0.01468,
+        0.01168,
+        0.0073
+      ],
+      "fogDensity": 0.32,
+      "furnitureCount": 9,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-52",
+      "ar": "مقهى",
+      "category": "wide-closed",
+      "radiusMeters": 3.4,
+      "ceilingMeters": 3.0,
+      "heightBasis": "غرفة مقفولة",
+      "ceiling": "covered",
+      "floorKind": "wood",
+      "wallHex": "#4E4234",
+      "wallAlbedo": [
+        0.01586,
+        0.01134,
+        0.00715
+      ],
+      "fogDensity": 0.28,
+      "furnitureCount": 6,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-53",
+      "ar": "محطة",
+      "category": "wide-closed",
+      "radiusMeters": 5.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "concrete",
+      "wallHex": "#4A4842",
+      "wallAlbedo": [
+        0.01267,
+        0.01199,
+        0.01008
+      ],
+      "fogDensity": 0.3,
+      "furnitureCount": 5,
+      "light": "علوي متوسط"
+    },
+    {
+      "id": "place-54",
+      "ar": "أتوبيس",
+      "category": "narrow-closed",
+      "radiusMeters": 2.0,
+      "ceilingMeters": 3.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "metal",
+      "wallHex": "#3A3A3E",
+      "wallAlbedo": [
+        0.01188,
+        0.01188,
+        0.01353
+      ],
+      "fogDensity": 0.3,
+      "furnitureCount": 6,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-55",
+      "ar": "ميكروباص",
+      "category": "narrow-closed",
+      "radiusMeters": 1.8,
+      "ceilingMeters": 3.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "metal",
+      "wallHex": "#3E3E42",
+      "wallAlbedo": [
+        0.01189,
+        0.01189,
+        0.01344
+      ],
+      "fogDensity": 0.3,
+      "furnitureCount": 5,
+      "light": "علوي خافت"
+    },
+    {
+      "id": "place-57",
+      "ar": "قطار",
+      "category": "narrow-closed",
+      "radiusMeters": 1.6,
+      "ceilingMeters": 3.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "metal",
+      "wallHex": "#3C3C40",
+      "wallAlbedo": [
+        0.01188,
+        0.01188,
+        0.01348
+      ],
+      "fogDensity": 0.28,
+      "furnitureCount": 6,
+      "light": "علوي متوسط"
+    },
+    {
+      "id": "place-58",
+      "ar": "أسانسير",
+      "category": "narrow-closed",
+      "radiusMeters": 1.5,
+      "ceilingMeters": 3.0,
+      "heightBasis": "اجتهاد",
+      "ceiling": "covered",
+      "floorKind": "metal",
+      "wallHex": "#4A4A4E",
+      "wallAlbedo": [
+        0.0119,
+        0.0119,
+        0.01324
+      ],
+      "fogDensity": 0.26,
+      "furnitureCount": 0,
+      "light": "علوي قوي"
+    },
+    {
+      "id": "place-59",
+      "ar": "صحراء",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "sand",
+      "wallHex": "#4E4838",
+      "wallAlbedo": [
+        0.01398,
+        0.01189,
+        0.00726
+      ],
+      "fogDensity": 0.56,
+      "furnitureCount": 0,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-60",
+      "ar": "جبل",
+      "category": "open-agri-water",
+      "radiusMeters": 8.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "stone",
+      "wallHex": "#403C36",
+      "wallAlbedo": [
+        0.01341,
+        0.01182,
+        0.00965
+      ],
+      "fogDensity": 0.54,
+      "furnitureCount": 5,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-61",
+      "ar": "كهف",
+      "category": "abandoned-dark",
+      "radiusMeters": 4.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "covered",
+      "floorKind": "stone",
+      "wallHex": "#22201E",
+      "wallAlbedo": [
+        0.01309,
+        0.01182,
+        0.01062
+      ],
+      "fogDensity": 0.58,
+      "furnitureCount": 5,
+      "light": "محيطي فقط"
+    },
+    {
+      "id": "place-63",
+      "ar": "أرض فضاء",
+      "category": "open-agri-water",
+      "radiusMeters": 7.0,
+      "ceilingMeters": 4.0,
+      "heightBasis": "مفتوح أو مهجور",
+      "ceiling": "open",
+      "floorKind": "earth",
+      "wallHex": "#4A4438",
+      "wallAlbedo": [
+        0.01399,
+        0.01181,
+        0.00808
+      ],
+      "fogDensity": 0.58,
+      "furnitureCount": 2,
+      "light": "قمر بارد خافت جدًا"
+    },
+    {
+      "id": "place-68",
+      "ar": "بئر",
+      "category": "narrow-closed",
+      "radiusMeters": 1.5,
+      "ceilingMeters": 4.0,
+      "heightBasis": "ممر أو بئر",
+      "ceiling": "open",
+      "floorKind": "stone",
+      "wallHex": "#2E2A26",
+      "wallAlbedo": [
+        0.01379,
+        0.01169,
+        0.00979
+      ],
+      "fogDensity": 0.34,
+      "furnitureCount": 1,
+      "light": "قمر بارد خافت جدًا"
     }
   ]
 }

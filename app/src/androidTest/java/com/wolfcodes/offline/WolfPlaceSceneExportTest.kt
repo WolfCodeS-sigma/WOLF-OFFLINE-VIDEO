@@ -31,7 +31,7 @@ class WolfPlaceSceneExportTest {
     /** Eight frames is 0.33 s of film: enough to decode and compare, cheap to render. */
     private val probeFrames = 8
 
-    private val places = listOf("place-hall", "place-corridor-narrow")
+    private val places = listOf("place-04", "place-07")
 
     @Test
     fun twoPlacesRenderTwoDifferentRooms() {

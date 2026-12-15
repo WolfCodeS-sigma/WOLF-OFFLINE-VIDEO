@@ -399,24 +399,6 @@ internal class WolfFilamentShotRenderer(
         addRenderable(boxMesh(-halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f)
         addRenderable(boxMesh(halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f)
         addRenderable(boxMesh(0f, ceiling, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f), wallColor, 0.9f, 0f)
-        // Floorboards: narrow, long, slightly proud of the floor so they read as planks
-        // rather than as a texture that is not there.
-        for (index in 0 until framing.plankCount) {
-            val span = halfWidth * 2f
-            val plankWidth = span / (framing.plankCount.coerceAtLeast(1) * 1.6f)
-            val x = -halfWidth + plankWidth + index * (plankWidth * 1.6f)
-            addRenderable(
-                boxMesh(x, 0.005f, 0f, plankWidth, 0.01f, halfDepth * 1.8f),
-                floatArrayOf(
-                    (floorColor[0] * 1.4f),
-                    (floorColor[1] * 1.3f),
-                    (floorColor[2] * 1.2f),
-                    1f
-                ),
-                0.9f,
-                0f
-            )
-        }
         // Furniture as visual obstacles (R-3.14): plain blocks low enough to hide behind,
         // placed toward the camera side so they break the sightline to the figure.
         for (index in 0 until framing.furnitureCount) {
