@@ -17,51 +17,8 @@ permissions:
   contents: write
 
 jobs:
-  announce:
-    name: Mark that this run started
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref_name }}
-      - name: Commit a start marker to the branch
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          mkdir -p evidence
-          {
-            echo "run_id: ${{ github.run_id }}"
-            echo "run_number: ${{ github.run_number }}"
-            echo "sha: ${{ github.sha }}"
-            echo "started_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          } > evidence/run-started.txt
-          git config user.name "wolf-ci"
-          git config user.email "ci@wolfcodes.local"
-          # Two workflows push to this branch, so a plain push here races and fails the
-          # whole run before the tests even start. The marker is bookkeeping: retry it, and
-          # never let it stop the render.
-          for attempt in 1 2 3 4 5 6; do
-            git fetch --quiet origin || true
-            git reset --quiet --mixed "origin/${{ github.ref_name }}" || true
-            git add -f evidence/run-started.txt
-            if git diff --cached --quiet; then
-              echo "Nothing to announce."
-              exit 0
-            fi
-            git commit -q -m "ci: filament shot run started (${{ github.run_number }})" || true
-            if git push --quiet origin "HEAD:${{ github.ref_name }}"; then
-              echo "Announced on attempt $attempt."
-              exit 0
-            fi
-            echo "Push rejected on attempt $attempt; retrying."
-            sleep $((attempt * 4))
-          done
-          echo "Could not announce after 6 attempts; continuing anyway."
-
   filament-shot:
     name: Render one Filament shot on an Android 12 emulator and commit the MP4
-    needs: announce
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -173,27 +130,6 @@ jobs:
             echo "== $log"
             grep -aE "WolfFilamentShot|WolfFilamentProbe|Filament: |AssertionError" "$log" | tail -60 || true
           done
-
-      - name: Commit evidence to the branch
-        if: always()
-        run: |
-          set -euo pipefail
-          git config user.name "wolf-ci"
-          git config user.email "ci@wolfcodes.local"
-          # The branch tip may have moved while this run was going, so rebuild the
-          # commit on top of the current tip instead of merging anything.
-          git fetch --quiet origin
-          # --mixed moves the branch tip onto the remote one and leaves the working tree
-          # alone, so the evidence pulled from the device in this run survives. A checkout
-          # here would restore the previous run's tracked evidence files over the fresh ones.
-          git reset --quiet --mixed "origin/${{ github.ref_name }}"
-          git add -f evidence
-          if git diff --cached --quiet; then
-            echo "No evidence to commit."
-            exit 0
-          fi
-          git commit -q -m "ci: filament single shot evidence (${{ github.run_number }})"
-          git push --quiet origin "HEAD:${{ github.ref_name }}"
 
       - name: Upload evidence artifact
         if: always()

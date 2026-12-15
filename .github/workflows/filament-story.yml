@@ -210,30 +210,16 @@ jobs:
                   len(paths), sorted(requested), full, expected, frames, duration, fps, out.name), encoding='utf-8')
           PY
 
-      - name: Commit the film to the branch
-        run: |
-          set -euo pipefail
-          git config user.name "wolf-ci"
-          git config user.email "ci@wolfcodes.local"
-          for attempt in 1 2 3 4 5 6 7 8; do
-            git fetch --quiet origin
-            git reset --quiet --mixed "origin/${{ github.ref_name }}"
-            # One of the two films never exists - a partial run has no full film and the
-            # other way round - and `git add` fails the whole step if any path is missing.
-            git add -f evidence/story/WOLF-story-16x9.mp4 2>/dev/null || true
-            git add -f evidence/story/WOLF-story-partial.mp4 2>/dev/null || true
-            git add -f evidence/story/film/assembly-report.txt 2>/dev/null || true
-            if git diff --cached --quiet; then
-              echo "No film to commit."
-              exit 0
-            fi
-            git commit -q -m "ci: assembled story film (${{ github.run_number }})"
-            if git push --quiet origin "HEAD:${{ github.ref_name }}"; then
-              echo "Film committed on attempt $attempt."
-              exit 0
-            fi
-            echo "Push rejected on attempt $attempt; retrying."
-            sleep $((attempt * 5))
-          done
-          echo "Could not commit the film after 8 attempts." >&2
-          exit 1
+      - name: Upload the film as an artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          # The branch stays code only. A 50 MB film in git is 50 MB in every clone
+          # forever, and the film is regenerable.
+          name: wolf-story-film
+          path: |
+            evidence/story/WOLF-story-16x9.mp4
+            evidence/story/WOLF-story-partial.mp4
+            evidence/story/film/assembly-report.txt
+          if-no-files-found: warn
+          retention-days: 14
