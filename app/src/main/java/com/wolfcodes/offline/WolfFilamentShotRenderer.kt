@@ -65,6 +65,29 @@ internal class WolfFilamentShotRenderer(
 ) {
     /** The room and camera solved from [place]. */
     private val framing: WolfPlaceFraming.Room = WolfPlaceFraming.roomFor(place)
+
+    /**
+     * The key light's position, kept inside the room.
+     *
+     * The graded position is (1.8, 3.2, -1.6). A place whose radius is smaller than that
+     * puts the key outside its own wall, and with shadows on the wall then blocks all of the
+     * light: a 1.5 m corridor rendered completely black. The position is scaled down with the
+     * room instead, keeping the same direction, so the shadow still falls back and left.
+     */
+    private val keyX: Float
+    private val keyY: Float
+    private val keyZ: Float
+    init {
+        val halfWidth = framing.halfWidth
+        val ceiling = framing.ceilingMeters
+        // How much of the graded position fits inside this room, as a fraction.
+        val fitX = (0.6 * halfWidth / 1.8).coerceAtMost(1.0)
+        val fitY = (0.8 * ceiling / 3.2).coerceAtMost(1.0)
+        val fitZ = (0.45 * framing.halfDepth / 1.6).coerceAtMost(1.0)
+        keyX = (KEY_X * fitX).toFloat()
+        keyY = (KEY_Y * fitY).toFloat()
+        keyZ = (framing.figureZ + (KEY_Z - (-3.2f)) * fitZ * 1.0).toFloat()
+    }
     private class Mesh(
         val vertexBuffer: VertexBuffer,
         val indexBuffer: IndexBuffer,
@@ -352,7 +375,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(
             TAG,
             "stage: key band $band intensity=${KEY_LEVELS[band]} shadows=true at " +
-                "($KEY_X, $KEY_Y, $KEY_Z) falloff=$KEY_FALLOFF"
+                "($keyX, $keyY, $keyZ) falloff=$KEY_FALLOFF"
         )
     }
 
@@ -526,7 +549,7 @@ internal class WolfFilamentShotRenderer(
                 // from the rim light instead of from the key.
                 .color(0.95f, 0.90f, 0.84f)
                 .intensity(KEY_LEVELS[band])
-                .position(KEY_X, KEY_Y, KEY_Z)
+                .position(keyX, keyY, keyZ)
                 .falloff(KEY_FALLOFF)
                 .castShadows(true)
                 .build(engine, entity)
@@ -952,7 +975,13 @@ internal class WolfFilamentShotRenderer(
          */
         private val KEY_LEVELS = floatArrayOf(1_800_000f)
 
-        /** The key sits high on the camera side so the cast shadow runs back and left. */
+        /**
+         * Where the key sits in the reference room: high on the camera side so the cast
+         * shadow runs back and left. This is the position the shot was graded at, and it is
+         * only correct for a room big enough to contain it. A place smaller than that puts
+         * the key outside its wall, where the wall blocks every photon and the room renders
+         * black - which is exactly what the narrow corridor did.
+         */
         private const val KEY_X = 1.8f
         private const val KEY_Y = 3.2f
         private const val KEY_Z = -1.6f
