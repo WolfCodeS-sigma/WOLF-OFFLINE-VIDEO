@@ -35,9 +35,9 @@ data class CharacterBox(
 /**
  * Finds the character in [bitmap] by its warm skin tone.
  *
- * The thresholds are deliberately loose on brightness and strict on warmth: the key light
- * falls off across the body, so the far arm is much darker than the lit shoulder, but the
- * red-over-blue gap holds across the whole figure and is ~0 on the grey floor.
+ * The thresholds are strict on brightness and loose on warmth: the key light falls off
+ * across the body, so the far arm is much darker than the lit shoulder, but the figure stays
+ * far brighter than a wall whose albedo is 0.012.
  */
 fun measureCharacter(bitmap: Bitmap): CharacterBox {
     val width = bitmap.width
@@ -58,7 +58,11 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
             val r = (pixel shr 16) and 0xFF
             val g = (pixel shr 8) and 0xFF
             val b = pixel and 0xFF
-            if (r >= 90 && r - b >= 18 && r - g >= 6) {
+            // The walls and the floor now carry the catalog's own hue, which is warm brown,
+            // so warmth alone finds the room instead of the figure. Skin is far brighter
+            // than any of those surfaces: the graded walls sit near 40 in sRGB while the lit
+            // figure sits above 150, so the brightness floor is what separates them.
+            if (r >= 110 && r - b >= 20 && r - g >= 8) {
                 warm++
                 if (x < minX) minX = x
                 if (x > maxX) maxX = x

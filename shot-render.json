@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "two places from the approved catalog, key light now solved from the room"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfPlaceSceneExportTest", "note": "two places, figure mask now separates skin from the catalog wall hue"}
