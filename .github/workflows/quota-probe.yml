@@ -1,9 +1,15 @@
 name: Quota probe
 
 # A one-minute job that does nothing. If this cannot start, the account has no
-# Actions minutes left and no emulator run will start either.
+# Actions minutes left and no emulator run will start either. It fires only when
+# quota-probe.txt changes, because a workflow that is not on the default branch
+# cannot be dispatched by hand.
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - 'milestone/**'
+    paths:
+      - 'quota-probe.txt'
 
 permissions:
   contents: read
