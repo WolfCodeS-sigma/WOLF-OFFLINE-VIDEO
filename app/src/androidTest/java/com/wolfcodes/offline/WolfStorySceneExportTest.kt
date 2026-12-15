@@ -50,6 +50,8 @@ class WolfStorySceneExportTest {
         val characterAsset = segment.getString("characterAsset")
         // The place is data: the renderer builds the room and the camera from it.
         val locationId = segment.optString("locationId", WolfFilamentShotExporter.DEFAULT_LOCATION_ID)
+        // The lines that belong to this slice of the scene, in the segment's own frames.
+        val textCues = cuesForSegment(context, scenes, sceneIndex - 1, segment.getInt("scene"), frames)
 
         val spec = WolfFilamentShotExporter.ShotSpec(
             shotId = "STORY-S%02d".format(sceneIndex),
@@ -63,7 +65,8 @@ class WolfStorySceneExportTest {
             aspectRatio = aspectRatio,
             characterAsset = characterAsset,
             frames = frames,
-            locationId = locationId
+            locationId = locationId,
+            textCues = textCues
         )
 
         val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
@@ -156,6 +159,56 @@ class WolfStorySceneExportTest {
         publishToDownloads(
             context,
             File(outputDir, "segment-%02d-report.txt".format(sceneIndex))
+        )
+    }
+
+    /**
+     * The on-screen lines for one segment.
+     *
+     * The story's paragraphs and the plan's scenes line up one to one, so the cues are built
+     * once from the narration's paragraph timing and then sliced to this segment: a segment
+     * covers part of a scene, and it carries only the lines the narration says while it is on
+     * screen.
+     */
+    private fun cuesForSegment(
+        context: Context,
+        segments: org.json.JSONArray,
+        segmentIndex: Int,
+        sceneNumber: Int,
+        segmentFrames: Int
+    ): List<WolfHorrorTypographyEngine.Cue> {
+        val paragraphs = context.assets.open("story/story-ar.txt")
+            .use { it.readBytes().toString(Charsets.UTF_8) }
+            .split("\n")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        val perScene = sortedMapOf<Int, Int>()
+        for (index in 0 until segments.length()) {
+            val record = segments.getJSONObject(index)
+            val scene = record.getInt("scene")
+            perScene[scene] = (perScene[scene] ?: 0) + record.getInt("frames")
+        }
+        val sceneFrames = perScene.values.toList()
+        if (paragraphs.size != sceneFrames.size) {
+            // Without a paragraph for every scene there is no honest timing, so no text is
+            // drawn rather than text on the wrong words.
+            return emptyList()
+        }
+        val plan = WolfStoryTextCues.plan(paragraphs, sceneFrames)
+        // How far into its scene this segment starts.
+        var startInScene = 0
+        for (index in 0 until segmentIndex) {
+            val record = segments.getJSONObject(index)
+            if (record.getInt("scene") == sceneNumber) startInScene += record.getInt("frames")
+        }
+        val sceneIndex = perScene.keys.toList().indexOf(sceneNumber)
+        if (sceneIndex < 0) return emptyList()
+        return WolfStoryTextCues.forSegment(
+            plan = plan,
+            sceneIndex = sceneIndex,
+            sceneFrames = sceneFrames,
+            segmentStartInScene = startInScene,
+            segmentFrames = segmentFrames
         )
     }
 

@@ -162,6 +162,40 @@ object WolfStoryTextCues {
             WolfHorrorTypographyEngine.Motion.WHISPER_FADE
         }
 
+    /**
+     * The cues that belong to one rendered segment, moved into the segment's own frames.
+     *
+     * A segment covers a slice of its scene, and a scene is one paragraph. Cues that start
+     * before the slice or end after it are clipped to it, so the segment carries only the
+     * lines the narration says while that segment is on screen.
+     */
+    fun forSegment(
+        plan: Plan,
+        sceneIndex: Int,
+        sceneFrames: List<Int>,
+        segmentStartInScene: Int,
+        segmentFrames: Int
+    ): List<WolfHorrorTypographyEngine.Cue> {
+        require(sceneIndex in sceneFrames.indices) { "no scene $sceneIndex" }
+        var sceneStart = 0
+        for (index in 0 until sceneIndex) sceneStart += sceneFrames[index]
+        val sceneEnd = sceneStart + sceneFrames[sceneIndex]
+        val segmentStart = sceneStart + segmentStartInScene
+        val segmentEnd = segmentStart + segmentFrames
+        return plan.cues.mapNotNull { cue ->
+            val start = maxOf(cue.startFrame, segmentStart)
+            val end = minOf(cue.endFrameExclusive, segmentEnd)
+            if (end <= start) {
+                null
+            } else {
+                cue.copy(
+                    startFrame = start - segmentStart,
+                    endFrameExclusive = end - segmentStart
+                )
+            }
+        }.filter { it.startFrame < segmentEnd - segmentStart && it.startFrame >= 0 }
+    }
+
     /** The cue showing at [frame], or null when the screen is empty. */
     fun cueAt(cues: List<WolfHorrorTypographyEngine.Cue>, frame: Int): WolfHorrorTypographyEngine.Cue? =
         cues.firstOrNull { frame >= it.startFrame && frame < it.endFrameExclusive }
