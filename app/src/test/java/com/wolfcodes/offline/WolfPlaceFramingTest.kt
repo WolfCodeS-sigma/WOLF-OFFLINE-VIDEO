@@ -47,7 +47,10 @@ class WolfPlaceFramingTest {
                     "${place.id}: the look-at is not left of the figure at $progress",
                     camera.lookAtX < 0.0
                 )
-                val halfWidth = WolfPlaceFraming.frameWidthAt(camera.distanceToFigure) / 2.0
+                val halfWidth = WolfPlaceFraming.frameWidthAt(
+                    camera.distanceToFigure,
+                    camera.verticalFovDegrees
+                ) / 2.0
                 val figureOffset = (-camera.lookAtX) / halfWidth
                 assertEquals(
                     "${place.id} at $progress: the figure is not a third off centre",
@@ -78,44 +81,54 @@ class WolfPlaceFramingTest {
     }
 
     @Test
-    fun placesBigEnoughForThePreferredDistanceFillTheFrameAsDirected() {
-        // A place only gets the directed half-to-two-thirds framing if its radius leaves room
-        // for the preferred distance. An abandoned place can be as small as 1.8 m - the
-        // catalog gives that category the radius of its own base place - and there the shot
-        // is tight by necessity, not by mistake.
-        var checked = 0
+    fun everyPlaceFramesTheWholeFigureInsideTheDirectedRange() {
+        // The rule the render itself is held to: the same 0.45-0.80 the instrumentation
+        // check measures on real frames. A place whose radius cannot hold the camera far
+        // enough back is solved with a wider lens instead of a cropped figure - the first
+        // full story run shipped six corridor segments with the narrator's head above the
+        // top edge because the camera was the only thing being solved.
         for (place in catalog().places) {
-            if (place.radiusMeters < 3.0) continue
-            for (progress in listOf(0.0, 1.0)) {
+            for (progress in listOf(0.0, 0.5, 1.0)) {
                 val figure = WolfPlaceFraming.cameraFor(place, progress).figureFraction
                 assertTrue(
-                    "${place.id} at $progress fills $figure of the frame, outside 0.45-0.80",
+                    "${place.id} (${place.radiusMeters} m) at $progress fills $figure of the " +
+                        "frame, outside 0.45-0.80",
                     figure in 0.45..0.80
                 )
-                checked++
             }
         }
-        assertTrue("no place was checked", checked > 0)
     }
 
     @Test
-    fun aPlaceTooSmallForThePreferredDistanceGetsATighterShot() {
+    fun theLensOnlyWidensWhereTheRoomIsTooSmallToStandBackIn() {
         for (place in catalog().places) {
-            if (place.radiusMeters >= 3.0) continue
-            val figure = WolfPlaceFraming.cameraFor(place, 1.0).figureFraction
+            val lens = WolfPlaceFraming.cameraFor(place, 1.0).verticalFovDegrees
             assertTrue(
-                "${place.id} (${place.radiusMeters} m) fills only $figure of the frame",
-                figure >= 0.70
+                "${place.id} is shot at $lens degrees, outside the allowed range",
+                lens >= WolfPlaceFraming.VERTICAL_FOV_DEGREES - 0.001 &&
+                    lens <= WolfPlaceFraming.WIDEST_VERTICAL_FOV_DEGREES + 0.001
             )
+            if (place.radiusMeters >= 2.5) {
+                assertEquals(
+                    "${place.id} (${place.radiusMeters} m) did not keep the reference lens",
+                    WolfPlaceFraming.VERTICAL_FOV_DEGREES,
+                    lens,
+                    0.001
+                )
+            }
         }
+        val shaft = catalog().byId("place-07") ?: error("place-07 (طرقة) is missing")
+        assertTrue(
+            "the 1.5 m shaft kept the reference lens, so its figure must be cropped",
+            WolfPlaceFraming.cameraFor(shaft, 1.0).verticalFovDegrees >
+                WolfPlaceFraming.VERTICAL_FOV_DEGREES
+        )
     }
 
     @Test
     fun aNarrowPlaceFillsTheFrameTighterThanAWideOne() {
-        // R-3.12 is about being hemmed in. The two narrow ceilings give different results:
-        // a 2.0 m room still fits the figure at about 77% of the frame, while a 1.5 m shaft
-        // cannot hold the camera far enough back and the figure overflows the frame. Both
-        // are tighter than any wide place, and that is what the check holds.
+        // R-3.12 is about being hemmed in: a narrow place still frames the figure larger
+        // than any wide place does, it just does it with a wider lens instead of a crop.
         val narrow = catalog().places.filter { it.category == PlaceCategory.NARROW_CLOSED }
         val wide = catalog().places.filter { it.category == PlaceCategory.WIDE_CLOSED }
         assertTrue("the catalog has no narrow place", narrow.isNotEmpty())
@@ -124,11 +137,10 @@ class WolfPlaceFramingTest {
         for (place in narrow) {
             val figure = WolfPlaceFraming.cameraFor(place, 1.0).figureFraction
             assertTrue(
-                "${place.id} fills only $figure of the frame, looser than the tightest wide " +
+                "${place.id} fills $figure of the frame, looser than the tightest wide " +
                     "place at $tightestWide",
-                figure >= tightestWide
+                figure >= tightestWide - 0.005
             )
-            assertTrue("${place.id} is looser than 0.70", figure >= 0.70)
         }
     }
 

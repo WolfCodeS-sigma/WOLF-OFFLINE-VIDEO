@@ -289,13 +289,19 @@ internal class WolfFilamentShotRenderer(
                 fogColorFromIbl = false
             }
         )
+        // The lens is the place's, not a constant: a room too small to stand back in gets a
+        // wider lens instead of a cropped figure, and every room deep enough keeps the
+        // reference 45 degrees. The push-in does not change it, so it is solved once, at the
+        // closest point of the move.
+        val lens = WolfPlaceFraming.verticalFovFor(place)
         camera.setProjection(
-            45.0,
+            lens,
             width.toDouble() / height.toDouble(),
             0.1,
             100.0,
             Camera.Fov.VERTICAL
         )
+        Log.i(TAG, "stage: lens " + String.format(java.util.Locale.ROOT, "%.1f", lens) + " degrees")
         buildEnvironment()
         Log.i(TAG, "stage: environment built")
         buildEntity()
@@ -690,7 +696,7 @@ internal class WolfFilamentShotRenderer(
     private fun updateCamera(progress: Float) {
         // The push-in is solved from the place: how far the camera can stand is set by the
         // room's radius, and that distance decides how much of the frame the figure fills. A
-        // narrow place ends up tight or cropped, an open field puts the figure at two thirds.
+        // narrow place ends up tight, an open field puts the figure at two thirds.
         // The look-at sits to the left of the figure so it lands on the right third with its
         // shadow running into frame.
         val solved = WolfPlaceFraming.cameraFor(place, progress.toDouble())

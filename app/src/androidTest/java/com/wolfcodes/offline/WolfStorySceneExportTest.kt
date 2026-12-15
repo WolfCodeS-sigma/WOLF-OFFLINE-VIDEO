@@ -94,6 +94,13 @@ class WolfStorySceneExportTest {
         report.appendLine("frames requested: $frames")
         report.appendLine("character asset: $characterAsset")
         report.appendLine("location: $locationId")
+        // The lens and the framed figure height come from the place, so a segment that had
+        // to widen its lens says so in the artifact instead of only in the log.
+        val catalog = WolfPlaceCatalogReader.parse(
+            context.assets.open("story/places.json").use { it.readBytes().toString(Charsets.UTF_8) }
+        )
+        val place = catalog.byId(locationId) ?: error("المكان $locationId مش في الكتالوج")
+        report.appendLine("framing: " + WolfPlaceFraming.describe(place, 1.0))
         report.appendLine("mp4: ${result.file.absolutePath}")
         report.appendLine("bytes: ${result.file.length()}")
         report.appendLine("width: ${result.width} height: ${result.height}")

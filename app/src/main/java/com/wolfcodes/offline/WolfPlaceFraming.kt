@@ -1,5 +1,6 @@
 package com.wolfcodes.offline
 
+import kotlin.math.atan
 import kotlin.math.tan
 
 /**
@@ -20,14 +21,33 @@ object WolfPlaceFraming {
     /** The rendered figure's height in metres, measured from the exported GLB. */
     const val FIGURE_HEIGHT = 1.666
 
-    /** 45 degrees vertical, the projection the shot has always used. */
+    /** 45 degrees vertical: the lens the reference shot was directed with. */
     const val VERTICAL_FOV_DEGREES = 45.0
+
+    /**
+     * The widest lens a place may use.
+     *
+     * A 1.5 m shaft cannot hold the camera far enough back to fit a 1.666 m figure at 45
+     * degrees: the figure fills 1.26 of the frame and its head leaves the top edge. The
+     * framing check caught exactly that on the first full story run (six corridor segments
+     * measured 0.81-0.82 with top=0.000 - a headless narrator). Widening the lens keeps the
+     * whole figure in frame and turns the tightness into the wide-angle look R-3.12's
+     * hemmed-in places are for.
+     */
+    const val WIDEST_VERTICAL_FOV_DEGREES = 60.0
+
+    /** The share of the frame height the figure is framed at when the room forces the lens. */
+    const val FRAMED_FIGURE_FRACTION = 0.72
 
     /** 16:9 for the film. */
     const val ASPECT = 16.0 / 9.0
 
-    /** R-3.10: keep at least this much air between the figure and the wall behind it. */
-    const val FIGURE_WALL_MARGIN = 0.9
+    /**
+     * R-3.10: the entity keeps 40-50 cm of air between its surface and the wall. The old
+     * 0.9 m here was a leftover from the single reference room and cost the narrow places
+     * 0.45 m of camera distance they cannot spare.
+     */
+    const val FIGURE_WALL_MARGIN = 0.45
 
     /** R-3.6: the camera never comes closer to a wall than this. */
     const val CAMERA_WALL_MARGIN = 0.5
@@ -70,6 +90,8 @@ object WolfPlaceFraming {
         val lookAtY: Double,
         val lookAtZ: Double,
         val distanceToFigure: Double,
+        /** The vertical field of view this place is shot with. */
+        val verticalFovDegrees: Double,
         /** The figure's height as a fraction of the frame; above 1.0 means it is cropped. */
         val figureFraction: Double
     )
@@ -96,12 +118,37 @@ object WolfPlaceFraming {
         return (targetLowest + fraction * (targetHighest - targetLowest)).toFloat()
     }
 
-    /** Frame height in metres at a given distance, for a 45-degree vertical field of view. */
-    fun frameHeightAt(distanceMeters: Double): Double =
-        2.0 * distanceMeters * tan(Math.toRadians(VERTICAL_FOV_DEGREES) / 2.0)
+    /** Frame height in metres at a given distance, for a vertical field of view. */
+    fun frameHeightAt(
+        distanceMeters: Double,
+        verticalFovDegrees: Double = VERTICAL_FOV_DEGREES
+    ): Double = 2.0 * distanceMeters * tan(Math.toRadians(verticalFovDegrees) / 2.0)
 
     /** Frame width in metres at a given distance. */
-    fun frameWidthAt(distanceMeters: Double): Double = frameHeightAt(distanceMeters) * ASPECT
+    fun frameWidthAt(
+        distanceMeters: Double,
+        verticalFovDegrees: Double = VERTICAL_FOV_DEGREES
+    ): Double = frameHeightAt(distanceMeters, verticalFovDegrees) * ASPECT
+
+    /**
+     * The lens that frames the whole figure at [distanceMeters], never narrower than the
+     * reference 45 degrees and never wider than [WIDEST_VERTICAL_FOV_DEGREES].
+     *
+     * A room deep enough for the preferred distance keeps the reference lens: the arithmetic
+     * asks for 34-42 degrees there, which is narrower than the shot has ever been, so the
+     * floor of the range wins and the framing stays exactly as verified. Only a place too
+     * small to stand back in asks for more.
+     */
+    fun verticalFovFor(distanceMeters: Double): Double {
+        val needed = 2.0 * Math.toDegrees(
+            atan(FIGURE_HEIGHT / (2.0 * distanceMeters * FRAMED_FIGURE_FRACTION))
+        )
+        return needed.coerceIn(VERTICAL_FOV_DEGREES, WIDEST_VERTICAL_FOV_DEGREES)
+    }
+
+    /** The lens for [place], solved at the closest point of its push-in. */
+    fun verticalFovFor(place: PlaceParameters): Double =
+        verticalFovFor(cameraFor(place, 1.0).distanceToFigure)
 
     /**
      * The distance the camera would like, from the preferred figure fraction.
@@ -165,8 +212,9 @@ object WolfPlaceFraming {
         val start = minOf(preferred * 1.12, furthest)
         val end = minOf(preferred * 0.91, furthest)
         val distance = start + (end - start) * progress.coerceIn(0.0, 1.0)
-        val frameHeight = frameHeightAt(distance)
-        val halfWidth = frameWidthAt(distance) / 2.0
+        val fov = verticalFovFor(distance)
+        val frameHeight = frameHeightAt(distance, fov)
+        val halfWidth = frameWidthAt(distance, fov) / 2.0
         val eyeZ = room.figureZ + distance
         return Camera(
             eyeX = 0.0,
@@ -177,6 +225,7 @@ object WolfPlaceFraming {
             lookAtY = (FIGURE_FEET_FRACTION - 0.5) * frameHeight,
             lookAtZ = room.figureZ,
             distanceToFigure = distance,
+            verticalFovDegrees = fov,
             figureFraction = FIGURE_HEIGHT / frameHeight
         )
     }
@@ -186,11 +235,12 @@ object WolfPlaceFraming {
         val camera = cameraFor(place, progress)
         return String.format(
             java.util.Locale.ROOT,
-            "place=%s radius=%.2f ceiling=%.2f distance=%.2f figure=%.3f eyeZ=%.2f",
+            "place=%s radius=%.2f ceiling=%.2f distance=%.2f lens=%.1f figure=%.3f eyeZ=%.2f",
             place.id,
             place.radiusMeters,
             place.ceilingMeters,
             camera.distanceToFigure,
+            camera.verticalFovDegrees,
             camera.figureFraction,
             camera.eyeZ
         )
