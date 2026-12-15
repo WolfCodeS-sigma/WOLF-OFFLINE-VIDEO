@@ -51,9 +51,21 @@ if [ -n "${WOLF_SHOT_DURATION_MS:-}" ]; then
   EXTRA_ARGS+=("-Pandroid.testInstrumentationRunnerArguments.shotDurationMs=${WOLF_SHOT_DURATION_MS}")
 fi
 echo "shot clip=${WOLF_SHOT_CLIP:-both} durationMs=${WOLF_SHOT_DURATION_MS:-2500}"
-timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
-  "${EXTRA_ARGS[@]}" || STATUS=$?
+# The place test renders one place per run, because the exporter creates and destroys a
+# Filament engine per shot and a second engine in the same process crashed it. When the run
+# is the place test, both places are rendered in sequence.
+if [ "${WOLF_TEST_CLASS:-}" = "com.wolfcodes.offline.WolfPlaceSceneExportTest" ]; then
+  for place in place-04 place-07; do
+    echo "--- place $place ---"
+    timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
+      -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
+      -Pandroid.testInstrumentationRunnerArguments.place="${place}" || STATUS=$?
+  done
+else
+  timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
+    "${EXTRA_ARGS[@]}" || STATUS=$?
+fi
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 kill "$LOGCAT_PID" 2>/dev/null || true
 sleep 1
