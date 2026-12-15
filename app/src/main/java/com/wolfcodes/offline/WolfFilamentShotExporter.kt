@@ -56,7 +56,12 @@ internal object WolfFilamentShotExporter {
          * builds the room, the floor and the camera from that place's parameters, so a
          * different location is different data and never different code (R-3.7).
          */
-        val locationId: String = DEFAULT_LOCATION_ID
+        val locationId: String = DEFAULT_LOCATION_ID,
+        /**
+         * The lines that appear over this shot, in the shot's own frame numbers. Empty for a
+         * shot with no text; the story pipeline fills them from the narration's timing.
+         */
+        val textCues: List<WolfHorrorTypographyEngine.Cue> = emptyList()
     )
 
     data class Result(
@@ -207,10 +212,17 @@ internal object WolfFilamentShotExporter {
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
+            val textOverlay = if (spec.textCues.isEmpty()) null else WolfTextOverlay(width, height)
             for (frame in 0 until frameCount) {
                 if (frame % (fps * 2) == 0) WolfResourceGuard.ensureSafeToContinue(context)
                 rgba.clear()
                 renderer.renderFrame(frame, frameCount, fps, rgba)
+                // The text goes into the frame the renderer just read back, so the encoder
+                // sees one finished picture (R-2.4).
+                val cue = if (textOverlay == null) null else WolfStoryTextCues.cueAt(spec.textCues, frame)
+                if (textOverlay != null && cue != null) {
+                    textOverlay.stamp(rgba, cue, WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps))
+                }
                 rgbaToI420(rgba, i420, width, height)
                 // Every tenth frame: the exposure ladder changes the key at each
                 // multiple of ten, so this samples the middle of every band.
