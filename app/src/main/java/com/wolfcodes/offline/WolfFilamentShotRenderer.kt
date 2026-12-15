@@ -57,6 +57,13 @@ internal class WolfFilamentShotRenderer(
     characterPayload: ByteArray,
     characterMaterialPayload: ByteArray,
     /**
+     * The other thing in the room: a rigged creature that stands in the doorway and watches.
+     * Null for a shot with nothing but the narrator in it.
+     */
+    private val entityPayload: ByteArray? = null,
+    /** How big the entity is drawn: its asset is authored at a different scale. */
+    private val entityScale: Float = 0.25f,
+    /**
      * The place this shot happens in. One builder reads its parameters (R-3.7): the room,
      * the floor material, the fog and the camera all come from the place, so a different
      * location is different data, never different code.
@@ -239,6 +246,13 @@ internal class WolfFilamentShotRenderer(
     private var fillLightEntity: Int = 0
     private var rimLightEntity: Int = 0
     private var currentKeyLux: Float = 0f
+    private var characterRoot: Int = 0
+    private var entityAsset: com.google.android.filament.gltfio.FilamentAsset? = null
+    private var entityAnimator: com.google.android.filament.gltfio.Animator? = null
+    private var entityMaterialProvider: MaterialProvider? = null
+    private var entityAssetLoader: AssetLoader? = null
+    private var entityResourceLoader: ResourceLoader? = null
+    private var entityIdleAnimation: Int = 0
     private var indirectLight: IndirectLight? = null
 
     private val cameraEntity: Int = entityManager.create()
@@ -314,7 +328,7 @@ internal class WolfFilamentShotRenderer(
         // small in-scattering size once the character itself is verified.
         view.setFogOptions(
             View.FogOptions().apply {
-                enabled = false
+                enabled = true
                 color = floatArrayOf(0.035f, 0.042f, 0.065f)
                 density = WolfPlaceFraming.filamentFogDensity(place.fogDensity)
                 height = 0.0f
@@ -359,7 +373,18 @@ internal class WolfFilamentShotRenderer(
         rgbaDestination: ByteBuffer? = null
     ) {
         val progress = if (frameCount <= 1) 1.0f else frameIndex.toFloat() / (frameCount - 1).toFloat()
-        updateCamera(progress)
+        // The shot's clock decides where the figure is; the clip only decides what its body is
+        // doing. Seconds, not frames, so the travel is the same at any frame rate.
+        val seconds = frameIndex.toDouble() / fps.toDouble()
+        val figureX = WolfPlaceFraming.figureXFor(place, seconds)
+        placeFigureAt(figureX)
+        // The key and the fill walk with the figure, so its luma and the direction of its
+        // shadow stay the same from the first frame to the last instead of it walking out of
+        // the light.
+        val figureXf = figureX.toFloat()
+        engine.lightManager.setPosition(keyBandEntities[0], keyX + figureXf, keyY, keyZ)
+        engine.lightManager.setPosition(fillLightEntity, fillX + figureXf, fillY, fillZ)
+        updateCamera(progress, figureX)
         characterAnimator?.let { animator ->
             if (animator.animationCount > 0) {
                 val duration = animator.getAnimationDuration(0)
@@ -369,6 +394,16 @@ internal class WolfFilamentShotRenderer(
                     0f
                 }
                 animator.applyAnimation(0, clipTime)
+                animator.updateBoneMatrices()
+            }
+        }
+        entityAnimator?.let { animator ->
+            if (animator.animationCount > 0) {
+                val duration = animator.getAnimationDuration(entityIdleAnimation)
+                val clipTime = if (duration > 0f) {
+                    (frameIndex.toFloat() / fps.toFloat()) % duration
+                } else 0f
+                animator.applyAnimation(entityIdleAnimation, clipTime)
                 animator.updateBoneMatrices()
             }
         }
@@ -462,10 +497,15 @@ internal class WolfFilamentShotRenderer(
         // albedo above about 0.05 reads as a lit backdrop and the shot goes back to looking
         // like a studio. The measured frames at 1.6 million lumens put the wall near 140 with
         // 0.09 and the figure at 88, so the walls stay near a third of that.
+        // The walls were graded down to a wall albedo of 0.003 to kill a lit-studio backdrop,
+        // and that went too far the other way: the room stopped reading as a room at all and
+        // the figure looked like it was standing in a void. 1.8x keeps the wall far below the
+        // figure while letting its shape - corners, the floor line, the door and the window -
+        // show in the frame.
         val wallColor = floatArrayOf(
-            framing.wallColor.first.toFloat(),
-            framing.wallColor.second.toFloat(),
-            framing.wallColor.third.toFloat(),
+            framing.wallColor.first.toFloat() * 1.8f,
+            framing.wallColor.second.toFloat() * 1.8f,
+            framing.wallColor.third.toFloat() * 1.8f,
             1f
         )
         val floorColor = floatArrayOf(
@@ -507,6 +547,66 @@ internal class WolfFilamentShotRenderer(
                 0f
             )
         }
+        buildProps(halfWidth, halfDepth, ceiling)
+    }
+
+    /**
+     * The room's own architecture, from the catalog's props (R-3.19): a door with a frame and
+     * a threshold, a window that lets a cold shaft in, a cupboard in the corner, a dusty
+     * mirror, a skirting board along the walls and boards on the floor.
+     *
+     * They are on the subject channel, unlike the walls, so the key models them: an object
+     * with a lit side and a shadow side reads as a thing standing in the room, where a flat
+     * bright wall reads as a backdrop. Without them the room is a black box with a figure in
+     * it, which is exactly what the first cut looked like.
+     */
+    private fun buildProps(halfWidth: Float, halfDepth: Float, ceiling: Float) {
+        val doorColor = floatArrayOf(0.016f, 0.013f, 0.010f, 1f)
+        val frameColor = floatArrayOf(0.024f, 0.021f, 0.017f, 1f)
+        val boardColor = floatArrayOf(0.013f, 0.011f, 0.009f, 1f)
+        // A cold shaft from the window: bright enough to read as the one lit thing in the room.
+        val moonlight = floatArrayOf(0.10f, 0.13f, 0.19f, 1f)
+
+        // Skirting board: it draws the floor line, which is what makes the wall read as a wall.
+        val skirt = 0.09f
+        addRenderable(boxMesh(0f, skirt / 2f, -halfDepth + 0.03f, halfWidth * 2f, skirt, 0.06f), frameColor, 0.9f, 0f)
+        addRenderable(boxMesh(0f, skirt / 2f, halfDepth - 0.03f, halfWidth * 2f, skirt, 0.06f), frameColor, 0.9f, 0f)
+        addRenderable(boxMesh(-halfWidth + 0.03f, skirt / 2f, 0f, 0.06f, skirt, halfDepth * 2f), frameColor, 0.9f, 0f)
+        addRenderable(boxMesh(halfWidth - 0.03f, skirt / 2f, 0f, 0.06f, skirt, halfDepth * 2f), frameColor, 0.9f, 0f)
+
+        // Boards on the floor: long thin strips a shade darker, so the floor has a direction.
+        val boardCount = 5
+        for (index in 1 until boardCount) {
+            val z = -halfDepth + (halfDepth * 2f) * index / boardCount
+            addRenderable(boxMesh(0f, 0.005f, z, halfWidth * 2f, 0.01f, 0.04f), boardColor, 0.95f, 0f)
+        }
+
+        // The door: jambs, a lintel and the leaf, set into the back wall.
+        val doorWidth = 0.95f
+        val doorHeight = 2.05f
+        val doorZ = -halfDepth + 0.05f
+        addRenderable(boxMesh(-doorWidth / 2f, doorHeight / 2f, doorZ, 0.08f, doorHeight, 0.08f), frameColor, 0.85f, 0f)
+        addRenderable(boxMesh(doorWidth / 2f, doorHeight / 2f, doorZ, 0.08f, doorHeight, 0.08f), frameColor, 0.85f, 0f)
+        addRenderable(boxMesh(0f, doorHeight + 0.04f, doorZ, doorWidth + 0.16f, 0.08f, 0.08f), frameColor, 0.85f, 0f)
+        addRenderable(boxMesh(0f, doorHeight / 2f, doorZ - 0.02f, doorWidth, doorHeight, 0.04f), doorColor, 0.95f, 0f)
+        // The threshold: the ground anchor the entity stands on (R-3.19).
+        addRenderable(boxMesh(0f, 0.02f, doorZ + 0.12f, doorWidth + 0.2f, 0.04f, 0.26f), frameColor, 0.9f, 0f)
+
+        // The window: a cold rectangle on the side wall with a sill under it.
+        val windowWidth = 1.1f
+        val windowHeight = 1.0f
+        val windowY = 1.55f
+        val windowX = -halfWidth + 0.05f
+        addRenderable(boxMesh(windowX, windowY, 0f, 0.04f, windowHeight, windowWidth), moonlight, 0.7f, 0f)
+        addRenderable(boxMesh(windowX + 0.06f, windowY - windowHeight / 2f - 0.04f, 0f, 0.16f, 0.08f, windowWidth + 0.16f), frameColor, 0.85f, 0f)
+        // The shaft the window throws on the floor: a faint pool, so the light has a source.
+        addRenderable(boxMesh(windowX + 0.7f, 0.006f, 0f, 1.3f, 0.012f, windowWidth * 0.9f), moonlight, 0.95f, 0f)
+
+        // The cupboard in the corner: a big block to appear from behind (R-3.19).
+        addRenderable(boxMesh(halfWidth - 0.55f, 0.95f, -halfDepth + 0.45f, 0.9f, 1.9f, 0.5f), doorColor, 0.95f, 0f)
+
+        // The old dusty mirror on the other side wall (R-3.20: it does not reflect clearly).
+        addRenderable(boxMesh(halfWidth - 0.04f, 1.55f, halfDepth * 0.15f, 0.04f, 1.1f, 0.7f), floatArrayOf(0.030f, 0.031f, 0.034f, 1f), 0.35f, 0.2f)
     }
 
     /**
@@ -545,13 +645,10 @@ internal class WolfFilamentShotRenderer(
         // one rest layout.
         val root = asset.root
         if (root != 0) {
-            val matrix = floatArrayOf(
-                1f, 0f, 0f, 0f,
-                0f, 1f, 0f, 0f,
-                0f, 0f, 1f, 0f,
-                0f, 0f, framing.figureZ.toFloat(), 1f
-            )
-            engine.transformManager.setTransform(root, matrix)
+            characterRoot = root
+            // The figure is placed every frame from the shot's clock, not once here: the clip
+            // is animated in place, so the travel through the room is the renderer's job.
+            placeFigureAt(0.0)
         }
         // The walk is baked into the GLB, so the shot drives it by time instead of by
         // wall clock: frame i samples the clip at i / fps, which keeps the frame pure
@@ -595,6 +692,72 @@ internal class WolfFilamentShotRenderer(
         // walk GLB and rendered in three animation poses), so they stay in the scene.
         asset.releaseSourceData()
         characterAsset = asset
+        loadEntity()
+    }
+
+    /**
+     * Loads the entity that shares the room with the narrator.
+     *
+     * It is a real rigged GLB, not a stand-in: the catalog's rule is that no primitive may
+     * play a character, so the only way to have something else in the frame is to load one.
+     * It stands in the doorway, on the threshold, where the light from the window and the
+     * key both reach it, and it plays its idle clip so it breathes instead of standing like
+     * a prop.
+     */
+    private fun loadEntity() {
+        val payload = entityPayload ?: return
+        val buffer = ByteBuffer.allocateDirect(payload.size).order(ByteOrder.nativeOrder())
+        buffer.put(payload)
+        buffer.flip()
+        val provider = UbershaderProvider(engine).also { entityMaterialProvider = it }
+        val loader = AssetLoader(engine, provider, entityManager).also { entityAssetLoader = it }
+        val resourceLoader = ResourceLoader(engine).also { entityResourceLoader = it }
+        val asset = loader.createAsset(buffer) ?: run {
+            Log.w(TAG, "stage: the entity GLB could not be parsed")
+            return
+        }
+        resourceLoader.loadResources(asset)
+        scene.addEntities(asset.entities)
+        for (entity in asset.entities) {
+            val ri = engine.renderableManager.getInstance(entity)
+            if (ri == 0) continue
+            engine.renderableManager.setChannel(entity, SUBJECT_CHANNEL)
+            engine.renderableManager.setCastShadows(ri, true)
+            engine.renderableManager.setReceiveShadows(ri, true)
+        }
+        val root = asset.root
+        if (root != 0) {
+            val s = entityScale
+            engine.transformManager.setTransform(
+                root,
+                floatArrayOf(
+                    s, 0f, 0f, 0f,
+                    0f, s, 0f, 0f,
+                    0f, 0f, s, 0f,
+                    0f, 0f, (framing.figureZ + 2.0).toFloat(), 1f
+                )
+            )
+        }
+        val animator = asset.instance.animator
+        entityAnimator = animator
+        var idle = 0
+        for (index in 0 until animator.animationCount) {
+            val name = animator.getAnimationName(index) ?: continue
+            if (name.contains("Idle", ignoreCase = true) || name.contains("idle", ignoreCase = true)) {
+                idle = index
+                break
+            }
+        }
+        entityIdleAnimation = idle
+        Log.i(
+            TAG,
+            "stage: entity loaded, ${asset.entities.size} entities, root=$root, " +
+                "animations=${animator.animationCount}, idle=$idle " +
+                "(${if (animator.animationCount > 0) animator.getAnimationName(idle) else "none"}), " +
+                "scale=$entityScale"
+        )
+        asset.releaseSourceData()
+        entityAsset = asset
     }
 
     private fun buildLights() {
@@ -730,13 +893,36 @@ internal class WolfFilamentShotRenderer(
      * z = +-3, so an eye at z = 3.35 looks at the back of the front wall, and with back
      * face culling the whole frame comes out black.
      */
-    private fun updateCamera(progress: Float) {
+    /**
+     * Puts the figure at [figureX] along the room's width, turned to face the way it walks.
+     *
+     * The walk clip is animated in place - the hips translate 8 cm sideways and 6 cm forward
+     * over a whole 1.067 s cycle, which is a bob, not a walk - so a shot that only plays the
+     * clip is a figure walking on the spot in front of a still picture. The travel comes from
+     * here, at the clip's own stance speed (WolfPlaceFraming.WALK_SPEED), which is what keeps
+     * the planted foot still on the floor instead of skating.
+     */
+    private fun placeFigureAt(figureX: Double) {
+        val root = characterRoot
+        if (root == 0) return
+        // Turn the model a quarter turn so its forward (+z, the way it faced the camera) points
+        // along +x, the direction it walks. Column-major, translation in 12..14.
+        val matrix = floatArrayOf(
+            0f, 0f, -1f, 0f,
+            0f, 1f, 0f, 0f,
+            1f, 0f, 0f, 0f,
+            figureX.toFloat(), 0f, framing.figureZ.toFloat(), 1f
+        )
+        engine.transformManager.setTransform(root, matrix)
+    }
+
+    private fun updateCamera(progress: Float, figureX: Double = 0.0) {
         // The push-in is solved from the place: how far the camera can stand is set by the
         // room's radius, and that distance decides how much of the frame the figure fills. A
         // narrow place ends up tight, an open field puts the figure at two thirds.
         // The look-at sits to the left of the figure so it lands on the right third with its
         // shadow running into frame.
-        val solved = WolfPlaceFraming.cameraFor(place, progress.toDouble())
+        val solved = WolfPlaceFraming.cameraFor(place, progress.toDouble(), figureX)
         camera.lookAt(
             solved.eyeX,
             solved.eyeY,

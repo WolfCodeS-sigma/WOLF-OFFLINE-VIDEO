@@ -61,7 +61,15 @@ internal object WolfFilamentShotExporter {
          * The lines that appear over this shot, in the shot's own frame numbers. Empty for a
          * shot with no text; the story pipeline fills them from the narration's timing.
          */
-        val textCues: List<WolfHorrorTypographyEngine.Cue> = emptyList()
+        val textCues: List<WolfHorrorTypographyEngine.Cue> = emptyList(),
+        /**
+         * The rigged creature that shares the room with the narrator, by asset path. Empty
+         * for a shot with only the narrator in it. It is a real GLB because the catalog
+         * forbids a primitive standing in for a character.
+         */
+        val entityAsset: String = "",
+        /** How big the entity is drawn: the asset library authors its meshes at its own scale. */
+        val entityScale: Float = 0.25f
     )
 
     data class Result(
@@ -124,6 +132,9 @@ internal object WolfFilamentShotExporter {
         // The rigged character ships as a GLB inside the APK, so the shot has a real
         // model with a skeleton instead of primitives.
         val characterPayload = context.assets.open(spec.characterAsset).use { it.readBytes() }
+        val entityPayload = if (spec.entityAsset.isBlank()) null else {
+            context.assets.open(spec.entityAsset).use { it.readBytes() }
+        }
         val characterMaterialPayload =
             context.assets.open(CHARACTER_MATERIAL_ASSET).use { it.readBytes() }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
@@ -137,7 +148,7 @@ internal object WolfFilamentShotExporter {
         try {
             encodeFrames(
             context, raw, width, height, fps, bitRate, frameCount, materialPayload,
-            characterPayload, characterMaterialPayload, spec
+            characterPayload, characterMaterialPayload, entityPayload, spec
         ) { frame ->
                 renderedFrames = frame
                 onProgress?.invoke(frame, frameCount)
@@ -179,6 +190,7 @@ internal object WolfFilamentShotExporter {
         materialPayload: ByteArray,
         characterPayload: ByteArray,
         characterMaterialPayload: ByteArray,
+        entityPayload: ByteArray?,
         spec: ShotSpec,
         onFrame: (Int) -> Unit
     ) {
@@ -208,7 +220,14 @@ internal object WolfFilamentShotExporter {
             val place = resolvePlace(context, spec.locationId)
             Log.i(TAG, "stage: place ${WolfPlaceFraming.describe(place, 0.0)}")
             renderer = WolfFilamentShotRenderer(
-                width, height, materialPayload, characterPayload, characterMaterialPayload, place
+                width,
+                height,
+                materialPayload,
+                characterPayload,
+                characterMaterialPayload,
+                entityPayload,
+                spec.entityScale,
+                place
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 

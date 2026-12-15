@@ -50,7 +50,13 @@ fi
 if [ -n "${WOLF_SHOT_DURATION_MS:-}" ]; then
   EXTRA_ARGS+=("-Pandroid.testInstrumentationRunnerArguments.shotDurationMs=${WOLF_SHOT_DURATION_MS}")
 fi
-echo "shot clip=${WOLF_SHOT_CLIP:-both} durationMs=${WOLF_SHOT_DURATION_MS:-2500}"
+if [ -n "${WOLF_SHOT_ENTITY:-}" ]; then
+  EXTRA_ARGS+=("-Pandroid.testInstrumentationRunnerArguments.entity=${WOLF_SHOT_ENTITY}")
+fi
+if [ -n "${WOLF_SHOT_ENTITY_SCALE:-}" ]; then
+  EXTRA_ARGS+=("-Pandroid.testInstrumentationRunnerArguments.entityScale=${WOLF_SHOT_ENTITY_SCALE}")
+fi
+echo "shot clip=${WOLF_SHOT_CLIP:-both} durationMs=${WOLF_SHOT_DURATION_MS:-2500} entity=${WOLF_SHOT_ENTITY:-none}"
 # The place test renders one place per run, because the exporter creates and destroys a
 # Filament engine per shot and a second engine in the same process crashed it. When the run
 # is the place test, both places are rendered in sequence.

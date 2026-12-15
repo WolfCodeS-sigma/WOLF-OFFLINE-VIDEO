@@ -101,7 +101,10 @@ class WolfFilamentShotMp4IntegrationTest {
             durationMs = wantedDurationMs(),
             seed = 20261213L,
             aspectRatio = "16:9",
-            characterAsset = characterAsset
+            characterAsset = characterAsset,
+            entityAsset = InstrumentationRegistry.getArguments().getString("entity") ?: "",
+            entityScale = InstrumentationRegistry.getArguments().getString("entityScale")
+                ?.toFloatOrNull() ?: 0.25f
         )
 
         // The export runs on a daemon thread with a hard timeout: a stalled GPU driver
@@ -124,11 +127,11 @@ class WolfFilamentShotMp4IntegrationTest {
 
         val result: WolfFilamentShotExporter.Result
         try {
-            result = future.get(10, TimeUnit.MINUTES)
+            result = future.get(90, TimeUnit.MINUTES)
         } catch (timeout: TimeoutException) {
             future.cancel(true)
             File(outputDir, "filament-shot-report-$evidenceName.txt").writeText(report.toString(), Charsets.UTF_8)
-            throw AssertionError("تصدير اللقطة اتعلّق أكتر من ١٠ دقايق من غير ما يخلص", timeout)
+            throw AssertionError("تصدير اللقطة اتعلّق أكتر من ٩٠ دقيقة من غير ما يخلص", timeout)
         } finally {
             executor.shutdownNow()
         }

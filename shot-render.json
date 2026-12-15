@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 10000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "note": "lighting focus shot: room-scaled fill 0.15 of the key, walk clip, 10 s at 24 fps"}
+{"clip": "walk", "durationMs": 1000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.25, "note": "probe: real travel + visible room + a wolf in the doorway"}

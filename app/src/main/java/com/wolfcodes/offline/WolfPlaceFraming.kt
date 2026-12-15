@@ -68,6 +68,26 @@ object WolfPlaceFraming {
     /** The eye stays at standing height, a little above the figure's chest. */
     const val EYE_HEIGHT = 1.62
 
+    /**
+     * How fast the figure actually walks, in metres per second.
+     *
+     * Measured from the clip itself, not guessed: the exported GLB's left ankle travels
+     * 0.758 m backwards over its 0.568 s stance, so a planted foot moves at 1.33 m/s. The
+     * body has to travel at exactly that speed, or the foot skates along the floor - the
+     * figure is animated in place (the hips translate 0.08 m sideways and 0.06 m forward
+     * over a whole 1.067 s cycle, which is a bob, not a walk), so the travel is added by
+     * the renderer and it has to match the stride.
+     */
+    const val WALK_SPEED = 1.33
+
+    /**
+     * How much of the figure's travel the camera follows.
+     *
+     * At 1.0 the figure is nailed to the same pixel and only the room moves; a little less
+     * lets it drift slowly across the frame while the walls and the floor sweep past.
+     */
+    const val CAMERA_TRACK = 0.92
+
     /** The room a place builds: one floor, four walls, a ceiling. */
     data class Room(
         val halfWidth: Double,
@@ -92,6 +112,8 @@ object WolfPlaceFraming {
         val distanceToFigure: Double,
         /** The vertical field of view this place is shot with. */
         val verticalFovDegrees: Double,
+        /** Where the figure stands along the room's width. */
+        val figureX: Double,
         /** The figure's height as a fraction of the frame; above 1.0 means it is cropped. */
         val figureFraction: Double
     )
@@ -205,7 +227,24 @@ object WolfPlaceFraming {
      * The push-in keeps the distance it has in the reference shot (3.75 m down to 3.05 m)
      * wherever the place is big enough, and shortens itself in a place too small for it.
      */
-    fun cameraFor(place: PlaceParameters, progress: Double): Camera {
+    /**
+     * How far the figure may walk from the middle of the room before it reaches the wall,
+     * on each side.
+     */
+    fun maxTravelFor(place: PlaceParameters): Double =
+        (place.radiusMeters - FIGURE_WALL_MARGIN).coerceAtLeast(0.0)
+
+    /** Where the figure stands [seconds] into the shot, walking along the room's width. */
+    fun figureXFor(place: PlaceParameters, seconds: Double): Double {
+        val limit = maxTravelFor(place)
+        return (-limit + WALK_SPEED * seconds).coerceIn(-limit, limit)
+    }
+
+    fun cameraFor(
+        place: PlaceParameters,
+        progress: Double,
+        figureX: Double = 0.0
+    ): Camera {
         val room = roomFor(place)
         val preferred = preferredDistance()
         val furthest = maxDistanceFor(place.radiusMeters)
@@ -216,16 +255,20 @@ object WolfPlaceFraming {
         val frameHeight = frameHeightAt(distance, fov)
         val halfWidth = frameWidthAt(distance, fov) / 2.0
         val eyeZ = room.figureZ + distance
+        // The camera follows the figure part of the way, so the room sweeps past it instead
+        // of the figure walking on the spot in front of a still picture.
+        val eyeX = figureX * CAMERA_TRACK
         return Camera(
-            eyeX = 0.0,
+            eyeX = eyeX,
             eyeY = EYE_HEIGHT,
             eyeZ = eyeZ,
             // Left of the figure, so the figure lands on the right third.
-            lookAtX = -LOOK_AT_LEFT_FRACTION * halfWidth,
+            lookAtX = eyeX + (figureX - eyeX) - LOOK_AT_LEFT_FRACTION * halfWidth,
             lookAtY = (FIGURE_FEET_FRACTION - 0.5) * frameHeight,
             lookAtZ = room.figureZ,
             distanceToFigure = distance,
             verticalFovDegrees = fov,
+            figureX = figureX,
             figureFraction = FIGURE_HEIGHT / frameHeight
         )
     }

@@ -82,6 +82,10 @@ jobs:
           if test_class:
               print('WOLF_TEST_CLASS=%s' % test_class)
           duration = str(int(data.get('durationMs', 2500)))
+          entity = str(data.get('entity', ''))
+          if entity:
+              print('WOLF_SHOT_ENTITY=%s' % entity)
+              print('WOLF_SHOT_ENTITY_SCALE=%s' % str(data.get('entityScale', 0.25)))
           print('WOLF_SHOT_CLIP=%s' % clip)
           print('WOLF_SHOT_DURATION_MS=%s' % duration)
           PY
