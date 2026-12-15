@@ -59,6 +59,11 @@ class WolfPlaceSceneExportTest {
             val frame = bitmap!!
             val box = measureCharacter(frame)
             report.appendLine("  frame@0ms: $box")
+            // The frame itself is kept as evidence: a measurement can be argued with, a
+            // picture cannot.
+            val png = File(outputDir, "place-$place-frame.png")
+            png.outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            publishToDownloads(context, png)
             assertCharacterInFrame(box, place)
             frames[place] = frame
         }
@@ -145,8 +150,8 @@ class WolfPlaceSceneExportTest {
         try {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfStory")
+                put(MediaStore.MediaColumns.MIME_TYPE, if (file.extension == "png") "image/png" else "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfFilament")
             }
             val uri = context.contentResolver.insert(
                 MediaStore.Downloads.EXTERNAL_CONTENT_URI,

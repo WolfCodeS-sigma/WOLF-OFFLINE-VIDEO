@@ -48,48 +48,62 @@ data class CharacterBox(
 fun measureCharacter(bitmap: Bitmap): CharacterBox {
     val width = bitmap.width
     val height = bitmap.height
-    var warm = 0
-    var minX = width
-    var maxX = -1
-    var minY = height
-    var maxY = -1
-    // Full resolution on a 1920x1080 frame is 2M pixels; step 2 keeps this quick while
-    // still sampling ~500k pixels, far more than the figure needs to be found.
     val step = 2
+    val sampledColumns = (width + step - 1) / step
+    val sampledRows = (height + step - 1) / step
+    // Per-row and per-column counts first, so a handful of stray bright pixels - a specular
+    // glint on the floor, a lit edge - cannot stretch the box across the whole frame. The
+    // figure is the dense block; the outliers are noise.
+    val rowCounts = IntArray(sampledRows)
+    val columnCounts = IntArray(sampledColumns)
+    var warm = 0
     var y = 0
+    var row = 0
     while (y < height) {
         var x = 0
+        var column = 0
         while (x < width) {
             val pixel = bitmap.getPixel(x, y)
             val r = (pixel shr 16) and 0xFF
             val g = (pixel shr 8) and 0xFF
             val b = pixel and 0xFF
-            // The walls and the floor now carry the catalog's own hue, which is warm brown,
-            // so warmth alone finds the room instead of the figure. Skin is far brighter
-            // than any of those surfaces: the graded walls sit near 40 in sRGB while the lit
-            // figure sits above 150, so the brightness floor is what separates them.
             if (r >= 110 && r - b >= 20 && r - g >= 8) {
                 warm++
-                if (x < minX) minX = x
-                if (x > maxX) maxX = x
-                if (y < minY) minY = y
-                if (y > maxY) maxY = y
+                rowCounts[row]++
+                columnCounts[column]++
             }
             x += step
+            column++
         }
         y += step
+        row++
     }
-    val sampled = (width / step).toDouble() * (height / step).toDouble()
-    if (maxY < 0) {
+    val sampled = sampledColumns.toDouble() * sampledRows.toDouble()
+    if (warm == 0) {
         return CharacterBox(0.0, 0.0, 0.0, 0.5, 0.5, 0.5)
     }
+    // A row or a column joins the box only when it carries a real slice of the figure: at
+    // least 1% of that row's samples, or 8 pixels, whichever is smaller.
+    val rowFloor = (sampledColumns * 0.01).toInt().coerceAtLeast(2).coerceAtMost(8)
+    val columnFloor = (sampledRows * 0.01).toInt().coerceAtLeast(2).coerceAtMost(8)
+    val firstRow = rowCounts.indexOfFirst { it >= rowFloor }
+    val lastRow = rowCounts.indexOfLast { it >= rowFloor }
+    val firstColumn = columnCounts.indexOfFirst { it >= columnFloor }
+    val lastColumn = columnCounts.indexOfLast { it >= columnFloor }
+    if (firstRow < 0 || firstColumn < 0) {
+        return CharacterBox(0.0, 0.0, 0.0, 0.5, 0.5, 0.5)
+    }
+    val top = (firstRow * step).toDouble() / height
+    val bottom = ((lastRow * step) + step).toDouble() / height
+    val left = (firstColumn * step).toDouble() / width
+    val right = ((lastColumn * step) + step).toDouble() / width
     return CharacterBox(
         coverage = warm / sampled,
-        top = minY.toDouble() / height,
-        bottom = maxY.toDouble() / height,
-        centreX = ((minX + maxX) / 2.0) / width,
-        left = minX.toDouble() / width,
-        right = maxX.toDouble() / width
+        top = top.coerceAtMost(1.0),
+        bottom = bottom.coerceAtMost(1.0),
+        centreX = (left + right) / 2.0,
+        left = left.coerceAtMost(1.0),
+        right = right.coerceAtMost(1.0)
     )
 }
 
