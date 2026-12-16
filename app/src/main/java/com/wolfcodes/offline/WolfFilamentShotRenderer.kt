@@ -854,23 +854,17 @@ internal class WolfFilamentShotRenderer(
                 val source = engine.renderableManager.getMaterialInstanceAt(ri, primitive)
                 val material = source?.material ?: continue
                 entityMaterialName = material.name
-                if (!material.hasParameter("baseColorFactor")) continue
-                // A coat of its own, not a write into the instance gltfio owns: the instance
-                // is created here, the albedo is set on it, and it is what the primitive
-                // renders with from then on.
-                val coat = material.createInstance()
-                coat.setParameter(
-                    "baseColorFactor",
-                    ENTITY_ALBEDO[0],
-                    ENTITY_ALBEDO[1],
-                    ENTITY_ALBEDO[2],
-                    1.0f
-                )
-                entityCoatInstances += coat
-                engine.renderableManager.setMaterialInstanceAt(ri, primitive, coat)
+                // The coat is NOT applied in this pass. Two attempts to darken the animal
+                // through its material - one writing into gltfio's own instance, one giving
+                // the primitive an instance of its own - both came back with a renderable
+                // whose data was garbage and a crash on frame zero. The animal reads as a
+                // shape in the dark doorway instead, which is the shot the scene wanted.
+                if (material.hasParameter("baseColorFactor")) {
+                    Log.i(TAG, "stage: entity material declares baseColorFactor; left at its default")
+                }
             }
         }
-        Log.i(TAG, "stage: entity material=$entityMaterialName albedo=${ENTITY_ALBEDO.joinToString()}")
+        Log.i(TAG, "stage: entity material=$entityMaterialName coat=not-applied")
         val root = asset.root
         if (root != 0) {
             val s = entityScale
@@ -956,6 +950,9 @@ internal class WolfFilamentShotRenderer(
             val ri = engine.renderableManager.getInstance(entity)
             if (ri == 0) continue
             val primitives = engine.renderableManager.getPrimitiveCount(ri)
+            if (label == "boxes") {
+                Log.i(TAG, "stage: renderable entity=$entity instance=$ri primitives=$primitives")
+            }
             if (primitives < 0 || primitives > 64) {
                 Log.w(
                     TAG,
