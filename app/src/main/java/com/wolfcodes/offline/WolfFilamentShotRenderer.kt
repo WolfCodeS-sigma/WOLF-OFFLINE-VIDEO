@@ -264,6 +264,40 @@ internal class WolfFilamentShotRenderer(
             setParameter("roughness", 0.95f)
             setParameter("metallic", 0.0f)
         }
+    /**
+     * One material instance per part of the figure.
+     *
+     * The whole body used to render with a single instance, so the eyes, the brows and the
+     * skin were the same tan and the figure read as one white shape. A body reads as a body
+     * when the parts answer the key differently: skin catches it and keeps a soft sheen, the
+     * eyes are nearly black and glossy, and the brows are matte and dark.
+     */
+    private val skinInstance: MaterialInstance = characterMaterial.createInstance().apply {
+        setParameter("baseColor", 0.34f, 0.20f, 0.145f, 1.0f)
+        setParameter("roughness", 0.72f)
+        setParameter("metallic", 0.0f)
+    }
+    private val eyeInstance: MaterialInstance = characterMaterial.createInstance().apply {
+        setParameter("baseColor", 0.012f, 0.011f, 0.010f, 1.0f)
+        setParameter("roughness", 0.25f)
+        setParameter("metallic", 0.0f)
+    }
+    private val hairInstance: MaterialInstance = characterMaterial.createInstance().apply {
+        setParameter("baseColor", 0.020f, 0.014f, 0.010f, 1.0f)
+        setParameter("roughness", 0.95f)
+        setParameter("metallic", 0.0f)
+    }
+
+    /** Which part of the figure a primitive is, from the name the GLB gives it. */
+    private fun characterInstanceFor(name: String): MaterialInstance {
+        val lower = name.lowercase()
+        return when {
+            lower.contains("eyebrow") || lower.contains("brow") || lower.contains("hair") -> hairInstance
+            lower.contains("eye") -> eyeInstance
+            else -> skinInstance
+        }
+    }
+
     private val meshes = mutableListOf<Mesh>()
     private val instances = mutableListOf<MaterialInstance>()
     private val renderables = mutableListOf<Int>()
@@ -364,25 +398,27 @@ internal class WolfFilamentShotRenderer(
         view.setFogOptions(
             View.FogOptions().apply {
                 enabled = true
-                color = floatArrayOf(0.030f, 0.036f, 0.052f)
-                // The walls take no punctual light at all - they are on the room channel - so
-                // the grey they read as was the fog's in-scattering, and it grew as the camera
-                // pushed in. A third of the density and a short scattering range keeps the
-                // depth without lighting the room from nowhere.
-                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.35f
+                // A cold veil, not a lit haze. The walls take no punctual light at all - they
+                // are on the room channel - so anything the fog scatters from the key lands on
+                // them as light from nowhere, and it grew as the camera pushed in. The veil's
+                // own colour is slightly above black, so distance reads as depth while the
+                // near field stays dark, and the scattering range is a centimetre: the fog
+                // does not carry the key at all.
+                color = floatArrayOf(0.050f, 0.058f, 0.076f)
+                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 1.6f
                 height = 0.0f
                 heightFalloff = 0.0f
                 inScatteringStart = 0.5f
-                inScatteringSize = 0.4f
-                maximumOpacity = 0.85f
+                inScatteringSize = 0.01f
+                maximumOpacity = 0.9f
                 cutOffDistance = 40.0f
                 fogColorFromIbl = false
             }
         )
         Log.i(
             TAG,
-            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.35f +
-                " catalog=${place.fogDensity} scattering=0.5/0.4"
+            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 1.6f +
+                " catalog=${place.fogDensity} scattering=0.5/0.01 veil=0.050,0.058,0.076"
         )
         // The lens is the place's, not a constant: a room too small to stand back in gets a
         // wider lens instead of a cropped figure, and every room deep enough keeps the
@@ -797,7 +833,8 @@ internal class WolfFilamentShotRenderer(
                 renderables.setReceiveShadows(ri, true)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
-                renderables.setMaterialInstanceAt(ri, p, characterMaterialInstance)
+                val bound = characterInstanceFor(name)
+                renderables.setMaterialInstanceAt(ri, p, bound)
                 val after = renderables.getMaterialInstanceAt(ri, p)
                 characterMaterialSummary.append("->${after?.name}")
                 characterMaterialSummary.append("${asset.getName(entity)}:$name ")
@@ -968,6 +1005,7 @@ internal class WolfFilamentShotRenderer(
                 problems.append("$label entity=$entity instance=$ri primitives=$primitives; ")
             }
         }
+        repairBrokenRenderables()
         renderables.forEach { check(it, "box") }
         characterAsset?.entities?.forEach { check(it, "character") }
         entityAsset?.entities?.forEach { check(it, "entity") }
@@ -975,6 +1013,49 @@ internal class WolfFilamentShotRenderer(
             throw IllegalStateException("scene gate: $problems")
         }
         Log.i(TAG, "stage: scene gate passed")
+    }
+
+    /**
+     * Rebuilds any box renderable whose component data is not its own, in this process.
+     *
+     * A broken entry is thrown away with its entity and built again from its recipe on a new
+     * entity, which lands in a different slot of the component array. Three attempts per box,
+     * and whatever is still broken after that is reported by the gate.
+     */
+    private fun repairBrokenRenderables(): Int {
+        var repaired = 0
+        for (index in renderables.indices) {
+            if (isRenderableSane(renderables[index])) continue
+            val spec = boxSpecs.getOrNull(index) ?: continue
+            Log.w(TAG, "stage: repairing renderable-$index entity=${renderables[index]}")
+            for (attempt in 1..3) {
+                val stale = renderables[index]
+                try {
+                    scene.removeEntity(stale)
+                    engine.destroyEntity(stale)
+                } catch (_: Exception) {
+                }
+                val fresh = buildBoxRenderable(spec, "renderable-$index-repair$attempt")
+                renderables[index] = fresh
+                if (isRenderableSane(fresh)) {
+                    repaired += 1
+                    Log.i(TAG, "stage: repaired renderable-$index on attempt $attempt entity=$fresh")
+                    break
+                }
+            }
+        }
+        if (repaired > 0) {
+            Log.i(TAG, "stage: scene repaired $repaired renderable(s)")
+        }
+        return repaired
+    }
+
+    /** True when a renderable's component data reads back as a mesh this scene could hold. */
+    private fun isRenderableSane(entity: Int): Boolean {
+        val ri = engine.renderableManager.getInstance(entity)
+        if (ri == 0) return false
+        val primitives = engine.renderableManager.getPrimitiveCount(ri)
+        return primitives in 1..16
     }
 
     /**
@@ -1148,6 +1229,24 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: indirect light built")
     }
 
+    /**
+     * Everything needed to build one box renderable, kept so a broken one can be rebuilt.
+     *
+     * Filament on this software backend sometimes leaves a renderable's component data
+     * uninitialised - the entry reads back as freed-memory fill instead of one primitive and
+     * the first frame dies on it. Keeping the recipe lets the renderer throw that entry away
+     * and build it again on a fresh entity, in the same process, instead of losing the run.
+     */
+    private data class BoxSpec(
+        val mesh: Mesh,
+        val color: FloatArray,
+        val roughness: Float,
+        val metallic: Float,
+        val channel: Int
+    )
+
+    private val boxSpecs = mutableListOf<BoxSpec>()
+
     private fun addRenderable(
         mesh: Mesh,
         color: FloatArray,
@@ -1155,13 +1254,26 @@ internal class WolfFilamentShotRenderer(
         metallic: Float,
         channel: Int = SUBJECT_CHANNEL
     ): Int {
+        val spec = BoxSpec(mesh, color, roughness, metallic, channel)
         val tag = "renderable-${renderables.size}"
+        val entity = buildBoxRenderable(spec, tag)
+        renderables += entity
+        boxSpecs += spec
+        meshes += mesh
+        Log.i(TAG, "stage: $tag added to scene")
+        verifyRenderables("after $tag")
+        return entity
+    }
+
+    /** Builds one box renderable from its recipe, with no bookkeeping of its own. */
+    private fun buildBoxRenderable(spec: BoxSpec, tag: String): Int {
+        val mesh = spec.mesh
         val entity = entityManager.create()
         Log.i(TAG, "stage: $tag entity created")
         val instance = material.createInstance()
-        instance.setParameter("baseColor", color[0], color[1], color[2], color[3])
-        instance.setParameter("roughness", roughness)
-        instance.setParameter("metallic", metallic)
+        instance.setParameter("baseColor", spec.color[0], spec.color[1], spec.color[2], spec.color[3])
+        instance.setParameter("roughness", spec.roughness)
+        instance.setParameter("metallic", spec.metallic)
         instances += instance
         Log.i(TAG, "stage: $tag material instance ready")
         val builder = RenderableManager.Builder(1)
@@ -1186,13 +1298,9 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
         // The light channel decides which punctual lights reach this surface.
-        engine.renderableManager.setChannel(entity, channel)
-        Log.i(TAG, "stage: $tag renderable built on light channel $channel")
+        engine.renderableManager.setChannel(entity, spec.channel)
+        Log.i(TAG, "stage: $tag renderable built on light channel ${spec.channel}")
         scene.addEntity(entity)
-        renderables += entity
-        meshes += mesh
-        Log.i(TAG, "stage: $tag added to scene")
-        verifyRenderables("after $tag")
         return entity
     }
 
