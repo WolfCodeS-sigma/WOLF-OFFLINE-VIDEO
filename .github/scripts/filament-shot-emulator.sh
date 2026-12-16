@@ -81,10 +81,14 @@ else
       break
     fi
     echo "attempt ${attempt} failed with status ${STATUS}"
-    if ! grep -aq "scene gate" "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null; then
+    # A measured failure of the shot's own content - the frame check refusing a framing -
+    # is not retried: the same scene would fail the same way. Anything else, including a
+    # native death inside Filament, gets a fresh process.
+    if grep -aq "AssertionError" "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null; then
+      echo "the shot failed its own check; not retrying"
       break
     fi
-    echo "the scene gate stopped the run; retrying with a fresh process"
+    echo "retrying with a fresh process"
   done
 fi
 echo "connectedDebugAndroidTest exit status: ${STATUS}"

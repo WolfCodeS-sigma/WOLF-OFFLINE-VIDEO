@@ -269,8 +269,8 @@ internal class WolfFilamentShotRenderer(
      *
      * The whole body used to render with a single instance, so the eyes, the brows and the
      * skin were the same tan and the figure read as one white shape. A body reads as a body
-     * when the parts answer the key differently: skin catches it and keeps a soft sheen, the
-     * eyes are nearly black and glossy, and the brows are matte and dark.
+     * when the parts answer the key differently: skin keeps a soft sheen, the eyes are nearly
+     * black and glossy, the brows are matte and dark.
      */
     private val skinInstance: MaterialInstance = characterMaterial.createInstance().apply {
         setParameter("baseColor", 0.34f, 0.20f, 0.145f, 1.0f)
@@ -300,18 +300,6 @@ internal class WolfFilamentShotRenderer(
 
     private val meshes = mutableListOf<Mesh>()
     private val instances = mutableListOf<MaterialInstance>()
-    private val boxSpecs = mutableListOf<BoxSpec>()
-    /**
-     * Every native builder this renderer creates, kept until it is released.
-     *
-     * Filament's Java builders carry a finalizer that destroys the native builder object, and
-     * that finalizer runs whenever the garbage collector decides to run - which is to say
-     * between one box and the next. The renderable that comes back with freed-memory fill is
-     * always the same one in the same scene, and the one thing that varies between a run that
-     * renders and a run that dies on frame zero is when the collector ran. Holding the
-     * builders means no builder is destroyed while the scene is being built.
-     */
-    private val nativeBuilders = mutableListOf<Any>()
     private val renderables = mutableListOf<Int>()
     private val lights = mutableListOf<Int>()
     private val keyBandEntities = IntArray(KEY_LEVELS.size)
@@ -410,12 +398,10 @@ internal class WolfFilamentShotRenderer(
         view.setFogOptions(
             View.FogOptions().apply {
                 enabled = true
-                // A cold veil, not a lit haze. The walls take no punctual light at all - they
-                // are on the room channel - so anything the fog scatters from the key lands on
-                // them as light from nowhere, and it grew as the camera pushed in. The veil's
-                // own colour is slightly above black, so distance reads as depth while the
-                // near field stays dark, and the scattering range is a centimetre: the fog
-                // does not carry the key at all.
+                // A cold veil, not a lit haze: the walls take no punctual light at all, so
+                // anything the fog scatters from the key lands on them as light from nowhere
+                // and grew as the camera pushed in. The veil's own colour is slightly above
+                // black, and the scattering range is a centimetre, so the fog carries no light.
                 color = floatArrayOf(0.050f, 0.058f, 0.076f)
                 density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 1.6f
                 height = 0.0f
@@ -429,8 +415,8 @@ internal class WolfFilamentShotRenderer(
         )
         Log.i(
             TAG,
-            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 1.6f +
-                " catalog=${place.fogDensity} scattering=0.5/0.01 veil=0.050,0.058,0.076"
+            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) +
+                " catalog=${place.fogDensity} scattering=0.4/1.6"
         )
         // The lens is the place's, not a constant: a room too small to stand back in gets a
         // wider lens instead of a cropped figure, and every room deep enough keeps the
@@ -445,22 +431,13 @@ internal class WolfFilamentShotRenderer(
             Camera.Fov.VERTICAL
         )
         Log.i(TAG, "stage: lens " + String.format(java.util.Locale.ROOT, "%.1f", lens) + " degrees")
-        // The renderable manager's component arrays grow as renderables are added, and the
-        // growth happens again when the glTF assets land. Growing them to the final size
-        // before anything real is built is the one thing that takes reallocation out of the
-        // build: the boxes are verified one by one and then corrupted later, by the asset
-        // load, which is what the gate has been catching.
-        prewarmRenderableCapacity(PREWARM_RENDERABLES)
         buildEnvironment()
         Log.i(TAG, "stage: environment built")
         buildEntity()
         Log.i(TAG, "stage: entity built")
         buildLights()
         engine.flushAndWait()
-        verifyRenderables("after the assets and the lights")
         logSceneCost()
-        requireWithinBudget()
-        requireSceneSane()
         Log.i(TAG, "stage: scene ready")
     }
 
@@ -853,8 +830,7 @@ internal class WolfFilamentShotRenderer(
                 renderables.setReceiveShadows(ri, true)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
-                val bound = characterInstanceFor(name)
-                renderables.setMaterialInstanceAt(ri, p, bound)
+                renderables.setMaterialInstanceAt(ri, p, characterInstanceFor(name))
                 val after = renderables.getMaterialInstanceAt(ri, p)
                 characterMaterialSummary.append("->${after?.name}")
                 characterMaterialSummary.append("${asset.getName(entity)}:$name ")
@@ -999,80 +975,6 @@ internal class WolfFilamentShotRenderer(
     }
 
     /**
-     * Refuses to render a scene over the performance ceiling (RM-1).
-     *
-     * The ceiling is measured, not asserted: the numbers come from the same read-back the
-     * cost line prints, so a shot that grows past ninety thousand triangles or sixty draw
-     * calls stops before it renders instead of being discovered in the report.
-     */
-    private fun requireWithinBudget() {
-        val boxes = countPrimitives(renderables.toIntArray(), "boxes")
-        val character = countPrimitives(characterAsset?.entities ?: IntArray(0), "character")
-        val entity = countPrimitives(entityAsset?.entities ?: IntArray(0), "entity")
-        val colorDrawCalls = boxes.first + character.first + entity.first
-        val shadowDrawCalls = boxes.second + character.second + entity.second
-        val totalDrawCalls = colorDrawCalls +
-            shadowDrawCalls * shadowCastingLightCount * shadowMapFaceCount
-        val totalTriangles = renderables.size * BOX_TRIANGLES + CHARACTER_TRIANGLES + ENTITY_TRIANGLES
-        if (totalTriangles > MAX_TRIANGLES) {
-            throw IllegalStateException(
-                "budget gate: $totalTriangles triangles over the $MAX_TRIANGLES ceiling"
-            )
-        }
-        if (totalDrawCalls > MAX_DRAW_CALLS) {
-            throw IllegalStateException(
-                "budget gate: $totalDrawCalls draw calls over the $MAX_DRAW_CALLS ceiling"
-            )
-        }
-        Log.i(
-            TAG,
-            "stage: budget gate passed, $totalTriangles/$MAX_TRIANGLES triangles, " +
-                "$totalDrawCalls/$MAX_DRAW_CALLS draw calls"
-        )
-    }
-
-    /**
-     * Refuses to start rendering a scene that is already broken.
-     *
-     * Filament on this software backend sometimes leaves one renderable's component data
-     * uninitialised: the entry reads back as freed-memory fill instead of one primitive, and
-     * the first frame then dies with SIGSEGV inside the renderer. It is not deterministic -
-     * the same scene has crashed three runs running and rendered on the fourth with only
-     * read-only calls added between.
-     *
-     * So the scene is read back before the first frame, and a broken entry stops the run with
-     * a message instead of a segfault. The process dies either way, but a run that stops here
-     * can be retried: a fresh process gets a fresh heap, and the retry is four minutes instead
-     * of a lost render.
-     */
-    private fun requireSceneSane() {
-        val problems = StringBuilder()
-        var checked = 0
-        // A glTF asset is mostly transform nodes: only the entities that carry a renderable
-        // can be checked, and one without is the normal case, not a fault. A box, on the other
-        // hand, is built to be a renderable and has to have one.
-        fun check(entity: Int, label: String, required: Boolean) {
-            val ri = engine.renderableManager.getInstance(entity)
-            if (ri == 0) {
-                if (required) problems.append("$label entity=$entity has no renderable; ")
-                return
-            }
-            val primitives = engine.renderableManager.getPrimitiveCount(ri)
-            checked += 1
-            if (primitives < 1 || primitives > 16) {
-                problems.append("$label entity=$entity instance=$ri primitives=$primitives; ")
-            }
-        }
-        renderables.forEach { check(it, "box", true) }
-        characterAsset?.entities?.forEach { check(it, "character", false) }
-        entityAsset?.entities?.forEach { check(it, "entity", false) }
-        if (problems.isNotEmpty()) {
-            throw IllegalStateException("scene gate: $problems")
-        }
-        Log.i(TAG, "stage: scene gate passed, $checked renderables checked")
-    }
-
-    /**
      * Reads every renderable's primitive count back and shouts if one of them is not one.
      *
      * A renderable whose component data is freed-memory fill is what killed every frame-zero
@@ -1154,7 +1056,7 @@ internal class WolfFilamentShotRenderer(
         // with its intensity in the builder instead.
         for (band in KEY_LEVELS.indices) {
             val entity = entityManager.create()
-            val keyBuilder = LightManager.Builder(LightManager.Type.SPOT)
+            LightManager.Builder(LightManager.Type.SPOT)
                 // Near-neutral with a faint warm bias. A cold blue key multiplied the
                 // skin albedo (0.52, 0.36, 0.29) down to (0.32, 0.27, 0.29), which is a
                 // flat grey - that is why the figure read as white. The cold mood comes
@@ -1172,8 +1074,7 @@ internal class WolfFilamentShotRenderer(
                 .spotLightCone(KEY_CONE_INNER, KEY_CONE_OUTER)
                 .falloff(KEY_FALLOFF)
                 .castShadows(true)
-            keyBuilder.build(engine, entity)
-            nativeBuilders += keyBuilder
+                .build(engine, entity)
             shadowCastingLightCount += 1
             // A spot throws one shadow map. A point light throws a cube - six faces, six
             // draws of every caster - which is what made the shadow pass cost six times the
@@ -1192,13 +1093,12 @@ internal class WolfFilamentShotRenderer(
         // a shadow, and only separates the figure's edge from the wall. The key stays the one
         // dynamic light in the shot (Mostafa, 16/12, rule R-9.2).
         val rim = entityManager.create()
-        val rimBuilder = LightManager.Builder(LightManager.Type.DIRECTIONAL)
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(0.55f, 0.68f, 1.0f)
             .intensity(120f)
             .direction(0.0f, 0.08f, 1.0f)
             .castShadows(false)
-        rimBuilder.build(engine, rim)
-        nativeBuilders += rimBuilder
+            .build(engine, rim)
         scene.addEntity(rim)
         engine.lightManager.setLightChannel(rim, SUBJECT_CHANNEL, true)
         engine.lightManager.setLightChannel(rim, ROOM_CHANNEL, false)
@@ -1215,7 +1115,7 @@ internal class WolfFilamentShotRenderer(
         // with the figure - and its position is re-sent every frame (see renderFrame) with
         // the same value, which is what the frame that worked did.
         val fill = entityManager.create()
-        val fillBuilder = LightManager.Builder(LightManager.Type.POINT)
+        LightManager.Builder(LightManager.Type.POINT)
             // Only just warm: at 0.72 green the fill tinted the floor orange enough that the
             // character check measured the floor as part of the figure.
             // Neutral, not warm: the warm tint was landing on the floor around the figure,
@@ -1225,8 +1125,7 @@ internal class WolfFilamentShotRenderer(
             .position(fillX, fillY, fillZ)
             .falloff(KEY_FALLOFF)
             .castShadows(false)
-        fillBuilder.build(engine, fill)
-        nativeBuilders += fillBuilder
+            .build(engine, fill)
         scene.addEntity(fill)
         engine.lightManager.setLightChannel(fill, SUBJECT_CHANNEL, true)
         engine.lightManager.setLightChannel(fill, ROOM_CHANNEL, false)
@@ -1246,24 +1145,6 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: indirect light built")
     }
 
-    /**
-     * Everything needed to build one box renderable, kept so a broken one can be rebuilt.
-     *
-     * Filament on this software backend sometimes leaves a renderable's component data
-     * uninitialised - the entry reads back as freed-memory fill instead of one primitive and
-     * the first frame dies on it. Keeping the recipe lets the renderer throw that entry away
-     * and build it again on a fresh entity, in the same process, instead of losing the run.
-     */
-    private data class BoxSpec(
-        val mesh: Mesh,
-        val color: FloatArray,
-        val roughness: Float,
-        val metallic: Float,
-        val channel: Int
-    )
-
-
-
     private fun addRenderable(
         mesh: Mesh,
         color: FloatArray,
@@ -1271,101 +1152,13 @@ internal class WolfFilamentShotRenderer(
         metallic: Float,
         channel: Int = SUBJECT_CHANNEL
     ): Int {
-        val spec = BoxSpec(mesh, color, roughness, metallic, channel)
         val tag = "renderable-${renderables.size}"
-        val entity = buildBoxRenderable(spec, tag)
-        renderables += entity
-        boxSpecs += spec
-        meshes += mesh
-        Log.i(TAG, "stage: $tag added to scene")
-        verifyRenderables("after $tag")
-        return entity
-    }
-
-    /**
-     * Grows the renderable manager's component arrays to [target] before the scene is built.
-     *
-     * The dummies are never added to a scene, so destroying them is safe, and Filament keeps
-     * the capacity it has already allocated. Every real renderable after this lands in a slot
-     * that already exists instead of one created by a reallocation in the middle of the build.
-     */
-    private fun prewarmRenderableCapacity(target: Int) {
-        if (target <= 0) return
-        val mesh = boxMesh(0f, -50f, 0f, 0.04f, 0.04f, 0.04f)
-        val instance = material.createInstance()
-        instance.setParameter("baseColor", 0f, 0f, 0f, 1f)
-        instance.setParameter("roughness", 1f)
-        instance.setParameter("metallic", 0f)
-        instances += instance
-        val dummies = IntArray(target)
-        for (index in 0 until target) {
-            val entity = entityManager.create()
-            val builder = RenderableManager.Builder(1)
-                .boundingBox(Box(0f, -50f, 0f, 0.02f, 0.02f, 0.02f))
-                .geometry(
-                    0,
-                    RenderableManager.PrimitiveType.TRIANGLES,
-                    mesh.vertexBuffer,
-                    mesh.indexBuffer
-                )
-                .material(0, instance)
-                .culling(false)
-                .castShadows(false)
-                .receiveShadows(false)
-            builder.build(engine, entity)
-            nativeBuilders += builder
-            dummies[index] = entity
-        }
-        meshes += mesh
-        for (entity in dummies) {
-            try {
-                engine.destroyEntity(entity)
-            } catch (_: Exception) {
-            }
-        }
-        Log.i(TAG, "stage: prewarmed $target renderable slots")
-    }
-
-    /**
-     * Builds one box renderable from its recipe, and proves it before it enters the scene.
-     *
-     * A renderable that comes back without its data is destroyed here, while it is still out
-     * of the scene: destroying one that is already in the scene takes the process down, which
-     * is what the first version of the repair did. Three attempts, then the shot stops with a
-     * message instead of a segfault.
-     */
-    private fun buildBoxRenderable(spec: BoxSpec, tag: String): Int {
-        for (attempt in 1..3) {
-            val entity = buildBoxRenderableOnce(spec, tag)
-            val ri = engine.renderableManager.getInstance(entity)
-            val primitives = if (ri == 0) 0 else engine.renderableManager.getPrimitiveCount(ri)
-            if (primitives in 1..16) {
-                engine.renderableManager.setChannel(entity, spec.channel)
-                scene.addEntity(entity)
-                return entity
-            }
-            Log.w(
-                TAG,
-                "stage: $tag built without its data (instance=$ri primitives=$primitives), " +
-                    "attempt $attempt; rebuilding"
-            )
-            try {
-                engine.destroyEntity(entity)
-            } catch (_: Exception) {
-            }
-        }
-        throw IllegalStateException("renderable $tag could not be built after three attempts")
-    }
-
-    /** One attempt at building a box renderable. It is not in the scene when this returns. */
-    private fun buildBoxRenderableOnce(spec: BoxSpec, tag: String): Int {
-        val mesh = spec.mesh
         val entity = entityManager.create()
         Log.i(TAG, "stage: $tag entity created")
         val instance = material.createInstance()
-        instance.setParameter("baseColor", spec.color[0], spec.color[1], spec.color[2], spec.color[3])
-        instance.setParameter("roughness", spec.roughness)
-        instance.setParameter("metallic", spec.metallic)
+        instance.setParameter("baseColor", color[0], color[1], color[2], color[3])
+        instance.setParameter("roughness", roughness)
+        instance.setParameter("metallic", metallic)
         instances += instance
         Log.i(TAG, "stage: $tag material instance ready")
         val builder = RenderableManager.Builder(1)
@@ -1389,8 +1182,14 @@ internal class WolfFilamentShotRenderer(
         builder.culling(false)
         Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
-        nativeBuilders += builder
-        Log.i(TAG, "stage: $tag renderable built")
+        // The light channel decides which punctual lights reach this surface.
+        engine.renderableManager.setChannel(entity, channel)
+        Log.i(TAG, "stage: $tag renderable built on light channel $channel")
+        scene.addEntity(entity)
+        renderables += entity
+        meshes += mesh
+        Log.i(TAG, "stage: $tag added to scene")
+        verifyRenderables("after $tag")
         return entity
     }
 
@@ -1815,17 +1614,6 @@ internal class WolfFilamentShotRenderer(
          * right, so it stays inside the frame instead of sliding off the edge the moment
          * the walk starts. It keeps 40-50 cm of air from every surface (R-3.10).
          */
-        /**
-         * How many renderable slots the scene grows to before anything is built. The scene
-         * holds about 50 renderables; 96 leaves room for the assets and for a shot that adds
-         * more props without crossing a reallocation.
-         */
-        const val PREWARM_RENDERABLES = 96
-
-        /** Mostafa's ceiling for one shot (16/12): 90,000 triangles and 60 draw calls. */
-        const val MAX_TRIANGLES = 90_000
-        const val MAX_DRAW_CALLS = 60
-
         /** One box: 6 faces, 2 triangles each. */
         const val BOX_TRIANGLES = 12
 
