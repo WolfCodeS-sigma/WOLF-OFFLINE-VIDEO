@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.25, "note": "probe 7: capture the crash buffer and the tombstone, trace the first frame's native calls"}
+{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.25, "note": "probe 8: spot key with one shadow map instead of a point light's six, cost counted per pass"}

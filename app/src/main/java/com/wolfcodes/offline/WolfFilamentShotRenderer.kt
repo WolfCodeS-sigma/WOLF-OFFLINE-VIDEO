@@ -95,6 +95,11 @@ internal class WolfFilamentShotRenderer(
      * squared distance ratio, which holds the figure's luma and leaves the room dark.
      */
     private val keyIntensityScale: Float
+    /** The aim vector from the key lamp to the figure's chest, and its length. */
+    private val keyAimX: Float
+    private val keyAimY: Float
+    private val keyAimZ: Float
+    private val keyAimLength: Float
 
     /**
      * The fill light: camera side, low, on the other side of the figure from the key.
@@ -134,6 +139,16 @@ internal class WolfFilamentShotRenderer(
         // and the figure at (0, 0.9, -3.2).
         val reference = 3.33
         keyIntensityScale = ((distance / reference) * (distance / reference)).toFloat()
+
+        // Where the key is aimed: the vector from the lamp to the figure's chest. The key moves
+        // with the figure and the figure keeps the same offset from it, so this vector is the
+        // same on every frame and the spot only has to be aimed once.
+        keyAimX = -keyX
+        keyAimY = (figureY - keyY).toFloat()
+        keyAimZ = framing.figureZ.toFloat() - keyZ
+        keyAimLength = kotlin.math.sqrt(
+            (keyAimX * keyAimX + keyAimY * keyAimY + keyAimZ * keyAimZ).toDouble()
+        ).toFloat()
 
         // The fill sits low on the camera side, opposite the key, so the shadow side of the
         // body is modelled instead of black. Its distance is solved the same way as the
@@ -259,6 +274,8 @@ internal class WolfFilamentShotRenderer(
      * light that exists in the file.
      */
     private var shadowCastingLightCount: Int = 0
+    /** Shadow-map faces the one casting light draws: 6 for a point light, 1 for a spot. */
+    private var shadowMapFaceCount: Int = SHADOW_MAP_FACES_SPOT
     private var fillLightEntity: Int = 0
     private var rimLightEntity: Int = 0
     private var currentKeyLux: Float = 0f
@@ -506,8 +523,9 @@ internal class WolfFilamentShotRenderer(
         currentKeyLux = KEY_LEVELS[band]
         Log.i(
             TAG,
-            "stage: key band $band intensity=${KEY_LEVELS[band]} shadows=true at " +
-                "($keyX, $keyY, $keyZ) falloff=$KEY_FALLOFF scale=$keyIntensityScale"
+            "stage: key band $band spot intensity=${KEY_LEVELS[band]} shadows=true at " +
+                "($keyX, $keyY, $keyZ) falloff=$KEY_FALLOFF scale=$keyIntensityScale " +
+                "cone=$KEY_CONE_INNER/$KEY_CONE_OUTER aim=($keyAimX, $keyAimY, $keyAimZ)"
         )
     }
 
@@ -827,14 +845,14 @@ internal class WolfFilamentShotRenderer(
         entityAsset?.entities?.forEach { count(it) }
         val roomTriangles = renderables.size * BOX_TRIANGLES
         val totalTriangles = roomTriangles + CHARACTER_TRIANGLES + ENTITY_TRIANGLES
-        val shadowPassDrawCalls = shadowDrawCalls * shadowCastingLightCount
+        val shadowPassDrawCalls = shadowDrawCalls * shadowCastingLightCount * shadowMapFaceCount
         Log.i(
             TAG,
             "stage: cost boxes=${renderables.size} roomTriangles=$roomTriangles " +
                 "characterTriangles=$CHARACTER_TRIANGLES entityTriangles=$ENTITY_TRIANGLES " +
                 "totalTriangles=$totalTriangles colorDrawCalls=$colorDrawCalls " +
                 "shadowCasters=$casterCount shadowDrawCalls=$shadowDrawCalls " +
-                "shadowCastingLights=$shadowCastingLightCount " +
+                "shadowCastingLights=$shadowCastingLightCount shadowMapFaces=$shadowMapFaceCount " +
                 "shadowPassDrawCalls=$shadowPassDrawCalls " +
                 "totalDrawCalls=${colorDrawCalls + shadowPassDrawCalls}"
         )
@@ -862,7 +880,7 @@ internal class WolfFilamentShotRenderer(
         // with its intensity in the builder instead.
         for (band in KEY_LEVELS.indices) {
             val entity = entityManager.create()
-            LightManager.Builder(LightManager.Type.POINT)
+            LightManager.Builder(LightManager.Type.SPOT)
                 // Near-neutral with a faint warm bias. A cold blue key multiplied the
                 // skin albedo (0.52, 0.36, 0.29) down to (0.32, 0.27, 0.29), which is a
                 // flat grey - that is why the figure read as white. The cold mood comes
@@ -870,10 +888,22 @@ internal class WolfFilamentShotRenderer(
                 .color(0.95f, 0.90f, 0.84f)
                 .intensity(KEY_LEVELS[band] * keyIntensityScale)
                 .position(keyX, keyY, keyZ)
+                // The key moves with the figure, so the vector from the lamp to the figure's
+                // chest is the same on every frame and the aim can be set once here.
+                .direction(
+                    keyAimX / keyAimLength,
+                    keyAimY / keyAimLength,
+                    keyAimZ / keyAimLength
+                )
+                .spotLightCone(KEY_CONE_INNER, KEY_CONE_OUTER)
                 .falloff(KEY_FALLOFF)
                 .castShadows(true)
                 .build(engine, entity)
             shadowCastingLightCount += 1
+            // A spot throws one shadow map. A point light throws a cube - six faces, six
+            // draws of every caster - which is what made the shadow pass cost six times the
+            // geometry pass in the draw-call count.
+            shadowMapFaceCount = SHADOW_MAP_FACES_SPOT
             keyBandEntities[band] = entity
             // The key lights the subject channel only. Channel 0 is left to the environment,
             // so the walls of a small room no longer take the key at close range.
@@ -1357,6 +1387,18 @@ internal class WolfFilamentShotRenderer(
         // soft lit backdrop; 5.0 takes it to 16 percent while the figure keeps 72, and the
         // intensity is raised to hold the figure at the same luma.
         private const val KEY_FALLOFF = 5.0f
+
+        /**
+         * The cone the key throws, as half-angles in degrees. Wide enough that the pool covers
+         * the figure and the floor around it for the whole walk - the light falls off with
+         * distance well before the cone edge does - and soft at the edge so the cut is not a
+         * hard circle on the floor.
+         */
+        const val KEY_CONE_INNER = 40f
+        const val KEY_CONE_OUTER = 75f
+
+        /** A spot light's shadow map has one face; a point light's is a cube of six. */
+        const val SHADOW_MAP_FACES_SPOT = 1
 
         /**
          * The fill's illuminance at the figure as a fraction of the key's.
