@@ -1844,8 +1844,14 @@ internal class WolfFilamentShotRenderer(
          * is graded to put the walls near a third of the figure's luma - enough that the
          * corners, the door and the floor line read, not enough to turn the room into a lit
          * backdrop, which is what a wall above about 0.05 albedo does at key level.
+         *
+         * 900 lux was the first value tried and it did both things wrong at once: the walls
+         * came back at luma 85, the room read as a lit studio, and the figure disappeared
+         * into it - the content gate reported coverage 0.0000 because there was no contrast
+         * left to find a body by. A twelfth of that puts the walls near 30 and leaves the
+         * figure its separation.
          */
-        const val ROOM_LIGHT_LUX = 900f
+        const val ROOM_LIGHT_LUX = 120f
         const val ROOM_LIGHT_DIRECTION_X = 0.55f
         const val ROOM_LIGHT_DIRECTION_Y = -0.35f
         const val ROOM_LIGHT_DIRECTION_Z = 0.75f
