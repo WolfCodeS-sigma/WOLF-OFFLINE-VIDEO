@@ -369,6 +369,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: entity built")
         buildLights()
         engine.flushAndWait()
+        logSceneCost()
         Log.i(TAG, "stage: scene ready")
     }
 
@@ -773,6 +774,42 @@ internal class WolfFilamentShotRenderer(
         entityAsset = asset
     }
 
+    /**
+     * Logs what the scene actually costs, in the numbers the budget is written in.
+     *
+     * Every box the builder adds is 12 triangles and one draw call; the two rigged assets are
+     * counted from their own GLBs. The numbers go in the log so a frame that breaks the
+     * budget says so instead of being argued about.
+     */
+    private fun logSceneCost() {
+        val roomTriangles = renderables.size * BOX_TRIANGLES
+        var characterPrimitives = 0
+        characterAsset?.let { asset ->
+            for (entity in asset.entities) {
+                val ri = engine.renderableManager.getInstance(entity)
+                if (ri != 0) characterPrimitives += engine.renderableManager.getPrimitiveCount(ri)
+            }
+        }
+        var entityPrimitives = 0
+        entityAsset?.let { asset ->
+            for (entity in asset.entities) {
+                val ri = engine.renderableManager.getInstance(entity)
+                if (ri != 0) entityPrimitives += engine.renderableManager.getPrimitiveCount(ri)
+            }
+        }
+        val totalTriangles = roomTriangles + CHARACTER_TRIANGLES + ENTITY_TRIANGLES
+        // The key casts shadows, so every shadow caster is drawn twice: once into the shadow
+        // map and once into the frame.
+        val drawCalls = renderables.size + characterPrimitives + entityPrimitives
+        Log.i(
+            TAG,
+            "stage: cost boxes=${renderables.size} roomTriangles=$roomTriangles " +
+                "characterTriangles=$CHARACTER_TRIANGLES entityTriangles=$ENTITY_TRIANGLES " +
+                "totalTriangles=$totalTriangles drawCalls=$drawCalls " +
+                "withShadowPass=${drawCalls * 2}"
+        )
+    }
+
     private fun buildLights() {
         // Horror lighting. The key is a hard cold spot close to the figure so the room
         // falls off with distance instead of being lit flat by a directional light: a
@@ -836,14 +873,17 @@ internal class WolfFilamentShotRenderer(
         // the body. It is static in the room - it does not walk with the figure - and it casts
         // nothing, so the only thing that moves and the only thing that draws a shadow is the
         // key (R-9.2).
+        // A directional fill, not a point: a point light has to sit somewhere in the room, and
+        // wherever it sits the figure walks into it and the illuminance blows up at close
+        // range. A directional fill has no position, so it is static by construction - it
+        // cannot follow the figure and it cannot be approached.
         val fill = entityManager.create()
-        LightManager.Builder(LightManager.Type.POINT)
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
             // Only just warm: at 0.72 green the fill tinted the floor orange enough that the
             // character check measured the floor as part of the figure.
             .color(1.0f, 0.88f, 0.78f)
-            .intensity(fillIntensity)
-            .position(fillX, fillY, fillZ)
-            .falloff(KEY_FALLOFF)
+            .intensity(FILL_LUX)
+            .direction(FILL_DIRECTION[0], FILL_DIRECTION[1], FILL_DIRECTION[2])
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
@@ -851,7 +891,7 @@ internal class WolfFilamentShotRenderer(
         engine.lightManager.setLightChannel(fill, ROOM_CHANNEL, false)
         lights += fill
         fillLightEntity = fill
-        Log.i(TAG, "stage: fill light built (static, no shadows) at ($fillX, $fillY, $fillZ) intensity=$fillIntensity")
+        Log.i(TAG, "stage: fill light built (directional, static, no shadows) intensity=$FILL_LUX lux")
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
@@ -1307,6 +1347,22 @@ internal class WolfFilamentShotRenderer(
          * right, so it stays inside the frame instead of sliding off the edge the moment
          * the walk starts. It keeps 40-50 cm of air from every surface (R-3.10).
          */
+        /**
+         * The fill's illuminance in lux, and the direction it comes from: front, left and a
+         * little above, the side the camera is on.
+         */
+        const val FILL_LUX = 30f
+        val FILL_DIRECTION = floatArrayOf(-0.55f, -0.35f, -0.75f)
+
+        /** One box: 6 faces, 2 triangles each. */
+        const val BOX_TRIANGLES = 12
+
+        /** Counted from the GLB itself: 3 meshes, 3 primitives, 19,202 triangles. */
+        const val CHARACTER_TRIANGLES = 19_202
+
+        /** Counted from the GLB itself: 1 mesh, 4 primitives, 1,962 triangles. */
+        const val ENTITY_TRIANGLES = 1_962
+
         const val ENTITY_X = -0.9f
         const val ENTITY_Z_OFFSET = 1.2f
 
