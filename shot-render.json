@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 35: fog off - the test of whether the fog is the last moving part behind the figure climbing from luma 142.6 to 196.4",
+  "note": "probe 36: the room light is a static point light at 6000 lm in the window corner (dark room with a pool of light instead of a flat grey box) and the wolf's eyes are baked at roughnessFactor 0.05",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

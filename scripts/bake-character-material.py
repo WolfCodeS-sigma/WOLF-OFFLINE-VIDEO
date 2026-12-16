@@ -35,6 +35,15 @@ import sys
 
 GLB_PATH = "app/src/main/assets/character/wolf-character-walk.glb"
 
+# The wolf carries its own materials, and the eyes are the one surface that has to be a
+# gloss: a wet eye is what makes an animal read as alive in the dark. Roughness 0.05 is the
+# number Mostafa set for it (16/12), and it belongs in the asset like every other value
+# here, not in a runtime override (RM-7).
+ENTITY_GLB_PATH = "app/src/main/assets/entity/wolf-entity.glb"
+ENTITY_RECIPE = {
+    "Eyes_Black": (None, 0.05),
+}
+
 # name -> (baseColorFactor or None, roughnessFactor or None)
 RECIPE = {
     "Human.high-poly": ([0.55, 0.45, 0.38, 1.0], 0.85),
@@ -78,15 +87,15 @@ def write_glb(path, document, rest):
         handle.write(struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body)
 
 
-def main():
-    document, rest = read_glb(GLB_PATH)
+def apply(path, recipe):
+    document, rest = read_glb(path)
     changed = False
     seen = []
     for material in document.get("materials", []):
         name = material.get("name", "")
-        if name not in RECIPE:
+        if name not in recipe:
             continue
-        factor, roughness = RECIPE[name]
+        factor, roughness = recipe[name]
         pbr = material.setdefault("pbrMetallicRoughness", {})
         seen.append(name)
         if factor is not None and pbr.get("baseColorFactor") != factor:
@@ -99,14 +108,19 @@ def main():
             pbr["roughnessFactor"] = roughness
             changed = True
             print(f"{name}: roughnessFactor {before} -> {roughness}")
-    missing = [name for name in RECIPE if name not in seen]
+    missing = [name for name in recipe if name not in seen]
     if missing:
         raise SystemExit(f"the GLB has no material named {missing}")
     if not changed:
-        print("nothing to do: the recipe is already baked in")
+        print(f"nothing to do in {path}: the recipe is already baked in")
         return
-    write_glb(GLB_PATH, document, rest)
-    print(f"rewrote {GLB_PATH}")
+    write_glb(path, document, rest)
+    print(f"rewrote {path}")
+
+
+def main():
+    apply(GLB_PATH, RECIPE)
+    apply(ENTITY_GLB_PATH, ENTITY_RECIPE)
 
 
 if __name__ == "__main__":

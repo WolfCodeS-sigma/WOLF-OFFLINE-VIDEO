@@ -1236,11 +1236,16 @@ internal class WolfFilamentShotRenderer(
         // light so its illuminance does not change with distance - the room cannot lift as
         // the camera pushes in, which is the whole stability requirement (R-9.2).
         val room = entityManager.create()
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+        // A point light with a falloff, not a flat directional one: the room has to read as
+        // a dark space with a pool of light in it, not as an evenly lit box. It is fixed in
+        // the room and it never moves, so the room stays steady across the shot; the
+        // contrast comes from distance, which is what horror lighting is made of.
+        LightManager.Builder(LightManager.Type.POINT)
             // Cold, like light coming through the window rather than a lamp in the room.
             .color(0.58f, 0.68f, 0.92f)
-            .intensity(ROOM_LIGHT_LUX)
-            .direction(ROOM_LIGHT_DIRECTION_X, ROOM_LIGHT_DIRECTION_Y, ROOM_LIGHT_DIRECTION_Z)
+            .intensity(ROOM_LIGHT_LUMENS)
+            .position(ROOM_LIGHT_X, ROOM_LIGHT_Y, ROOM_LIGHT_Z)
+            .falloff(ROOM_LIGHT_FALLOFF)
             .castShadows(false)
             .build(engine, room)
         scene.addEntity(room)
@@ -1250,7 +1255,8 @@ internal class WolfFilamentShotRenderer(
         roomLightEntity = room
         Log.i(
             TAG,
-            "stage: room light built (static directional, no shadows) intensity=$ROOM_LIGHT_LUX lux"
+            "stage: room light built (static point, no shadows) intensity=$ROOM_LIGHT_LUMENS lm " +
+                "at ($ROOM_LIGHT_X, $ROOM_LIGHT_Y, $ROOM_LIGHT_Z) falloff=$ROOM_LIGHT_FALLOFF"
         )
         Log.i(
             TAG,
@@ -1943,10 +1949,21 @@ internal class WolfFilamentShotRenderer(
          * the frame was called empty. 400 lux is the point between the two, which in linear
          * terms is where the walls land near 35 with the figure still well clear of them.
          */
-        const val ROOM_LIGHT_LUX = 400f
-        const val ROOM_LIGHT_DIRECTION_X = 0.55f
-        const val ROOM_LIGHT_DIRECTION_Y = -0.35f
-        const val ROOM_LIGHT_DIRECTION_Z = 0.75f
+        /**
+         * The room's own light: a static point light in the window corner.
+         *
+         * The ladder that got here is measured. A flat directional light at 900 lux put the
+         * walls at luma 85 (a lit studio, the figure lost in it); at 120 lux the frame was
+         * called black. 400 lux held the room at 42-48 and steady, but evenly - a grey box.
+         * A point light at 6,000 lumens in the corner gives the same order of brightness
+         * where it lands and lets it fall away from there, which is the contrast the horror
+         * shot needs, and it is fixed in the room so nothing about it moves with the camera.
+         */
+        const val ROOM_LIGHT_LUMENS = 6000f
+        const val ROOM_LIGHT_X = -2.1f
+        const val ROOM_LIGHT_Y = 2.25f
+        const val ROOM_LIGHT_Z = -0.9f
+        const val ROOM_LIGHT_FALLOFF = 7f
         const val ROOM_RENDERABLE_BUDGET = 6
         const val BOX_TRIANGLES = 12
 
