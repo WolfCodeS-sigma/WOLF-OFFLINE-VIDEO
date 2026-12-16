@@ -452,6 +452,7 @@ internal class WolfFilamentShotRenderer(
         buildLights()
         engine.flushAndWait()
         logSceneCost()
+        requireWithinBudget()
         requireSceneSane()
         Log.i(TAG, "stage: scene ready")
     }
@@ -987,6 +988,39 @@ internal class WolfFilamentShotRenderer(
                 "shadowDrawCalls=$shadowDrawCalls shadowCastingLights=$shadowCastingLightCount " +
                 "shadowMapFaces=$shadowMapFaceCount shadowPassDrawCalls=$shadowPassDrawCalls " +
                 "totalDrawCalls=${colorDrawCalls + shadowPassDrawCalls}"
+        )
+    }
+
+    /**
+     * Refuses to render a scene over the performance ceiling (RM-1).
+     *
+     * The ceiling is measured, not asserted: the numbers come from the same read-back the
+     * cost line prints, so a shot that grows past ninety thousand triangles or sixty draw
+     * calls stops before it renders instead of being discovered in the report.
+     */
+    private fun requireWithinBudget() {
+        val boxes = countPrimitives(renderables.toIntArray(), "boxes")
+        val character = countPrimitives(characterAsset?.entities ?: IntArray(0), "character")
+        val entity = countPrimitives(entityAsset?.entities ?: IntArray(0), "entity")
+        val colorDrawCalls = boxes.first + character.first + entity.first
+        val shadowDrawCalls = boxes.second + character.second + entity.second
+        val totalDrawCalls = colorDrawCalls +
+            shadowDrawCalls * shadowCastingLightCount * shadowMapFaceCount
+        val totalTriangles = renderables.size * BOX_TRIANGLES + CHARACTER_TRIANGLES + ENTITY_TRIANGLES
+        if (totalTriangles > MAX_TRIANGLES) {
+            throw IllegalStateException(
+                "budget gate: $totalTriangles triangles over the $MAX_TRIANGLES ceiling"
+            )
+        }
+        if (totalDrawCalls > MAX_DRAW_CALLS) {
+            throw IllegalStateException(
+                "budget gate: $totalDrawCalls draw calls over the $MAX_DRAW_CALLS ceiling"
+            )
+        }
+        Log.i(
+            TAG,
+            "stage: budget gate passed, $totalTriangles/$MAX_TRIANGLES triangles, " +
+                "$totalDrawCalls/$MAX_DRAW_CALLS draw calls"
         )
     }
 
@@ -1746,6 +1780,10 @@ internal class WolfFilamentShotRenderer(
          * right, so it stays inside the frame instead of sliding off the edge the moment
          * the walk starts. It keeps 40-50 cm of air from every surface (R-3.10).
          */
+        /** Mostafa's ceiling for one shot (16/12): 90,000 triangles and 60 draw calls. */
+        const val MAX_TRIANGLES = 90_000
+        const val MAX_DRAW_CALLS = 60
+
         /** One box: 6 faces, 2 triangles each. */
         const val BOX_TRIANGLES = 12
 
