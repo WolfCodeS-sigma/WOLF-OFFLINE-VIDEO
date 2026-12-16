@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 31: the room light at 400 lux - between 900 (walls at 85, figure lost) and 120 (walls at 13, frame called black)",
+  "note": "probe 32: 400 lux for the room holds it steady (mean 42.7 to 42.9); now read the light channels back out of Filament to find why the key does not reach the figure",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

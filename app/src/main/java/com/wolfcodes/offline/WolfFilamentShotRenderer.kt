@@ -447,6 +447,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: entity built")
         buildLights()
         engine.flushAndWait()
+        logLightChannels()
         logSceneCost()
         Log.i(TAG, "stage: scene ready")
     }
@@ -962,6 +963,49 @@ internal class WolfFilamentShotRenderer(
      * The numbers come out of the renderable manager, not out of the builder's arithmetic:
      * every primitive is counted, and every caster is asked whether it casts.
      */
+    /**
+     * Reads the light channels back out of Filament.
+     *
+     * The channel scheme is what decides whether the key reaches the figure and whether it
+     * stays off the walls, and it has already been wrong twice without any error to show
+     * for it. This prints what the engine actually holds, per light and per renderable,
+     * instead of what the code meant to set.
+     */
+    private fun logLightChannels() {
+        val lights2 = engine.lightManager
+        for (entity in lights) {
+            val instance = lights2.getInstance(entity)
+            if (instance == 0) {
+                Log.w(TAG, "stage: light entity=$entity has no instance")
+                continue
+            }
+            Log.i(
+                TAG,
+                "stage: light entity=$entity instance=$instance " +
+                    "channel0=${lights2.getLightChannel(instance, ROOM_CHANNEL)} " +
+                    "channel1=${lights2.getLightChannel(instance, SUBJECT_CHANNEL)}"
+            )
+        }
+        val renderables2 = engine.renderableManager
+        val samples = mutableListOf<Pair<String, Int>>()
+        renderables.firstOrNull()?.let { samples += "room group 0" to it }
+        characterAsset?.entities?.firstOrNull { renderables2.getInstance(it) != 0 }?.let {
+            samples += "character" to it
+        }
+        entityAsset?.entities?.firstOrNull { renderables2.getInstance(it) != 0 }?.let {
+            samples += "entity" to it
+        }
+        for ((label, entity) in samples) {
+            val instance = renderables2.getInstance(entity)
+            Log.i(
+                TAG,
+                "stage: renderable $label entity=$entity instance=$instance " +
+                    "channel0=${renderables2.getLightChannel(instance, ROOM_CHANNEL)} " +
+                    "channel1=${renderables2.getLightChannel(instance, SUBJECT_CHANNEL)}"
+            )
+        }
+    }
+
     private fun logSceneCost() {
         val boxes = countPrimitives(renderables.toIntArray(), "boxes")
         val character = countPrimitives(characterAsset?.entities ?: IntArray(0), "character")
