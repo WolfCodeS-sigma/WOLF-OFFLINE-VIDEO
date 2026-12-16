@@ -402,7 +402,14 @@ internal class WolfFilamentShotRenderer(
         // is held to a short range, so the room gets depth without turning into a veil.
         view.setFogOptions(
             View.FogOptions().apply {
-                enabled = true
+                // Fog off for the moment, and for a measured reason: with the room steady at
+                // 400 lux the figure still climbed from luma 142.6 to 196.4 across the shot,
+                // and the only thing between the camera and the figure that changes as it
+                // walks closer is the fog. Turning it off is the test of that: if the figure
+                // holds, the fog was the last moving part in the image, and depth can be put
+                // back deliberately afterwards (a fixed light with a falloff does it without
+                // moving anything).
+                enabled = false
                 // A cold veil, not a lit haze: the walls take no punctual light at all, so
                 // anything the fog scatters from the key lands on them as light from nowhere
                 // and grew as the camera pushed in. The veil's own colour is slightly above
@@ -425,8 +432,7 @@ internal class WolfFilamentShotRenderer(
         )
         Log.i(
             TAG,
-            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) +
-                " catalog=${place.fogDensity} scattering=0.4/0.8 veil=0.018/0.021/0.030"
+            "stage: fog off (measuring the figure's climb without it); catalog=${place.fogDensity}"
         )
         // The lens is the place's, not a constant: a room too small to stand back in gets a
         // wider lens instead of a cropped figure, and every room deep enough keeps the
