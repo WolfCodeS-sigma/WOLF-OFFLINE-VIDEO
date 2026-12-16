@@ -355,23 +355,28 @@ internal class WolfFilamentShotRenderer(
                 clear = true
             }
         )
-        // Atmospheric fog is off for this pass. With the 20,000 lux key light, Filament's
-        // in-scattering adds that light along every view ray and the whole frame comes back
-        // white (measured: mean 250 at frame 0 on the emulator). It goes back on with a
-        // small in-scattering size once the character itself is verified.
+        // Atmospheric fog, on. It was off because a 1.8 million lumen key put that light on
+        // every view ray through the in-scattering term and the whole frame came back white
+        // (measured: mean 250 at frame 0). The key is a fifth of that now, and the scattering
+        // is held to a short range, so the room gets depth without turning into a veil.
         view.setFogOptions(
             View.FogOptions().apply {
                 enabled = true
-                color = floatArrayOf(0.035f, 0.042f, 0.065f)
+                color = floatArrayOf(0.030f, 0.036f, 0.052f)
                 density = WolfPlaceFraming.filamentFogDensity(place.fogDensity)
                 height = 0.0f
                 heightFalloff = 0.0f
-                inScatteringStart = 0.8f
-                inScatteringSize = 6.0f
-                maximumOpacity = 1.0f
-                cutOffDistance = 60.0f
+                inScatteringStart = 0.4f
+                inScatteringSize = 1.6f
+                maximumOpacity = 0.85f
+                cutOffDistance = 40.0f
                 fogColorFromIbl = false
             }
+        )
+        Log.i(
+            TAG,
+            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) +
+                " catalog=${place.fogDensity} scattering=0.4/1.6"
         )
         // The lens is the place's, not a constant: a room too small to stand back in gets a
         // wider lens instead of a cropped figure, and every room deep enough keeps the
@@ -659,6 +664,63 @@ internal class WolfFilamentShotRenderer(
 
         // The old dusty mirror on the other side wall (R-3.20: it does not reflect clearly).
         addRenderable(boxMesh(halfWidth - 0.04f, 1.55f, halfDepth * 0.15f, 0.04f, 1.1f, 0.7f), floatArrayOf(0.030f, 0.031f, 0.034f, 1f), 0.35f, 0.2f)
+
+        // The room reads as a room because of what is in it, not because of its size: a 7.2 m
+        // box with a figure in it is a stage. These are the catalog's props (R-3.19), all of
+        // them blocks, none of them standing in for a character or an entity.
+        val dustColor = floatArrayOf(0.038f, 0.036f, 0.033f, 1f)
+        val woodColor = floatArrayOf(0.020f, 0.015f, 0.010f, 1f)
+        val paperColor = floatArrayOf(0.105f, 0.100f, 0.086f, 1f)
+        val clothColor = floatArrayOf(0.026f, 0.022f, 0.020f, 1f)
+        val bulbColor = floatArrayOf(0.62f, 0.50f, 0.32f, 1f)
+        val stainColor = floatArrayOf(0.010f, 0.009f, 0.008f, 1f)
+
+        // A bare bulb on a flex, hanging into the top of the frame: the one thing in the room
+        // that is a source rather than a surface.
+        val bulbX = -1.2f
+        val bulbZ = framing.figureZ.toFloat() + 0.9f
+        addRenderable(
+            boxMesh(bulbX, (ceiling + 2.42f) / 2f, bulbZ, 0.018f, ceiling - 2.42f, 0.018f),
+            dustColor,
+            0.9f,
+            0f
+        )
+        addRenderable(boxMesh(bulbX, 2.38f, bulbZ, 0.09f, 0.11f, 0.09f), bulbColor, 0.55f, 0f)
+
+        // A chair pulled out from a table that is not there, and the table itself: two shapes
+        // that say somebody was in this room and left in a hurry.
+        val chairX = 2.45f
+        val chairZ = framing.figureZ.toFloat() + 1.1f
+        addRenderable(boxMesh(chairX, 0.44f, chairZ, 0.44f, 0.05f, 0.44f), woodColor, 0.95f, 0f)
+        addRenderable(boxMesh(chairX, 0.70f, chairZ - 0.19f, 0.44f, 0.50f, 0.05f), woodColor, 0.95f, 0f)
+
+        val tableX = -2.55f
+        val tableZ = framing.figureZ.toFloat() + 0.35f
+        addRenderable(boxMesh(tableX, 0.74f, tableZ, 1.05f, 0.06f, 0.62f), woodColor, 0.95f, 0f)
+        addRenderable(boxMesh(tableX, 0.36f, tableZ, 0.16f, 0.72f, 0.16f), woodColor, 0.95f, 0f)
+
+        // Paper on the floor: small pale rectangles catch what light there is and give the
+        // floor a scale.
+        addRenderable(boxMesh(0.6f, 0.004f, framing.figureZ.toFloat() + 1.7f, 0.30f, 0.006f, 0.22f), paperColor, 0.98f, 0f)
+        addRenderable(boxMesh(-0.85f, 0.004f, framing.figureZ.toFloat() + 2.3f, 0.26f, 0.006f, 0.34f), paperColor, 0.98f, 0f)
+        addRenderable(boxMesh(1.75f, 0.004f, framing.figureZ.toFloat() + 0.55f, 0.22f, 0.006f, 0.30f), paperColor, 0.98f, 0f)
+
+        // A sheet hanging off the side wall, close to the camera, so something is always in
+        // the near field.
+        addRenderable(
+            boxMesh(halfWidth - 0.16f, 1.15f, framing.figureZ.toFloat() + 2.1f, 0.06f, 1.7f, 0.95f),
+            clothColor,
+            0.98f,
+            0f
+        )
+
+        // Damp coming through the back wall: the wall stops being a flat card.
+        addRenderable(
+            boxMesh(-1.5f, 1.95f, -halfDepth + 0.06f, 0.95f, 0.75f, 0.02f),
+            stainColor,
+            0.98f,
+            0f
+        )
     }
 
     /**
@@ -774,13 +836,34 @@ internal class WolfFilamentShotRenderer(
         }
         resourceLoader.loadResources(asset)
         scene.addEntities(asset.entities)
+        var entityMaterialName = "none"
         for (entity in asset.entities) {
             val ri = engine.renderableManager.getInstance(entity)
             if (ri == 0) continue
             engine.renderableManager.setChannel(entity, SUBJECT_CHANNEL)
             engine.renderableManager.setCastShadows(ri, true)
             engine.renderableManager.setReceiveShadows(ri, true)
+            // The GLB ships a white albedo, and a white shape in a dark room reads as a
+            // mannequin, not as an animal. gltfio's material takes its albedo from
+            // baseColorFactor, so the coat is set there - asked for by name first, because a
+            // parameter the material does not declare takes the whole thread down.
+            val primitives = engine.renderableManager.getPrimitiveCount(ri)
+            for (primitive in 0 until primitives) {
+                val instance = engine.renderableManager.getMaterialInstanceAt(ri, primitive)
+                val material = instance?.material ?: continue
+                entityMaterialName = material.name
+                if (material.hasParameter("baseColorFactor")) {
+                    instance.setParameter(
+                        "baseColorFactor",
+                        ENTITY_ALBEDO[0],
+                        ENTITY_ALBEDO[1],
+                        ENTITY_ALBEDO[2],
+                        1.0f
+                    )
+                }
+            }
         }
+        Log.i(TAG, "stage: entity material=$entityMaterialName albedo=${ENTITY_ALBEDO.joinToString()}")
         val root = asset.root
         if (root != 0) {
             val s = entityScale
@@ -946,7 +1029,9 @@ internal class WolfFilamentShotRenderer(
         LightManager.Builder(LightManager.Type.POINT)
             // Only just warm: at 0.72 green the fill tinted the floor orange enough that the
             // character check measured the floor as part of the figure.
-            .color(1.0f, 0.88f, 0.78f)
+            // Neutral, not warm: the warm tint was landing on the floor around the figure,
+            // and the frame check's warm test then measured the lit floor as part of the body.
+            .color(1.0f, 0.96f, 0.92f)
             .intensity(fillIntensity)
             .position(fillX, fillY, fillZ)
             .falloff(KEY_FALLOFF)
@@ -1379,7 +1464,17 @@ internal class WolfFilamentShotRenderer(
          * read a body luma of 56, 800,000 read 72 to 76, and 1,600,000 read 88 to 95 with
          * shadows on, which is the band the shot is graded to.
          */
-        private val KEY_LEVELS = floatArrayOf(1_800_000f)
+        /**
+         * The key's level in lumens, per band.
+         *
+         * 1.8 million was graded against a point light, which spreads its lumens over the
+         * whole sphere. A spot puts the same lumens inside a 75 degree cone - about 2.7 times
+         * the on-axis illuminance for the same number - and the figure came back at a median
+         * luma of 220 of 255 with half a stop between its lit side and its shadow side. The
+         * level is cut by that ratio, and then a little more so the room reads as night
+         * instead of a lit studio.
+         */
+        private val KEY_LEVELS = floatArrayOf(620_000f)
 
         /**
          * Where the key sits in the reference room: high on the camera side so the cast
@@ -1416,7 +1511,7 @@ internal class WolfFilamentShotRenderer(
          * form instead of a black hole, and the shot keeps its single-source look. The old
          * 900 lumens was 0.0005 of the key - a fill in name only.
          */
-        private const val FILL_TO_KEY_RATIO = 0.15f
+        private const val FILL_TO_KEY_RATIO = 0.11f
 
         /** Light channel of the subject, the floor and the furniture. */
         const val SUBJECT_CHANNEL = 1
@@ -1438,8 +1533,22 @@ internal class WolfFilamentShotRenderer(
         /** Counted from the GLB itself: 1 mesh, 4 primitives, 1,962 triangles. */
         const val ENTITY_TRIANGLES = 1_962
 
-        const val ENTITY_X = -0.9f
-        const val ENTITY_Z_OFFSET = 1.2f
+        /**
+         * The entity's mark, in the doorway on the room's centre line.
+         *
+         * It used to stand 1.2 m in front of the figure's line, which put it between the
+         * camera and the figure: in the rendered frames it was a white shape clipped by the
+         * bottom edge and half buried behind a furniture block. The doorway is where the
+         * shot wants it - behind the figure's path, framed by the jambs, in the dark.
+         */
+        /**
+         * The entity's coat: a cold near-black, dark enough that the animal reads as a shape
+         * in the dark with the key's edge on it, not as a white prop.
+         */
+        val ENTITY_ALBEDO = floatArrayOf(0.055f, 0.052f, 0.050f)
+
+        const val ENTITY_X = 0.0f
+        const val ENTITY_Z_OFFSET = -0.25f
 
         const val TAG = "WolfFilamentShot"
     }
