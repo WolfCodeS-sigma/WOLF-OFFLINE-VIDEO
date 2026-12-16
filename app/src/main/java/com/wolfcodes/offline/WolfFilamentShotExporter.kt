@@ -155,6 +155,10 @@ internal object WolfFilamentShotExporter {
             }
             OfflineProductionEngine.normalizeVideoTimestamps(raw, output, fps)
             check(output.exists() && output.length() > 0L) { "ملف MP4 لم يتكون" }
+            // R-11.1: the delivered file carries AAC-LC 44.1 kHz audio as well as H.264
+            // video. The track is silence until the audio phase fills it (Mostafa, 17/12);
+            // a video-only file would be a partial export, not a final one.
+            WolfSilentAudioTrack.addSilence(output, output, spec.durationMs)
         } finally {
             raw.delete()
         }
