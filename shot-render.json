@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 46: the clothed figure, with the character gate measuring the lit body inside the skin box instead of requiring bare skin",
+  "note": "probe 47: the presence check measures the largest lit blob in the right half (the dressed figure's body), while the skin box still proves where the figure is",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

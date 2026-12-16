@@ -108,23 +108,6 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
     val bottom = ((lastRow * step) + step).toDouble() / height
     val left = (firstColumn * step).toDouble() / width
     val right = ((lastColumn * step) + step).toDouble() / width
-    var lit = 0
-    var insideY = (firstRow * step)
-    val lastY = ((lastRow * step) + step).coerceAtMost(height)
-    val firstX = firstColumn * step
-    val lastX = ((lastColumn * step) + step).coerceAtMost(width)
-    while (insideY < lastY) {
-        var insideX = firstX
-        while (insideX < lastX) {
-            val pixel = bitmap.getPixel(insideX, insideY)
-            val r = (pixel shr 16) and 0xFF
-            val g = (pixel shr 8) and 0xFF
-            val b = pixel and 0xFF
-            if (r + g + b >= 255 && kotlin.math.abs(r - b) <= 40) lit++
-            insideX += step
-        }
-        insideY += step
-    }
     val box = CharacterBox(
         coverage = warm / sampled,
         top = top.coerceAtMost(1.0),
@@ -133,8 +116,78 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
         left = left.coerceAtMost(1.0),
         right = right.coerceAtMost(1.0)
     )
-    box.bodyCoverage = lit / sampled
+    box.bodyCoverage = largestLitBlob(bitmap, step, width, height, sampled)
     return box
+}
+
+/**
+ * The largest bright block in the right half of the frame, as a fraction of the frame.
+ *
+ * A dressed figure is mostly garment, so the skin mask above finds only a head and a hand
+ * and its box is a narrow strip - it is no longer the figure's box. What is left that is
+ * true of any figure in this shot is that it is the biggest thing brighter than the room
+ * around it, so the presence check measures that instead: threshold, then the largest
+ * 4-connected block of bright pixels in the right half, where the shot directs the figure.
+ */
+private fun largestLitBlob(
+    bitmap: Bitmap,
+    step: Int,
+    width: Int,
+    height: Int,
+    sampled: Double
+): Double {
+    val columns = (width + step - 1) / step
+    val rows = (height + step - 1) / step
+    val startColumn = (columns * 0.45).toInt()
+    val mask = BooleanArray(columns * rows)
+    var row = 0
+    var y = 0
+    while (y < height) {
+        var column = startColumn
+        var x = startColumn * step
+        while (x < width) {
+            val pixel = bitmap.getPixel(x, y)
+            val r = (pixel shr 16) and 0xFF
+            val g = (pixel shr 8) and 0xFF
+            val b = pixel and 0xFF
+            if (r + g + b >= 255 && kotlin.math.abs(r - b) <= 45) mask[row * columns + column] = true
+            x += step
+            column++
+        }
+        y += step
+        row++
+    }
+    val seen = BooleanArray(columns * rows)
+    var best = 0
+    val stack = IntArray(columns * rows)
+    for (start in mask.indices) {
+        if (!mask[start] || seen[start]) continue
+        var top = 0
+        stack[top++] = start
+        seen[start] = true
+        var size = 0
+        while (top > 0) {
+            val index = stack[--top]
+            size++
+            val column = index % columns
+            val line = index / columns
+            val neighbours = intArrayOf(
+                index - 1, index + 1, index - columns, index + columns
+            )
+            for (neighbour in neighbours) {
+                if (neighbour < 0 || neighbour >= mask.size || seen[neighbour] || !mask[neighbour]) {
+                    continue
+                }
+                val neighbourColumn = neighbour % columns
+                if (kotlin.math.abs(neighbourColumn - column) > 1) continue
+                if (kotlin.math.abs(neighbour / columns - line) > 1) continue
+                seen[neighbour] = true
+                stack[top++] = neighbour
+            }
+        }
+        if (size > best) best = size
+    }
+    return best / sampled
 }
 
 /**
