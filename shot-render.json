@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 45: the character has a garment primitive skinned to the same 52 bones (7047 vertices cut from the body and pushed out 12 mm), so the figure is no longer nude",
+  "note": "probe 46: the clothed figure, with the character gate measuring the lit body inside the skin box instead of requiring bare skin",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

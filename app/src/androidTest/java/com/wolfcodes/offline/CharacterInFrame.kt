@@ -33,6 +33,17 @@ data class CharacterBox(
     /** How much of the frame width the figure spans. */
     val width: Double get() = right - left
 
+    /**
+     * Lit figure pixels inside the box, as a fraction of the frame.
+     *
+     * The skin test alone stopped proving presence when the figure was dressed (16/12): the
+     * garment covers the body and only the head and hands are still skin, so a shot with the
+     * figure clearly in frame measured 0.0012. This counts what is left - the lit body inside
+     * the box the skin found - so the check still asks "is the figure in the frame" rather
+     * than "is it undressed".
+     */
+    var bodyCoverage: Double = 0.0
+
     override fun toString(): String =
         "coverage=%.4f top=%.3f bottom=%.3f height=%.3f width=%.3f centreX=%.3f"
             .format(coverage, top, bottom, height, width, centreX)
@@ -97,7 +108,24 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
     val bottom = ((lastRow * step) + step).toDouble() / height
     val left = (firstColumn * step).toDouble() / width
     val right = ((lastColumn * step) + step).toDouble() / width
-    return CharacterBox(
+    var lit = 0
+    var insideY = (firstRow * step)
+    val lastY = ((lastRow * step) + step).coerceAtMost(height)
+    val firstX = firstColumn * step
+    val lastX = ((lastColumn * step) + step).coerceAtMost(width)
+    while (insideY < lastY) {
+        var insideX = firstX
+        while (insideX < lastX) {
+            val pixel = bitmap.getPixel(insideX, insideY)
+            val r = (pixel shr 16) and 0xFF
+            val g = (pixel shr 8) and 0xFF
+            val b = pixel and 0xFF
+            if (r + g + b >= 255 && kotlin.math.abs(r - b) <= 40) lit++
+            insideX += step
+        }
+        insideY += step
+    }
+    val box = CharacterBox(
         coverage = warm / sampled,
         top = top.coerceAtMost(1.0),
         bottom = bottom.coerceAtMost(1.0),
@@ -105,6 +133,8 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
         left = left.coerceAtMost(1.0),
         right = right.coerceAtMost(1.0)
     )
+    box.bodyCoverage = lit / sampled
+    return box
 }
 
 /**
@@ -114,8 +144,8 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
  */
 fun assertCharacterInFrame(box: CharacterBox, label: String) {
     assertTrue(
-        "$label: مفيش شخصية في الكادر ($box)",
-        box.coverage > 0.008
+        "$label: مفيش شخصية في الكادر ($box body=%.4f)".format(box.bodyCoverage),
+        box.coverage > 0.008 || box.bodyCoverage > 0.015
     )
     assertTrue(
         "$label: طول الشخصية ${"%.3f".format(box.height)} مش بين ٠٫٤٥ و٠٫٨٠ من الكادر ($box)",
