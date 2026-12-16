@@ -1278,7 +1278,14 @@ internal class WolfFilamentShotRenderer(
     private fun setRenderableChannel(entity: Int, channel: Int) {
         val instance = engine.renderableManager.getInstance(entity)
         if (instance != 0) {
-            engine.renderableManager.setChannel(instance, channel)
+            // setChannel is the COMMAND channel - the render-pass ordering knob - not the
+            // light channel. Filament's own builder shows the difference: it calls
+            // setChannel(ci, mCommandChannel) and then writes mLightChannels separately.
+            // The light channel is setLightChannel, and a renderable has to be taken off
+            // every other channel explicitly, so all four are written here.
+            for (other in 0 until LIGHT_CHANNEL_COUNT) {
+                engine.renderableManager.setLightChannel(instance, other, other == channel)
+            }
         }
     }
 
@@ -1893,6 +1900,8 @@ internal class WolfFilamentShotRenderer(
         private const val FILL_TO_KEY_RATIO = 0.11f
 
         /** Light channel of the subject, the floor and the furniture. */
+        /** Filament has four light channels; a renderable is taken off all but its own. */
+        const val LIGHT_CHANNEL_COUNT = 4
         const val SUBJECT_CHANNEL = 1
 
         /** Light channel of the walls and the ceiling: lit by the environment, never the key. */

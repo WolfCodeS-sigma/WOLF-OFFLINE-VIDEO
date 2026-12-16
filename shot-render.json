@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 33: light channels are applied last, after gltfio has finished its renderables - the read-back showed the figure and the wolf stuck on channel 0 while the key emits on channel 1",
+  "note": "probe 34: setChannel is the command channel, not the light channel - the light channel is setLightChannel, applied on all four channels for the room and the subject",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
