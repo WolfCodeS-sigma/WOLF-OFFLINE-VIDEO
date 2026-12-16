@@ -1056,7 +1056,6 @@ internal class WolfFilamentShotRenderer(
                 problems.append("$label entity=$entity instance=$ri primitives=$primitives; ")
             }
         }
-        repairBrokenRenderables()
         renderables.forEach { check(it, "box", true) }
         characterAsset?.entities?.forEach { check(it, "character", false) }
         entityAsset?.entities?.forEach { check(it, "entity", false) }
@@ -1064,49 +1063,6 @@ internal class WolfFilamentShotRenderer(
             throw IllegalStateException("scene gate: $problems")
         }
         Log.i(TAG, "stage: scene gate passed, $checked renderables checked")
-    }
-
-    /**
-     * Rebuilds any box renderable whose component data is not its own, in this process.
-     *
-     * A broken entry is thrown away with its entity and built again from its recipe on a new
-     * entity, which lands in a different slot of the component array. Three attempts per box,
-     * and whatever is still broken after that is reported by the gate.
-     */
-    private fun repairBrokenRenderables(): Int {
-        var repaired = 0
-        for (index in renderables.indices) {
-            if (isRenderableSane(renderables[index])) continue
-            val spec = boxSpecs.getOrNull(index) ?: continue
-            Log.w(TAG, "stage: repairing renderable-$index entity=${renderables[index]}")
-            for (attempt in 1..3) {
-                val stale = renderables[index]
-                try {
-                    scene.removeEntity(stale)
-                    engine.destroyEntity(stale)
-                } catch (_: Exception) {
-                }
-                val fresh = buildBoxRenderable(spec, "renderable-$index-repair$attempt")
-                renderables[index] = fresh
-                if (isRenderableSane(fresh)) {
-                    repaired += 1
-                    Log.i(TAG, "stage: repaired renderable-$index on attempt $attempt entity=$fresh")
-                    break
-                }
-            }
-        }
-        if (repaired > 0) {
-            Log.i(TAG, "stage: scene repaired $repaired renderable(s)")
-        }
-        return repaired
-    }
-
-    /** True when a renderable's component data reads back as a mesh this scene could hold. */
-    private fun isRenderableSane(entity: Int): Boolean {
-        val ri = engine.renderableManager.getInstance(entity)
-        if (ri == 0) return false
-        val primitives = engine.renderableManager.getPrimitiveCount(ri)
-        return primitives in 1..16
     }
 
     /**
@@ -1319,8 +1275,39 @@ internal class WolfFilamentShotRenderer(
         return entity
     }
 
-    /** Builds one box renderable from its recipe, with no bookkeeping of its own. */
+    /**
+     * Builds one box renderable from its recipe, and proves it before it enters the scene.
+     *
+     * A renderable that comes back without its data is destroyed here, while it is still out
+     * of the scene: destroying one that is already in the scene takes the process down, which
+     * is what the first version of the repair did. Three attempts, then the shot stops with a
+     * message instead of a segfault.
+     */
     private fun buildBoxRenderable(spec: BoxSpec, tag: String): Int {
+        for (attempt in 1..3) {
+            val entity = buildBoxRenderableOnce(spec, tag)
+            val ri = engine.renderableManager.getInstance(entity)
+            val primitives = if (ri == 0) 0 else engine.renderableManager.getPrimitiveCount(ri)
+            if (primitives in 1..16) {
+                engine.renderableManager.setChannel(entity, spec.channel)
+                scene.addEntity(entity)
+                return entity
+            }
+            Log.w(
+                TAG,
+                "stage: $tag built without its data (instance=$ri primitives=$primitives), " +
+                    "attempt $attempt; rebuilding"
+            )
+            try {
+                engine.destroyEntity(entity)
+            } catch (_: Exception) {
+            }
+        }
+        throw IllegalStateException("renderable $tag could not be built after three attempts")
+    }
+
+    /** One attempt at building a box renderable. It is not in the scene when this returns. */
+    private fun buildBoxRenderableOnce(spec: BoxSpec, tag: String): Int {
         val mesh = spec.mesh
         val entity = entityManager.create()
         Log.i(TAG, "stage: $tag entity created")
@@ -1352,10 +1339,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
         nativeBuilders += builder
-        // The light channel decides which punctual lights reach this surface.
-        engine.renderableManager.setChannel(entity, spec.channel)
-        Log.i(TAG, "stage: $tag renderable built on light channel ${spec.channel}")
-        scene.addEntity(entity)
+        Log.i(TAG, "stage: $tag renderable built")
         return entity
     }
 
