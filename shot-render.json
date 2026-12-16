@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.35, "note": "probe 11: per-source draw-call counts with an anomaly line, entity coat on its own instance"}
+{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.35, "note": "probe 11 again: per-source counts with an anomaly line, entity coat on its own instance"}

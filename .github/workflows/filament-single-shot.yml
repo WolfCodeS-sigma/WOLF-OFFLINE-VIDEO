@@ -67,7 +67,20 @@ jobs:
           cache-provider: basic
 
       - name: Build the debug APK
-        run: gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug
+        run: |
+          set -uo pipefail
+          # Maven Central answers 429 under load. A single attempt lost a whole probe run to
+          # it - the build died resolving error_prone_annotations before the emulator ever
+          # started - and a retry costs seconds.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug; then
+              exit 0
+            fi
+            echo "build attempt ${attempt} failed; retrying"
+            sleep $((attempt * 30))
+          done
+          echo "the build failed three times"
+          exit 1
 
       - name: Read the shot request
         run: |
