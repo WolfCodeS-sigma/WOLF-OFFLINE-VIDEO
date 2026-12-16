@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 40: the room light is put on all four channels - if the walls are still black, the fault is in the light itself, not the channels, and the room gets lit by the veil instead",
+  "note": "probe 41: the room is on channel 1 (channel 0 has never received light on this backend) with its own static spot, and the fog is back as a very thin veil for depth",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

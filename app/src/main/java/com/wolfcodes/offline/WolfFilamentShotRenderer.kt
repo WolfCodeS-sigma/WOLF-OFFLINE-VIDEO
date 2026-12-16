@@ -409,7 +409,7 @@ internal class WolfFilamentShotRenderer(
                 // holds, the fog was the last moving part in the image, and depth can be put
                 // back deliberately afterwards (a fixed light with a falloff does it without
                 // moving anything).
-                enabled = false
+                enabled = true
                 // A cold veil, not a lit haze: the walls take no punctual light at all, so
                 // anything the fog scatters from the key lands on them as light from nowhere
                 // and grew as the camera pushed in. The veil's own colour is slightly above
@@ -419,13 +419,13 @@ internal class WolfFilamentShotRenderer(
                 // recedes into it and the frame mean climbs (measured 42.6 -> 77.1 across the
                 // shot with a 0.05 veil). Halving the density and taking the colour down to a
                 // third keeps the depth cue but shrinks how much the room can move.
-                color = floatArrayOf(0.018f, 0.021f, 0.030f)
-                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.8f
+                color = floatArrayOf(0.014f, 0.016f, 0.022f)
+                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.35f
                 height = 0.0f
                 heightFalloff = 0.0f
                 inScatteringStart = 0.5f
                 inScatteringSize = 0.01f
-                maximumOpacity = 0.9f
+                maximumOpacity = 0.5f
                 cutOffDistance = 40.0f
                 fogColorFromIbl = false
             }
@@ -985,7 +985,13 @@ internal class WolfFilamentShotRenderer(
      */
     private fun applyLightChannels() {
         for (entity in renderables) {
-            setRenderableChannel(entity, ROOM_CHANNEL)
+            // The room goes on the subject channel too. Channel 0 has never been seen to
+            // receive light on this backend - a directional at 400 lux, a point at 6,000 and
+            // 14,000 and a spot at 120,000 all left the walls at luma 0-1, on every channel
+            // pairing tried - while channel 1 demonstrably carries the key to the figure.
+            // So the room and the figure share the channel that works, and the room's own
+            // light is a static spot that cannot move with the camera.
+            setRenderableChannel(entity, SUBJECT_CHANNEL)
         }
         val subjects = mutableListOf<Int>()
         characterAsset?.let { subjects += it.entities.toList() }
