@@ -406,8 +406,13 @@ internal class WolfFilamentShotRenderer(
                 // anything the fog scatters from the key lands on them as light from nowhere
                 // and grew as the camera pushed in. The veil's own colour is slightly above
                 // black, and the scattering range is a centimetre, so the fog carries no light.
-                color = floatArrayOf(0.050f, 0.058f, 0.076f)
-                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 1.6f
+                // The veil's own colour is the thing that lifts the room: every surface
+                // converges toward it with distance, so as the camera pushes in the far wall
+                // recedes into it and the frame mean climbs (measured 42.6 -> 77.1 across the
+                // shot with a 0.05 veil). Halving the density and taking the colour down to a
+                // third keeps the depth cue but shrinks how much the room can move.
+                color = floatArrayOf(0.018f, 0.021f, 0.030f)
+                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.8f
                 height = 0.0f
                 heightFalloff = 0.0f
                 inScatteringStart = 0.5f
@@ -420,7 +425,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(
             TAG,
             "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) +
-                " catalog=${place.fogDensity} scattering=0.4/1.6"
+                " catalog=${place.fogDensity} scattering=0.4/0.8 veil=0.018/0.021/0.030"
         )
         // The lens is the place's, not a constant: a room too small to stand back in gets a
         // wider lens instead of a cropped figure, and every room deep enough keeps the
@@ -1720,7 +1725,7 @@ internal class WolfFilamentShotRenderer(
          * level is cut by that ratio, and then a little more so the room reads as night
          * instead of a lit studio.
          */
-        private val KEY_LEVELS = floatArrayOf(380_000f)
+        private val KEY_LEVELS = floatArrayOf(230_000f)
 
         /**
          * Where the key sits in the reference room: high on the camera side so the cast
