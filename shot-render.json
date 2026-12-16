@@ -1,1 +1,8 @@
-{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.35, "note": "probe 22: back to the renderer that rendered, with three character materials and the cold fog veil"}
+{
+  "clip": "walk",
+  "durationMs": 2000,
+  "entity": "entity/wolf-entity.glb",
+  "entityScale": 0.35,
+  "note": "probe 23: no runtime material override on any glTF renderable; the character's recipe is baked into the GLB (RM-7)",
+  "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
+}

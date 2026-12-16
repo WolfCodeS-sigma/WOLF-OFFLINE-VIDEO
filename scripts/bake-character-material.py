@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Bake the character's material recipe into the GLB it ships in.
+
+The figure's colours used to be applied at runtime: a MaterialInstance of our own was
+swapped onto every glTF primitive with RenderableManager.setMaterialInstanceAt. On this
+Filament build (1.56.0, OpenGL backend, Android 12 emulator) that call corrupts the shared
+renderable component store: a box renderable built minutes earlier reads back its primitive
+count as freed-memory fill (1717960705 = 0x66666661), and the first frame then dies inside
+the render pass. See docs/ROADMAP.md RM-7.
+
+The fix is to stop overriding glTF materials at runtime and grade the asset instead. glTF
+multiplies a material's baseColorTexture by its baseColorFactor, so one number per material
+sets the albedo without touching a single texel:
+
+  Human.high-poly     the body and face, a pale beige texture (sRGB mean 155 = linear 0.33).
+                      Factor (0.55, 0.45, 0.38) lands it near linear 0.18/0.15/0.13, which
+                      is skin in a dark room instead of a white solid. Roughness goes to
+                      0.85 because the 0.70 sheen read as a white gloss over the hue.
+  Human.eyebrow001    already near black in its texture (sRGB mean 2.5); roughness only.
+  wolf_skin           already carries (0.30, 0.20, 0.155) as a factor; untouched.
+
+Run from the repository root:
+
+  python3 scripts/bake-character-material.py
+
+It rewrites app/src/main/assets/character/wolf-character-walk.glb in place and prints what
+it changed. It is idempotent: a second run reports no change. Only the JSON chunk is
+rewritten; the binary chunk is copied through untouched, so vertex, skin and animation data
+are byte-identical.
+"""
+
+import json
+import struct
+import sys
+
+GLB_PATH = "app/src/main/assets/character/wolf-character-walk.glb"
+
+# name -> (baseColorFactor or None, roughnessFactor or None)
+RECIPE = {
+    "Human.high-poly": ([0.55, 0.45, 0.38, 1.0], 0.85),
+    "Human.eyebrow001": (None, 0.90),
+    "wolf_skin": (None, None),
+}
+
+JSON_CHUNK = 0x4E4F534A
+BIN_CHUNK = 0x004E4942
+
+
+def read_glb(path):
+    with open(path, "rb") as handle:
+        data = handle.read()
+    magic, version, length = struct.unpack("<III", data[:12])
+    if magic != 0x46546C67 or version != 2:
+        raise SystemExit(f"{path} is not a glTF 2.0 binary")
+    offset = 12
+    chunks = []
+    while offset < length:
+        chunk_length, chunk_type = struct.unpack("<II", data[offset:offset + 8])
+        offset += 8
+        chunks.append((chunk_type, data[offset:offset + chunk_length]))
+        offset += chunk_length
+    if not chunks or chunks[0][0] != JSON_CHUNK:
+        raise SystemExit(f"{path} does not start with a JSON chunk")
+    return json.loads(chunks[0][1].decode("utf-8").rstrip("\x00 ")), chunks[1:]
+
+
+def write_glb(path, document, rest):
+    payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    payload += b" " * ((4 - len(payload) % 4) % 4)
+    chunks = [(JSON_CHUNK, payload)]
+    for chunk_type, chunk_data in rest:
+        padded = chunk_data + b"\x00" * ((4 - len(chunk_data) % 4) % 4)
+        chunks.append((chunk_type, padded))
+    body = b""
+    for chunk_type, chunk_data in chunks:
+        body += struct.pack("<II", len(chunk_data), chunk_type) + chunk_data
+    with open(path, "wb") as handle:
+        handle.write(struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body)
+
+
+def main():
+    document, rest = read_glb(GLB_PATH)
+    changed = False
+    seen = []
+    for material in document.get("materials", []):
+        name = material.get("name", "")
+        if name not in RECIPE:
+            continue
+        factor, roughness = RECIPE[name]
+        pbr = material.setdefault("pbrMetallicRoughness", {})
+        seen.append(name)
+        if factor is not None and pbr.get("baseColorFactor") != factor:
+            before = pbr.get("baseColorFactor", "unset (1,1,1,1)")
+            pbr["baseColorFactor"] = factor
+            changed = True
+            print(f"{name}: baseColorFactor {before} -> {factor}")
+        if roughness is not None and pbr.get("roughnessFactor") != roughness:
+            before = pbr.get("roughnessFactor", "unset (1.0)")
+            pbr["roughnessFactor"] = roughness
+            changed = True
+            print(f"{name}: roughnessFactor {before} -> {roughness}")
+    missing = [name for name in RECIPE if name not in seen]
+    if missing:
+        raise SystemExit(f"the GLB has no material named {missing}")
+    if not changed:
+        print("nothing to do: the recipe is already baked in")
+        return
+    write_glb(GLB_PATH, document, rest)
+    print(f"rewrote {GLB_PATH}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

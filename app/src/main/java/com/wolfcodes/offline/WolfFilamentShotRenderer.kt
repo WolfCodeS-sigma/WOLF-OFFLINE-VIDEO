@@ -264,39 +264,13 @@ internal class WolfFilamentShotRenderer(
             setParameter("roughness", 0.95f)
             setParameter("metallic", 0.0f)
         }
-    /**
-     * One material instance per part of the figure.
-     *
-     * The whole body used to render with a single instance, so the eyes, the brows and the
-     * skin were the same tan and the figure read as one white shape. A body reads as a body
-     * when the parts answer the key differently: skin keeps a soft sheen, the eyes are nearly
-     * black and glossy, the brows are matte and dark.
-     */
-    private val skinInstance: MaterialInstance = characterMaterial.createInstance().apply {
-        setParameter("baseColor", 0.34f, 0.20f, 0.145f, 1.0f)
-        setParameter("roughness", 0.72f)
-        setParameter("metallic", 0.0f)
-    }
-    private val eyeInstance: MaterialInstance = characterMaterial.createInstance().apply {
-        setParameter("baseColor", 0.012f, 0.011f, 0.010f, 1.0f)
-        setParameter("roughness", 0.25f)
-        setParameter("metallic", 0.0f)
-    }
-    private val hairInstance: MaterialInstance = characterMaterial.createInstance().apply {
-        setParameter("baseColor", 0.020f, 0.014f, 0.010f, 1.0f)
-        setParameter("roughness", 0.95f)
-        setParameter("metallic", 0.0f)
-    }
-
-    /** Which part of the figure a primitive is, from the name the GLB gives it. */
-    private fun characterInstanceFor(name: String): MaterialInstance {
-        val lower = name.lowercase()
-        return when {
-            lower.contains("eyebrow") || lower.contains("brow") || lower.contains("hair") -> hairInstance
-            lower.contains("eye") -> eyeInstance
-            else -> skinInstance
-        }
-    }
+    // The figure's parts are graded in the GLB, not here. Its three materials carry the
+    // recipe as data: the skin material's baseColorFactor is (0.30, 0.20, 0.155), the brows
+    // and the body's baseColorTexture are multiplied down by their own baseColorFactor (see
+    // scripts/bake-character-material.py and docs/ROADMAP.md RM-7). Swapping a
+    // MaterialInstance of ours onto a glTF primitive with setMaterialInstanceAt is what
+    // corrupted the renderable store and crashed frame zero, so nothing here overrides a
+    // glTF material at runtime any more.
 
     private val meshes = mutableListOf<Mesh>()
     private val instances = mutableListOf<MaterialInstance>()
@@ -830,13 +804,11 @@ internal class WolfFilamentShotRenderer(
                 renderables.setReceiveShadows(ri, true)
                 val instance = renderables.getMaterialInstanceAt(ri, p)
                 val name = instance?.name ?: "null"
-                renderables.setMaterialInstanceAt(ri, p, characterInstanceFor(name))
-                val after = renderables.getMaterialInstanceAt(ri, p)
-                characterMaterialSummary.append("->${after?.name}")
                 characterMaterialSummary.append("${asset.getName(entity)}:$name ")
-                // The skin values live on characterMaterialInstance, which is the instance
-                // every primitive is switched to above. Writing them here would land on the
-                // gltfio instance that was just replaced.
+                // The figure keeps the material gltfio gave it, and that is the whole
+                // recipe: the colours are baked into the GLB (see the note above the
+                // per-part instances). Swapping in an instance of our own here is what
+                // broke the render: see RM-7 in the roadmap.
                 Log.i(TAG, "stage: character primitive entity=${asset.getName(entity)} p=$p material=$name")
             }
         }
