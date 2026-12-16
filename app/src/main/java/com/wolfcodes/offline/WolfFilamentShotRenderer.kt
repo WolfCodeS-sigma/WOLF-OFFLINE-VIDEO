@@ -1958,8 +1958,13 @@ internal class WolfFilamentShotRenderer(
          * A point light at 6,000 lumens in the corner gives the same order of brightness
          * where it lands and lets it fall away from there, which is the contrast the horror
          * shot needs, and it is fixed in the room so nothing about it moves with the camera.
+         *
+         * 6,000 lm was too little once the fog came off: the room's own light had only ever
+         * been half of what the frame showed, and with the veil gone frame 0 came back at
+         * mean 1.5 - black. 14,000 lm puts the light back where the frame can be read while
+         * still falling away into the corners.
          */
-        const val ROOM_LIGHT_LUMENS = 6000f
+        const val ROOM_LIGHT_LUMENS = 14000f
         const val ROOM_LIGHT_X = -2.1f
         const val ROOM_LIGHT_Y = 2.25f
         const val ROOM_LIGHT_Z = -0.9f

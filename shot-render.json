@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 36: the room light is a static point light at 6000 lm in the window corner (dark room with a pool of light instead of a flat grey box) and the wolf's eyes are baked at roughnessFactor 0.05",
+  "note": "probe 37: the room light at 14000 lm with the fog still off - the fog was half the room's brightness, so the room's own light has to carry it before the fog comes back tuned",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
