@@ -447,6 +447,13 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: entity built")
         buildLights()
         engine.flushAndWait()
+        // The channels are applied again here, last, on purpose. Setting them where each
+        // renderable is built was not enough: the read-back showed the figure and the wolf
+        // still on channel 0 while the key emits on channel 1, which is why the figure
+        // rendered as a silhouette. Whatever gltfio does to its renderables after the
+        // channel is set (the resource loader finishes them itself), the assignment has to
+        // be the last word before the first frame.
+        applyLightChannels()
         logLightChannels()
         logSceneCost()
         Log.i(TAG, "stage: scene ready")
@@ -963,6 +970,32 @@ internal class WolfFilamentShotRenderer(
      * The numbers come out of the renderable manager, not out of the builder's arithmetic:
      * every primitive is counted, and every caster is asked whether it casts.
      */
+    /**
+     * Puts every renderable on the channel it belongs to, last thing before rendering.
+     *
+     * The room is on the room channel and takes only the room's own light; the figure and
+     * the wolf are on the subject channel and take the key. Doing this once, here, also
+     * makes the log's read-back describe the state the frames are actually rendered in.
+     */
+    private fun applyLightChannels() {
+        for (entity in renderables) {
+            setRenderableChannel(entity, ROOM_CHANNEL)
+        }
+        val subjects = mutableListOf<Int>()
+        characterAsset?.let { subjects += it.entities.toList() }
+        entityAsset?.let { subjects += it.entities.toList() }
+        for (entity in subjects) {
+            setRenderableChannel(entity, SUBJECT_CHANNEL)
+        }
+        Log.i(
+            TAG,
+            "stage: channels applied - ${renderables.size} room renderables on $ROOM_CHANNEL, " +
+                "${
+                    subjects.count { engine.renderableManager.getInstance(it) != 0 }
+                } subject renderables on $SUBJECT_CHANNEL"
+        )
+    }
+
     /**
      * Reads the light channels back out of Filament.
      *

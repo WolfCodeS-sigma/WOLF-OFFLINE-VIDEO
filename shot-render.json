@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 32: 400 lux for the room holds it steady (mean 42.7 to 42.9); now read the light channels back out of Filament to find why the key does not reach the figure",
+  "note": "probe 33: light channels are applied last, after gltfio has finished its renderables - the read-back showed the figure and the wolf stuck on channel 0 while the key emits on channel 1",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
