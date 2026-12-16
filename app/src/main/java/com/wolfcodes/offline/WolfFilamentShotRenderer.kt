@@ -365,11 +365,15 @@ internal class WolfFilamentShotRenderer(
             View.FogOptions().apply {
                 enabled = true
                 color = floatArrayOf(0.030f, 0.036f, 0.052f)
-                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity)
+                // The walls take no punctual light at all - they are on the room channel - so
+                // the grey they read as was the fog's in-scattering, and it grew as the camera
+                // pushed in. A third of the density and a short scattering range keeps the
+                // depth without lighting the room from nowhere.
+                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.35f
                 height = 0.0f
                 heightFalloff = 0.0f
-                inScatteringStart = 0.4f
-                inScatteringSize = 1.6f
+                inScatteringStart = 0.5f
+                inScatteringSize = 0.4f
                 maximumOpacity = 0.85f
                 cutOffDistance = 40.0f
                 fogColorFromIbl = false
@@ -377,8 +381,8 @@ internal class WolfFilamentShotRenderer(
         )
         Log.i(
             TAG,
-            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) +
-                " catalog=${place.fogDensity} scattering=0.4/1.6"
+            "stage: fog density=" + WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.35f +
+                " catalog=${place.fogDensity} scattering=0.5/0.4"
         )
         // The lens is the place's, not a constant: a room too small to stand back in gets a
         // wider lens instead of a cropped figure, and every room deep enough keeps the
@@ -1526,7 +1530,7 @@ internal class WolfFilamentShotRenderer(
          * level is cut by that ratio, and then a little more so the room reads as night
          * instead of a lit studio.
          */
-        private val KEY_LEVELS = floatArrayOf(620_000f)
+        private val KEY_LEVELS = floatArrayOf(380_000f)
 
         /**
          * Where the key sits in the reference room: high on the camera side so the cast
