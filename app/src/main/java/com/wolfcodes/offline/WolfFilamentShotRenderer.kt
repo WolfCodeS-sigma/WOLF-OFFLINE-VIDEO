@@ -937,6 +937,33 @@ internal class WolfFilamentShotRenderer(
     }
 
     /**
+     * Reads every renderable's primitive count back and shouts if one of them is not one.
+     *
+     * A renderable whose component data is freed-memory fill is what killed every frame-zero
+     * attempt, and the damage is done before the first frame: the entry reads as garbage the
+     * moment the scene is finished. Checking after every single build says which build the
+     * entry goes bad after, instead of only that it is bad at the end.
+     */
+    private fun verifyRenderables(context: String) {
+        for (index in renderables.indices) {
+            val entity = renderables[index]
+            val ri = engine.renderableManager.getInstance(entity)
+            if (ri == 0) {
+                Log.w(TAG, "stage: verify $context: renderable-$index entity=$entity lost its instance")
+                continue
+            }
+            val primitives = engine.renderableManager.getPrimitiveCount(ri)
+            if (primitives != 1) {
+                Log.w(
+                    TAG,
+                    "stage: verify $context: renderable-$index entity=$entity instance=$ri " +
+                        "primitives=$primitives"
+                )
+            }
+        }
+    }
+
+    /**
      * Counts one set of entities' primitives and shadow casters, and says out loud when a
      * renderable reports a primitive count no mesh in this scene could have - a renderable
      * whose data is no longer its own is the shape of the crash that killed every frame-zero
@@ -1124,6 +1151,7 @@ internal class WolfFilamentShotRenderer(
         renderables += entity
         meshes += mesh
         Log.i(TAG, "stage: $tag added to scene")
+        verifyRenderables("after $tag")
         return entity
     }
 
