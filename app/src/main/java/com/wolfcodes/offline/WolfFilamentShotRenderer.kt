@@ -719,11 +719,10 @@ internal class WolfFilamentShotRenderer(
         buffer.put(payload)
         buffer.flip()
         entityPayloadBuffer = buffer
-        // One shader provider for both assets: a second provider compiles a second set of
-        // variants, which is memory and shader work the emulator's software backend does not
-        // need.
-        val provider = characterMaterialProvider
-            ?: UbershaderProvider(engine).also { entityMaterialProvider = it }
+        // Its own provider. Sharing the character's provider was tried and the process died
+        // on the first frame in two runs in a row, while the run that gave the entity its own
+        // provider rendered all forty-eight frames.
+        val provider = UbershaderProvider(engine).also { entityMaterialProvider = it }
         val loader = AssetLoader(engine, provider, entityManager).also { entityAssetLoader = it }
         val resourceLoader = ResourceLoader(engine).also { entityResourceLoader = it }
         val asset = loader.createAsset(buffer) ?: run {
