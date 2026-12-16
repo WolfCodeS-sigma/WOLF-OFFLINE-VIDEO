@@ -1265,8 +1265,15 @@ internal class WolfFilamentShotRenderer(
                 ROOM_LIGHT_DIRECTION_Z
             )
         }
-        setLightChannel(room, ROOM_CHANNEL, true)
-        setLightChannel(room, SUBJECT_CHANNEL, false)
+        // On every channel, deliberately. The room's light has never been seen to land:
+        // a directional at 400 lux, a point at 6,000 and 14,000 and a spot at 120,000 all
+        // left the walls at luma 0-1, and what was lighting the room in every earlier frame
+        // was the fog veil, not this light. Rather than guess which side of the channel
+        // pair is wrong, the light is put on all four channels for one measurement: if the
+        // walls stay black now, the fault is in the light itself and not in the channels.
+        for (channel in 0 until LIGHT_CHANNEL_COUNT) {
+            setLightChannel(room, channel, true)
+        }
         lights += room
         roomLightEntity = room
         Log.i(
