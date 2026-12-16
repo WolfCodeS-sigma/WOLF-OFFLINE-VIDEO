@@ -985,13 +985,7 @@ internal class WolfFilamentShotRenderer(
      */
     private fun applyLightChannels() {
         for (entity in renderables) {
-            // The room goes on the subject channel too. Channel 0 has never been seen to
-            // receive light on this backend - a directional at 400 lux, a point at 6,000 and
-            // 14,000 and a spot at 120,000 all left the walls at luma 0-1, on every channel
-            // pairing tried - while channel 1 demonstrably carries the key to the figure.
-            // So the room and the figure share the channel that works, and the room's own
-            // light is a static spot that cannot move with the camera.
-            setRenderableChannel(entity, SUBJECT_CHANNEL)
+            setRenderableChannel(entity, ROOM_CHANNEL)
         }
         val subjects = mutableListOf<Int>()
         characterAsset?.let { subjects += it.entities.toList() }
@@ -1277,9 +1271,8 @@ internal class WolfFilamentShotRenderer(
         // was the fog veil, not this light. Rather than guess which side of the channel
         // pair is wrong, the light is put on all four channels for one measurement: if the
         // walls stay black now, the fault is in the light itself and not in the channels.
-        for (channel in 0 until LIGHT_CHANNEL_COUNT) {
-            setLightChannel(room, channel, true)
-        }
+        setLightChannel(room, ROOM_CHANNEL, true)
+        setLightChannel(room, SUBJECT_CHANNEL, false)
         lights += room
         roomLightEntity = room
         Log.i(
@@ -1946,7 +1939,17 @@ internal class WolfFilamentShotRenderer(
         const val SUBJECT_CHANNEL = 1
 
         /** Light channel of the walls and the ceiling: lit by the environment, never the key. */
-        const val ROOM_CHANNEL = 0
+        /**
+         * The room's channel.
+         *
+         * Channel 0 never received light on this backend (four runs of a directional, a
+         * point and a spot at four different intensities left the walls at luma 0-1, and
+         * putting the light on every channel changed nothing). Channel 1 is the channel that
+         * provably carries light, and it is the key's channel. So the room sits on channel 2
+         * with its own light: a channel that takes light, that the key does not emit on, so
+         * the walls are lit by the room's static light and never by the moving key.
+         */
+        const val ROOM_CHANNEL = 2
 
         /**
          * Where the entity stands: a little in front of the narrator's path and to its
