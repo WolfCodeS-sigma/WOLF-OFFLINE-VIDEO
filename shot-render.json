@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 47: the presence check measures the largest lit blob in the right half (the dressed figure's body), while the skin box still proves where the figure is",
-  "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
+  "note": "phase 1 verification: the app's own render button -> foreground service -> MP4 with a silent AAC-LC 44.1 kHz track, then a stopped export resuming from the frames it kept (R-11.1, R-11.15)",
+  "testClass": "com.wolfcodes.offline.WolfAppShotExportTest,com.wolfcodes.offline.WolfExportResumeTest"
 }

@@ -68,28 +68,43 @@ if [ "${WOLF_TEST_CLASS:-}" = "com.wolfcodes.offline.WolfPlaceSceneExportTest" ]
       -Pandroid.testInstrumentationRunnerArguments.place="${place}" || STATUS=$?
   done
 else
-  # The renderer sometimes finds one renderable's component data uninitialised - Filament's
-  # own state on this software backend, not our build - and refuses to render it. A fresh
-  # process gets a fresh heap, so the run is retried before it is called a failure: four
-  # minutes for a retry against a lost render.
-  for attempt in 1 2 3; do
-    STATUS=0
-    timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
-      -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
-      "${EXTRA_ARGS[@]}" || STATUS=$?
-    if [ "$STATUS" -eq 0 ]; then
-      break
+  # Each test class gets its own instrumentation run. One class can leave a Filament engine
+  # behind, and the exporter builds and destroys an engine per shot, so a second class in the
+  # same process would be a second engine in one process - the crash the place test already
+  # hit. WOLF_TEST_CLASS may name several classes, comma separated.
+  IFS=',' read -r -a CLASS_LIST <<< "${TEST_CLASS}"
+  for klass in "${CLASS_LIST[@]}"; do
+    echo "--- class ${klass} ---"
+    # The renderer sometimes finds one renderable's component data uninitialised - Filament's
+    # own state on this software backend, not our build - and refuses to render it. A fresh
+    # process gets a fresh heap, so the run is retried before it is called a failure: four
+    # minutes for a retry against a lost render.
+    for attempt in 1 2 3; do
+      STATUS=0
+      timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
+        -Pandroid.testInstrumentationRunnerArguments.class="${klass}" \
+        "${EXTRA_ARGS[@]}" || STATUS=$?
+      if [ "$STATUS" -eq 0 ]; then
+        break
+      fi
+      echo "attempt ${attempt} of ${klass} failed with status ${STATUS}"
+      # A measured failure of the shot's own content - the frame check refusing a framing -
+      # is not retried: the same scene would fail the same way. Anything else, including a
+      # native death inside Filament, gets a fresh process.
+      if grep -aq "AssertionError" "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null; then
+        echo "the shot failed its own check; not retrying"
+        break
+      fi
+      echo "retrying with a fresh process"
+    done
+    if [ "$STATUS" -ne 0 ]; then
+      echo "class ${klass} ended with status ${STATUS}"
+      CLASS_FAILED="${klass}"
     fi
-    echo "attempt ${attempt} failed with status ${STATUS}"
-    # A measured failure of the shot's own content - the frame check refusing a framing -
-    # is not retried: the same scene would fail the same way. Anything else, including a
-    # native death inside Filament, gets a fresh process.
-    if grep -aq "AssertionError" "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null; then
-      echo "the shot failed its own check; not retrying"
-      break
-    fi
-    echo "retrying with a fresh process"
   done
+  if [ -n "${CLASS_FAILED:-}" ]; then
+    STATUS=1
+  fi
 fi
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 kill "$LOGCAT_PID" 2>/dev/null || true

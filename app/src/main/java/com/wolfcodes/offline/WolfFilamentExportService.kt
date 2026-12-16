@@ -72,6 +72,14 @@ class WolfFilamentExportService : Service() {
         val checkpoint = File(cacheDir, "filament-export-$CHANNEL_ID.json")
         val outputDir = File(getExternalFilesDir(null) ?: filesDir, "")
         outputDir.mkdirs()
+        // The checkpoint is the run's own progress record; the frames it names are really
+        // inside the partial file, and the exporter counts that file before it renders
+        // anything, so a stale checkpoint can never make a run skip frames it never made.
+        val previousFrame = readCheckpointFrame(checkpoint, spec)
+        if (previousFrame > 0) {
+            Log.i(TAG, "استئناف من الإطار $previousFrame للسقطة ${spec.shotId}")
+            updateNotification(previousFrame, plannedFramesFor(spec), spec.aspectRatio)
+        }
         try {
             val result = WolfFilamentShotExporter.export(
                 context = this,
@@ -92,6 +100,9 @@ class WolfFilamentExportService : Service() {
             )
         } catch (cancelledExport: CancellationException) {
             outputFile?.delete()
+            // The resumable prefix goes with it: a cancelled shot leaves nothing behind,
+            // not even the frames it had rendered (R-11.11).
+            WolfFilamentShotExporter.partialFile(this, spec.shotId, spec.aspectRatio).delete()
             File(outputDir, "").listFiles()?.forEach { file ->
                 if (file.name.startsWith("WOLF_${spec.seriesNumber}_") && file.length() == 0L) file.delete()
             }
@@ -106,6 +117,19 @@ class WolfFilamentExportService : Service() {
             stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf()
         }
+    }
+
+    private fun plannedFramesFor(spec: ExportSpec): Int =
+        if (spec.frames > 0) spec.frames else spec.durationMs * FPS / 1000
+
+    /** The frame the last run of this same shot recorded, or 0 when there is no such record. */
+    private fun readCheckpointFrame(file: File, spec: ExportSpec): Int {
+        if (!file.exists()) return 0
+        return runCatching {
+            val json = JSONObject(file.readText(Charsets.UTF_8))
+            if (json.optString("shotId") != spec.shotId) return 0
+            json.optInt("frameReached", 0)
+        }.getOrDefault(0)
     }
 
     private fun writeCheckpoint(

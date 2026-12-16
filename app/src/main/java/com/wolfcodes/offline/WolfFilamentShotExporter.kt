@@ -3,6 +3,7 @@ package com.wolfcodes.offline
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.util.Log
@@ -141,26 +142,33 @@ internal object WolfFilamentShotExporter {
         val ratioTag = if (spec.aspectRatio == "16:9") "16x9" else "9x16"
         val name = "WOLF_${spec.seriesNumber}_${spec.entityId}_${stamp}_${ratioTag}.mp4"
         val output = File(outputDir, name)
-        val raw = File(context.cacheDir, "wolf-filament-raw-$stamp.mp4")
+        // R-11.15: the partial file holds the contiguous prefix of frames a run has already
+        // rendered, and its path comes from the shot rather than from the clock, so the next
+        // run of the same shot finds it and carries on from the last frame in it instead of
+        // starting over. The file itself is the record: it is counted, not trusted from a
+        // side note that could disagree with what is really inside it.
+        val partial = partialFile(context, spec.shotId, spec.aspectRatio)
 
         val startedAtMs = System.currentTimeMillis()
         var renderedFrames = 0
-        try {
-            encodeFrames(
-            context, raw, width, height, fps, bitRate, frameCount, materialPayload,
+        val complete = encodeFrames(
+            context, partial, width, height, fps, bitRate, frameCount, materialPayload,
             characterPayload, characterMaterialPayload, entityPayload, spec
         ) { frame ->
-                renderedFrames = frame
-                onProgress?.invoke(frame, frameCount)
-            }
-            OfflineProductionEngine.normalizeVideoTimestamps(raw, output, fps)
+            renderedFrames = frame
+            onProgress?.invoke(frame, frameCount)
+        }
+        try {
+            OfflineProductionEngine.normalizeVideoTimestamps(complete, output, fps)
             check(output.exists() && output.length() > 0L) { "ملف MP4 لم يتكون" }
             // R-11.1: the delivered file carries AAC-LC 44.1 kHz audio as well as H.264
             // video. The track is silence until the audio phase fills it (Mostafa, 17/12);
             // a video-only file would be a partial export, not a final one.
             WolfSilentAudioTrack.addSilence(output, output, spec.durationMs)
         } finally {
-            raw.delete()
+            // The finished shot has been written to its own name; the resumable prefix is
+            // only useful while the shot is unfinished (R-11.11).
+            complete.delete()
         }
 
         val manifest = File(outputDir, name.removeSuffix(".mp4") + ".render_manifest.json")
@@ -183,9 +191,18 @@ internal object WolfFilamentShotExporter {
         return Result(output, manifest, width, height, frameCount, fps, spec.durationMs)
     }
 
+    /**
+     * Renders frames [resumeFrom] until [frameCount] into [partial] and returns it.
+     *
+     * Frames already inside [partial] are never rendered again: the file is counted at the
+     * start, and the run continues from that count (R-11.15). The frames this run renders go
+     * into a segment file first, because a muxer cannot append to a finished file; on the way
+     * out, successful or not, the segment is folded into the partial so the partial is always
+     * the contiguous prefix a later run resumes from.
+     */
     private fun encodeFrames(
         context: Context,
-        raw: File,
+        partial: File,
         width: Int,
         height: Int,
         fps: Int,
@@ -197,7 +214,18 @@ internal object WolfFilamentShotExporter {
         entityPayload: ByteArray?,
         spec: ShotSpec,
         onFrame: (Int) -> Unit
-    ) {
+    ): File {
+        val resumeFrom = countVideoFrames(partial) ?: 0.also {
+            Log.w(TAG, "stage: the partial file is unreadable, starting the shot over")
+            partial.delete()
+        }
+        if (resumeFrom >= frameCount) {
+            Log.i(TAG, "stage: the shot is already complete in the partial file ($resumeFrom frames)")
+            return partial
+        }
+        Log.i(TAG, "stage: resuming at frame $resumeFrom of $frameCount")
+        val segment = File(partial.parentFile, partial.nameWithoutExtension + "-segment.mp4")
+        segment.delete()
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             // Frames arrive as byte buffers from the renderer's read-back, not from a
             // Surface, so the encoder is configured for a flexible YUV input.
@@ -220,7 +248,7 @@ internal object WolfFilamentShotExporter {
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
-            muxer = MediaMuxer(raw.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = MediaMuxer(segment.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val place = resolvePlace(context, spec.locationId)
             Log.i(TAG, "stage: place ${WolfPlaceFraming.describe(place, 0.0)}")
             renderer = WolfFilamentShotRenderer(
@@ -236,7 +264,7 @@ internal object WolfFilamentShotExporter {
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
             val textOverlay = if (spec.textCues.isEmpty()) null else WolfTextOverlay(width, height)
-            for (frame in 0 until frameCount) {
+            for (frame in resumeFrom until frameCount) {
                 if (frame % (fps * 2) == 0) WolfResourceGuard.ensureSafeToContinue(context)
                 rgba.clear()
                 renderer.renderFrame(frame, frameCount, fps, rgba)
@@ -287,15 +315,20 @@ internal object WolfFilamentShotExporter {
             } catch (_: Exception) {
             }
             try {
-                if (state.started && finished) muxer?.stop()
+                // Finalized on failure too: an unfinalized MP4 cannot be read back, so a
+                // run that stopped early would otherwise leave nothing to resume from.
+                if (state.started) muxer?.stop()
             } catch (_: Exception) {
             }
             try {
                 muxer?.release()
             } catch (_: Exception) {
             }
-            if (!finished) raw.delete()
+            runCatching { foldSegmentIntoPartial(segment, partial, resumeFrom) }
+                .onFailure { Log.e(TAG, "stage: could not keep the frames this run rendered", it) }
         }
+        check(finished) { "التصدير ما خلصش" }
+        return partial
     }
 
     private fun queueFrame(codec: MediaCodec, i420: ByteArray, presentationTimeUs: Long) {
@@ -465,6 +498,143 @@ internal object WolfFilamentShotExporter {
             }
         }
     }
+
+    /**
+     * Where a shot's resumable prefix lives (R-11.15).
+     *
+     * Derived from the shot and its frame shape, never from the clock, so the same shot run
+     * again after a failure lands on the same file. It sits in the cache because it is work in
+     * progress, not a deliverable: the finished shot is the named MP4 in [outputDir].
+     */
+    fun partialFile(context: Context, shotId: String, aspectRatio: String): File {
+        val ratioTag = if (aspectRatio == "16:9") "16x9" else "9x16"
+        val safeShot = shotId.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        return File(context.cacheDir, "wolf-filament-partial-$safeShot-$ratioTag.mp4")
+    }
+
+    /** How many video samples [file] holds, or null when it cannot be read as a video. */
+    private fun countVideoFrames(file: File): Int? {
+        if (!file.exists() || file.length() == 0L) return 0
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(file.absolutePath)
+            val track = videoTrackOf(extractor) ?: return null
+            extractor.selectTrack(track)
+            val buffer = ByteBuffer.allocateDirect(1 shl 20)
+            var frames = 0
+            while (extractor.readSampleData(buffer, 0) >= 0) {
+                frames++
+                extractor.advance()
+            }
+            return frames
+        } catch (unreadable: Exception) {
+            Log.w(TAG, "stage: the partial file could not be read back", unreadable)
+            return null
+        } finally {
+            extractor.release()
+        }
+    }
+
+    /**
+     * Adds the frames this run rendered ([segment]) onto the frames that were already there
+     * ([partial]), so the partial is always the contiguous prefix from frame zero.
+     *
+     * Nothing is thrown out of here: this runs on the way out of a run that may already be
+     * failing, and losing the new frames is better than replacing the original failure with
+     * a second one.
+     */
+    private fun foldSegmentIntoPartial(segment: File, partial: File, resumeFrom: Int) {
+        if (!segment.exists() || segment.length() == 0L) {
+            segment.delete()
+            return
+        }
+        val extraFrames = countVideoFrames(segment) ?: 0
+        if (extraFrames == 0) {
+            segment.delete()
+            return
+        }
+        if (resumeFrom == 0) {
+            replaceFile(segment, partial)
+            Log.i(TAG, "stage: kept $extraFrames rendered frames for the next run")
+            return
+        }
+        val merged = File(partial.parentFile, partial.nameWithoutExtension + "-merged.mp4")
+        merged.delete()
+        concatVideo(partial, segment, merged)
+        val totalFrames = countVideoFrames(merged) ?: 0
+        check(totalFrames > 0) { "تعذر دمج إطارات التشغيل في ملف واحد" }
+        replaceFile(merged, partial)
+        segment.delete()
+        Log.i(TAG, "stage: kept $totalFrames rendered frames for the next run")
+    }
+
+    private fun replaceFile(source: File, target: File) {
+        if (target.exists() && !target.delete()) {
+            throw IllegalStateException("تعذر استبدال ملف العمل")
+        }
+        if (!source.renameTo(target)) {
+            source.copyTo(target, overwrite = true)
+            source.delete()
+        }
+    }
+
+    /** Writes the video samples of [base] then those of [extra] into [target]. */
+    private fun concatVideo(base: File, extra: File, target: File) {
+        val baseExtractor = MediaExtractor()
+        val extraExtractor = MediaExtractor()
+        var muxer: MediaMuxer? = null
+        var started = false
+        val info = MediaCodec.BufferInfo()
+        try {
+            baseExtractor.setDataSource(base.absolutePath)
+            extraExtractor.setDataSource(extra.absolutePath)
+            val baseTrack = videoTrackOf(baseExtractor)
+                ?: throw IllegalStateException("المقطع الأول مالوش مسار فيديو")
+            val extraTrack = videoTrackOf(extraExtractor)
+                ?: throw IllegalStateException("المقطع التاني مالوش مسار فيديو")
+            muxer = MediaMuxer(target.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val outTrack = muxer.addTrack(baseExtractor.getTrackFormat(baseTrack))
+            muxer.start()
+            started = true
+            copySamples(baseExtractor, baseTrack, muxer, outTrack, info)
+            copySamples(extraExtractor, extraTrack, muxer, outTrack, info)
+        } finally {
+            try {
+                if (started) muxer?.stop()
+            } catch (_: Exception) {
+            }
+            try {
+                muxer?.release()
+            } catch (_: Exception) {
+            }
+            baseExtractor.release()
+            extraExtractor.release()
+        }
+    }
+
+    private fun copySamples(
+        extractor: MediaExtractor,
+        track: Int,
+        muxer: MediaMuxer,
+        outTrack: Int,
+        info: MediaCodec.BufferInfo
+    ) {
+        extractor.selectTrack(track)
+        val buffer = ByteBuffer.allocateDirect(1 shl 20)
+        while (true) {
+            buffer.clear()
+            val size = extractor.readSampleData(buffer, 0)
+            if (size < 0) break
+            info.set(0, size, extractor.sampleTime, extractor.sampleFlags)
+            muxer.writeSampleData(outTrack, buffer, info)
+            extractor.advance()
+        }
+    }
+
+    private fun videoTrackOf(extractor: MediaExtractor): Int? =
+        (0 until extractor.trackCount).firstOrNull {
+            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
+        }
 
     private fun buildManifest(
         spec: ShotSpec,
