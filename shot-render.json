@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 27: fog veil taken to a third and density halved (the fog is what lifted the room), key 230k so the figure stops clipping",
+  "note": "probe 28: light channels now resolve the instance from the entity (they were being set on the wrong renderable/light); the walls should stop taking the key",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

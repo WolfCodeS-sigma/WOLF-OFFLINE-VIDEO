@@ -796,7 +796,7 @@ internal class WolfFilamentShotRenderer(
         // The figure is on the subject channel so the key reaches it.
         for (entity in asset.entities) {
             if (engine.renderableManager.getInstance(entity) != 0) {
-                engine.renderableManager.setChannel(entity, SUBJECT_CHANNEL)
+                setRenderableChannel(entity, SUBJECT_CHANNEL)
             }
         }
 
@@ -890,7 +890,7 @@ internal class WolfFilamentShotRenderer(
         for (entity in asset.entities) {
             val ri = engine.renderableManager.getInstance(entity)
             if (ri == 0) continue
-            engine.renderableManager.setChannel(entity, SUBJECT_CHANNEL)
+            setRenderableChannel(entity, SUBJECT_CHANNEL)
             engine.renderableManager.setCastShadows(ri, true)
             engine.renderableManager.setReceiveShadows(ri, true)
             // The GLB ships a white albedo, and a white shape in a dark room reads as a
@@ -1093,8 +1093,8 @@ internal class WolfFilamentShotRenderer(
             keyBandEntities[band] = entity
             // The key lights the subject channel only. Channel 0 is left to the environment,
             // so the walls of a small room no longer take the key at close range.
-            engine.lightManager.setLightChannel(entity, SUBJECT_CHANNEL, true)
-            engine.lightManager.setLightChannel(entity, ROOM_CHANNEL, false)
+            setLightChannel(entity, SUBJECT_CHANNEL, true)
+            setLightChannel(entity, ROOM_CHANNEL, false)
             lights += entity
         }
         Log.i(TAG, "stage: ${KEY_LEVELS.size} key bands built")
@@ -1110,8 +1110,8 @@ internal class WolfFilamentShotRenderer(
             .castShadows(false)
             .build(engine, rim)
         scene.addEntity(rim)
-        engine.lightManager.setLightChannel(rim, SUBJECT_CHANNEL, true)
-        engine.lightManager.setLightChannel(rim, ROOM_CHANNEL, false)
+        setLightChannel(rim, SUBJECT_CHANNEL, true)
+        setLightChannel(rim, ROOM_CHANNEL, false)
         lights += rim
         rimLightEntity = rim
         Log.i(TAG, "stage: rim light built (static, no shadows)")
@@ -1137,8 +1137,8 @@ internal class WolfFilamentShotRenderer(
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
-        engine.lightManager.setLightChannel(fill, SUBJECT_CHANNEL, true)
-        engine.lightManager.setLightChannel(fill, ROOM_CHANNEL, false)
+        setLightChannel(fill, SUBJECT_CHANNEL, true)
+        setLightChannel(fill, ROOM_CHANNEL, false)
         lights += fill
         fillLightEntity = fill
         Log.i(
@@ -1160,6 +1160,29 @@ internal class WolfFilamentShotRenderer(
             .build(engine)
         scene.setIndirectLight(indirectLight)
         Log.i(TAG, "stage: indirect light built: irradiance 0.36/0.40/0.60 at intensity 1 (reflections held down)")
+    }
+
+    /**
+     * Puts a renderable on exactly one light channel.
+     *
+     * Filament's channel calls take an *instance*, not an entity: the two id spaces are
+     * different (entity 3 is instance 1 here), so passing the entity put every channel on
+     * somebody else's renderable. That is why the walls took the key light and the room got
+     * brighter as the key followed the figure across it, with no light value changing.
+     */
+    private fun setRenderableChannel(entity: Int, channel: Int) {
+        val instance = engine.renderableManager.getInstance(entity)
+        if (instance != 0) {
+            engine.renderableManager.setChannel(instance, channel)
+        }
+    }
+
+    /** Puts a light on (or off) one channel. Takes an entity, resolves its light instance. */
+    private fun setLightChannel(entity: Int, channel: Int, enable: Boolean) {
+        val instance = engine.lightManager.getInstance(entity)
+        if (instance != 0) {
+            engine.lightManager.setLightChannel(instance, channel, enable)
+        }
     }
 
     /**
@@ -1336,7 +1359,7 @@ internal class WolfFilamentShotRenderer(
         builder.receiveShadows(true)
         builder.culling(false)
         builder.build(engine, entity)
-        engine.renderableManager.setChannel(entity, first.channel)
+        setRenderableChannel(entity, first.channel)
         scene.addEntity(entity)
         renderables += entity
         meshes += mesh
