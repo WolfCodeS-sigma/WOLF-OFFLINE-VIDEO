@@ -445,12 +445,19 @@ internal class WolfFilamentShotRenderer(
             Camera.Fov.VERTICAL
         )
         Log.i(TAG, "stage: lens " + String.format(java.util.Locale.ROOT, "%.1f", lens) + " degrees")
+        // The renderable manager's component arrays grow as renderables are added, and the
+        // growth happens again when the glTF assets land. Growing them to the final size
+        // before anything real is built is the one thing that takes reallocation out of the
+        // build: the boxes are verified one by one and then corrupted later, by the asset
+        // load, which is what the gate has been catching.
+        prewarmRenderableCapacity(PREWARM_RENDERABLES)
         buildEnvironment()
         Log.i(TAG, "stage: environment built")
         buildEntity()
         Log.i(TAG, "stage: entity built")
         buildLights()
         engine.flushAndWait()
+        verifyRenderables("after the assets and the lights")
         logSceneCost()
         requireWithinBudget()
         requireSceneSane()
@@ -1276,6 +1283,50 @@ internal class WolfFilamentShotRenderer(
     }
 
     /**
+     * Grows the renderable manager's component arrays to [target] before the scene is built.
+     *
+     * The dummies are never added to a scene, so destroying them is safe, and Filament keeps
+     * the capacity it has already allocated. Every real renderable after this lands in a slot
+     * that already exists instead of one created by a reallocation in the middle of the build.
+     */
+    private fun prewarmRenderableCapacity(target: Int) {
+        if (target <= 0) return
+        val mesh = boxMesh(0f, -50f, 0f, 0.04f, 0.04f, 0.04f)
+        val instance = material.createInstance()
+        instance.setParameter("baseColor", 0f, 0f, 0f, 1f)
+        instance.setParameter("roughness", 1f)
+        instance.setParameter("metallic", 0f)
+        instances += instance
+        val dummies = IntArray(target)
+        for (index in 0 until target) {
+            val entity = entityManager.create()
+            val builder = RenderableManager.Builder(1)
+                .boundingBox(Box(0f, -50f, 0f, 0.02f, 0.02f, 0.02f))
+                .geometry(
+                    0,
+                    RenderableManager.PrimitiveType.TRIANGLES,
+                    mesh.vertexBuffer,
+                    mesh.indexBuffer
+                )
+                .material(0, instance)
+                .culling(false)
+                .castShadows(false)
+                .receiveShadows(false)
+            builder.build(engine, entity)
+            nativeBuilders += builder
+            dummies[index] = entity
+        }
+        meshes += mesh
+        for (entity in dummies) {
+            try {
+                engine.destroyEntity(entity)
+            } catch (_: Exception) {
+            }
+        }
+        Log.i(TAG, "stage: prewarmed $target renderable slots")
+    }
+
+    /**
      * Builds one box renderable from its recipe, and proves it before it enters the scene.
      *
      * A renderable that comes back without its data is destroyed here, while it is still out
@@ -1764,6 +1815,13 @@ internal class WolfFilamentShotRenderer(
          * right, so it stays inside the frame instead of sliding off the edge the moment
          * the walk starts. It keeps 40-50 cm of air from every surface (R-3.10).
          */
+        /**
+         * How many renderable slots the scene grows to before anything is built. The scene
+         * holds about 50 renderables; 96 leaves room for the assets and for a shot that adds
+         * more props without crossing a reallocation.
+         */
+        const val PREWARM_RENDERABLES = 96
+
         /** Mostafa's ceiling for one shot (16/12): 90,000 triangles and 60 draw calls. */
         const val MAX_TRIANGLES = 90_000
         const val MAX_DRAW_CALLS = 60
