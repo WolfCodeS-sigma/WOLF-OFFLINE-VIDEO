@@ -317,6 +317,7 @@ internal class WolfFilamentShotRenderer(
     /** Shadow-map faces the one casting light draws: 6 for a point light, 1 for a spot. */
     private var shadowMapFaceCount: Int = SHADOW_MAP_FACES_SPOT
     private var fillLightEntity: Int = 0
+    private var roomLightEntity: Int = 0
     private var rimLightEntity: Int = 0
     private var currentKeyLux: Float = 0f
     private var characterRoot: Int = 0
@@ -1141,6 +1142,33 @@ internal class WolfFilamentShotRenderer(
         setLightChannel(fill, ROOM_CHANNEL, false)
         lights += fill
         fillLightEntity = fill
+
+        // The room's own light, and the first one the walls have ever had.
+        //
+        // The key is on the subject channel and the walls are on the room channel, so the
+        // walls take nothing from it - which is the intent, and which was invisible until
+        // the channel calls were fixed. Without a light of their own the room is a black box
+        // (measured after the fix: frame 0 mean 12.4, and the content gate called the frame
+        // empty). This one is deliberately static and shadowless, and it is a directional
+        // light so its illuminance does not change with distance - the room cannot lift as
+        // the camera pushes in, which is the whole stability requirement (R-9.2).
+        val room = entityManager.create()
+        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+            // Cold, like light coming through the window rather than a lamp in the room.
+            .color(0.58f, 0.68f, 0.92f)
+            .intensity(ROOM_LIGHT_LUX)
+            .direction(ROOM_LIGHT_DIRECTION_X, ROOM_LIGHT_DIRECTION_Y, ROOM_LIGHT_DIRECTION_Z)
+            .castShadows(false)
+            .build(engine, room)
+        scene.addEntity(room)
+        setLightChannel(room, ROOM_CHANNEL, true)
+        setLightChannel(room, SUBJECT_CHANNEL, false)
+        lights += room
+        roomLightEntity = room
+        Log.i(
+            TAG,
+            "stage: room light built (static directional, no shadows) intensity=$ROOM_LIGHT_LUX lux"
+        )
         Log.i(
             TAG,
             "stage: fill light built (point, static, no shadows) at ($fillX, $fillY, $fillZ) " +
@@ -1808,6 +1836,19 @@ internal class WolfFilamentShotRenderer(
          * room fits in this many surfaces, and the least important ones are folded together
          * to get there.
          */
+        /**
+         * The room's own light, in lux.
+         *
+         * The walls are on the room channel and the key never reaches them, so this is what
+         * the room is lit by: a static directional light coming through the window side. It
+         * is graded to put the walls near a third of the figure's luma - enough that the
+         * corners, the door and the floor line read, not enough to turn the room into a lit
+         * backdrop, which is what a wall above about 0.05 albedo does at key level.
+         */
+        const val ROOM_LIGHT_LUX = 900f
+        const val ROOM_LIGHT_DIRECTION_X = 0.55f
+        const val ROOM_LIGHT_DIRECTION_Y = -0.35f
+        const val ROOM_LIGHT_DIRECTION_Z = 0.75f
         const val ROOM_RENDERABLE_BUDGET = 6
         const val BOX_TRIANGLES = 12
 

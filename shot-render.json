@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 28: light channels now resolve the instance from the entity (they were being set on the wrong renderable/light); the walls should stop taking the key",
+  "note": "probe 29: the room gets its own static directional light on the room channel (900 lux), so the walls are lit deliberately and cannot lift with the camera",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
