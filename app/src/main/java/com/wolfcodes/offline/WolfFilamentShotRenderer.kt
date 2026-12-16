@@ -1145,7 +1145,7 @@ internal class WolfFilamentShotRenderer(
         // with its intensity in the builder instead.
         for (band in KEY_LEVELS.indices) {
             val entity = entityManager.create()
-            LightManager.Builder(LightManager.Type.SPOT)
+            val keyBuilder = LightManager.Builder(LightManager.Type.SPOT)
                 // Near-neutral with a faint warm bias. A cold blue key multiplied the
                 // skin albedo (0.52, 0.36, 0.29) down to (0.32, 0.27, 0.29), which is a
                 // flat grey - that is why the figure read as white. The cold mood comes
@@ -1163,7 +1163,8 @@ internal class WolfFilamentShotRenderer(
                 .spotLightCone(KEY_CONE_INNER, KEY_CONE_OUTER)
                 .falloff(KEY_FALLOFF)
                 .castShadows(true)
-                .build(engine, entity)
+            keyBuilder.build(engine, entity)
+            nativeBuilders += keyBuilder
             shadowCastingLightCount += 1
             // A spot throws one shadow map. A point light throws a cube - six faces, six
             // draws of every caster - which is what made the shadow pass cost six times the
@@ -1182,12 +1183,13 @@ internal class WolfFilamentShotRenderer(
         // a shadow, and only separates the figure's edge from the wall. The key stays the one
         // dynamic light in the shot (Mostafa, 16/12, rule R-9.2).
         val rim = entityManager.create()
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+        val rimBuilder = LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(0.55f, 0.68f, 1.0f)
             .intensity(120f)
             .direction(0.0f, 0.08f, 1.0f)
             .castShadows(false)
-            .build(engine, rim)
+        rimBuilder.build(engine, rim)
+        nativeBuilders += rimBuilder
         scene.addEntity(rim)
         engine.lightManager.setLightChannel(rim, SUBJECT_CHANNEL, true)
         engine.lightManager.setLightChannel(rim, ROOM_CHANNEL, false)
@@ -1204,7 +1206,7 @@ internal class WolfFilamentShotRenderer(
         // with the figure - and its position is re-sent every frame (see renderFrame) with
         // the same value, which is what the frame that worked did.
         val fill = entityManager.create()
-        LightManager.Builder(LightManager.Type.POINT)
+        val fillBuilder = LightManager.Builder(LightManager.Type.POINT)
             // Only just warm: at 0.72 green the fill tinted the floor orange enough that the
             // character check measured the floor as part of the figure.
             // Neutral, not warm: the warm tint was landing on the floor around the figure,
@@ -1214,7 +1216,8 @@ internal class WolfFilamentShotRenderer(
             .position(fillX, fillY, fillZ)
             .falloff(KEY_FALLOFF)
             .castShadows(false)
-            .build(engine, fill)
+        fillBuilder.build(engine, fill)
+        nativeBuilders += fillBuilder
         scene.addEntity(fill)
         engine.lightManager.setLightChannel(fill, SUBJECT_CHANNEL, true)
         engine.lightManager.setLightChannel(fill, ROOM_CHANNEL, false)
@@ -1251,6 +1254,18 @@ internal class WolfFilamentShotRenderer(
     )
 
     private val boxSpecs = mutableListOf<BoxSpec>()
+
+    /**
+     * Every native builder this renderer creates, kept until it is released.
+     *
+     * Filament's Java builders carry a finalizer that destroys the native builder object, and
+     * that finalizer runs whenever the garbage collector decides to run - which is to say
+     * between one box and the next. The renderable that comes back with freed-memory fill is
+     * always the same one in the same scene, and the one thing that varies between a run that
+     * renders and a run that dies on frame zero is when the collector ran. Holding the
+     * builders means no builder is destroyed while the scene is being built.
+     */
+    private val nativeBuilders = mutableListOf<Any>()
 
     private fun addRenderable(
         mesh: Mesh,
@@ -1302,6 +1317,7 @@ internal class WolfFilamentShotRenderer(
         builder.culling(false)
         Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
+        nativeBuilders += builder
         // The light channel decides which punctual lights reach this surface.
         engine.renderableManager.setChannel(entity, spec.channel)
         Log.i(TAG, "stage: $tag renderable built on light channel ${spec.channel}")
