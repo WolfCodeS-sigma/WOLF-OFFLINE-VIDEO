@@ -439,7 +439,13 @@ internal class WolfFilamentShotRenderer(
                     "clearColor=${options.clearColor.joinToString()}"
             )
         }
+        // Frame 0 is where the process has died on every attempt since the fill stopped
+        // walking with the figure: the scene builds, beginFrame returns, and then the
+        // export thread takes a SIGSEGV with nothing in the log after it. These marks pin
+        // the death to one native call instead of leaving it to a guess.
+        traceFrame(frameIndex, "render start")
         renderer.render(view)
+        traceFrame(frameIndex, "render returned")
         if (rgbaDestination != null) {
             renderer.readPixels(
                 renderTarget,
@@ -462,16 +468,24 @@ internal class WolfFilamentShotRenderer(
                 )
             )
         }
+        traceFrame(frameIndex, "readPixels returned")
         renderer.endFrame()
+        traceFrame(frameIndex, "endFrame returned")
         // The encoder Surface is consumed by MediaCodec, not by a display: wait for the
         // driver thread so the presented buffer is queued before the next frame starts.
         engine.flushAndWait()
+        traceFrame(frameIndex, "flushAndWait returned")
         if (frameIndex == 0 || frameIndex == frameCount - 1) {
             Log.i(
                 TAG,
                 "stage: frame $frameIndex/$frameCount rendered on thread ${Thread.currentThread().name}"
             )
         }
+    }
+
+    /** Logs one mark of the first frame's native sequence, and nothing after it. */
+    private fun traceFrame(frameIndex: Int, mark: String) {
+        if (frameIndex == 0) Log.i(TAG, "stage: frame 0 $mark")
     }
 
     /**

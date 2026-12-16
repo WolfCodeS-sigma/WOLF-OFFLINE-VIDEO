@@ -78,6 +78,25 @@ sleep 1
 timeout 60 adb logcat -d -v threadtime > "${EVIDENCE}/logcat.txt" 2>/dev/null || true
 mark "stage-03-test-finished"
 
+# A native crash writes no line into the app log at all. The crash buffer carries the
+# DEBUG block with the backtrace, and the tombstone carries the faulting frame with the
+# library and offset in it. Both are pulled here, while the emulator is still running,
+# because the runner shuts it down when this script returns.
+timeout 60 adb logcat -d -b crash -v threadtime > "${EVIDENCE}/logcat-crash.txt" 2>/dev/null || true
+if [ -s "${EVIDENCE}/logcat-crash.txt" ]; then
+  echo "--- crash buffer ---"
+  tail -120 "${EVIDENCE}/logcat-crash.txt" || true
+fi
+timeout 60 adb root >/dev/null 2>&1 || true
+timeout 60 adb wait-for-device >/dev/null 2>&1 || true
+sleep 2
+timeout 60 adb shell 'for f in /data/tombstones/tombstone_*; do echo "== $f"; cat "$f"; done' \
+  > "${EVIDENCE}/tombstones.txt" 2>&1 || true
+if [ -s "${EVIDENCE}/tombstones.txt" ]; then
+  echo "--- tombstones ---"
+  grep -aE 'Cmdline|signal|backtrace|#0[0-9] ' "${EVIDENCE}/tombstones.txt" | tail -60 || true
+fi
+
 echo "--- device evidence directory ---"
 timeout 60 adb shell ls -la "$EXT" || true
 
