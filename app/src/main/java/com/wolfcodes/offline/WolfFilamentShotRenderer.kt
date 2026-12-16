@@ -1240,11 +1240,13 @@ internal class WolfFilamentShotRenderer(
         // a dark space with a pool of light in it, not as an evenly lit box. It is fixed in
         // the room and it never moves, so the room stays steady across the shot; the
         // contrast comes from distance, which is what horror lighting is made of.
-        LightManager.Builder(LightManager.Type.POINT)
+        LightManager.Builder(LightManager.Type.SPOT)
             // Cold, like light coming through the window rather than a lamp in the room.
             .color(0.58f, 0.68f, 0.92f)
             .intensity(ROOM_LIGHT_LUMENS)
             .position(ROOM_LIGHT_X, ROOM_LIGHT_Y, ROOM_LIGHT_Z)
+            .direction(ROOM_LIGHT_DIRECTION_X, ROOM_LIGHT_DIRECTION_Y, ROOM_LIGHT_DIRECTION_Z)
+            .spotLightCone(ROOM_LIGHT_CONE_INNER, ROOM_LIGHT_CONE_OUTER)
             .falloff(ROOM_LIGHT_FALLOFF)
             .castShadows(false)
             .build(engine, room)
@@ -1964,11 +1966,23 @@ internal class WolfFilamentShotRenderer(
          * mean 1.5 - black. 14,000 lm puts the light back where the frame can be read while
          * still falling away into the corners.
          */
-        const val ROOM_LIGHT_LUMENS = 14000f
+        const val ROOM_LIGHT_LUMENS = 120000f
         const val ROOM_LIGHT_X = -2.1f
         const val ROOM_LIGHT_Y = 2.25f
         const val ROOM_LIGHT_Z = -0.9f
-        const val ROOM_LIGHT_FALLOFF = 7f
+        const val ROOM_LIGHT_FALLOFF = 9f
+        /**
+         * A spot, not a point: the key light is a spot and it is the one light type measured
+         * to reach a surface on this software backend. A 14,000 lumen point light in the
+         * corner left the walls at luma 1-2, which is what sent this to a spot at 120,000
+         * lumens with a wide cone - a pool of light across the room that falls away into the
+         * corners, which is the contrast the shot needs.
+         */
+        const val ROOM_LIGHT_CONE_INNER = 0.55f
+        const val ROOM_LIGHT_CONE_OUTER = 1.0f
+        const val ROOM_LIGHT_DIRECTION_X = 0.45f
+        const val ROOM_LIGHT_DIRECTION_Y = -0.5f
+        const val ROOM_LIGHT_DIRECTION_Z = 0.75f
         const val ROOM_RENDERABLE_BUDGET = 6
         const val BOX_TRIANGLES = 12
 
