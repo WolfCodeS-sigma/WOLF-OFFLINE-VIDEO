@@ -195,6 +195,16 @@ internal class WolfFilamentShotRenderer(
             flip()
         }
     private var characterMaterialProvider: MaterialProvider? = null
+
+    /**
+     * The entity's bytes, kept alive for the whole shot.
+     *
+     * gltfio keeps the direct ByteBuffer it was handed, and the native memory behind it is
+     * freed when the buffer is collected. The first probe built the entity from a local
+     * buffer inside the loader call, and the process died on the very first frame with the
+     * scene fully built and nothing in the log after "beginFrame returned true".
+     */
+    private var entityPayloadBuffer: ByteBuffer? = null
     private var characterAssetLoader: AssetLoader? = null
     private var characterResourceLoader: ResourceLoader? = null
     private var characterAsset: FilamentAsset? = null
@@ -708,7 +718,12 @@ internal class WolfFilamentShotRenderer(
         val buffer = ByteBuffer.allocateDirect(payload.size).order(ByteOrder.nativeOrder())
         buffer.put(payload)
         buffer.flip()
-        val provider = UbershaderProvider(engine).also { entityMaterialProvider = it }
+        entityPayloadBuffer = buffer
+        // One shader provider for both assets: a second provider compiles a second set of
+        // variants, which is memory and shader work the emulator's software backend does not
+        // need.
+        val provider = characterMaterialProvider
+            ?: UbershaderProvider(engine).also { entityMaterialProvider = it }
         val loader = AssetLoader(engine, provider, entityManager).also { entityAssetLoader = it }
         val resourceLoader = ResourceLoader(engine).also { entityResourceLoader = it }
         val asset = loader.createAsset(buffer) ?: run {

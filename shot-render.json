@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.25, "note": "probe 3: key is the only moving light; fill and rim static and shadowless (R-9.2)"}
+{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.25, "note": "probe 4: entity buffer kept alive, one shader provider, key the only moving light"}
