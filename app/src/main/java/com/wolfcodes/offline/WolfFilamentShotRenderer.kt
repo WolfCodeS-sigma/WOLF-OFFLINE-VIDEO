@@ -1251,6 +1251,20 @@ internal class WolfFilamentShotRenderer(
             .castShadows(false)
             .build(engine, room)
         scene.addEntity(room)
+        // The position and direction are sent explicitly after the build, the same way the
+        // key's position is re-sent every frame. The builder's position did not take: with
+        // the room light built as a point at 6000 and 14000 lumens, and then as a spot at
+        // 120000, the walls stayed at luma 0-1 - a light that is not where it says it is.
+        val roomInstance = engine.lightManager.getInstance(room)
+        if (roomInstance != 0) {
+            engine.lightManager.setPosition(roomInstance, ROOM_LIGHT_X, ROOM_LIGHT_Y, ROOM_LIGHT_Z)
+            engine.lightManager.setDirection(
+                roomInstance,
+                ROOM_LIGHT_DIRECTION_X,
+                ROOM_LIGHT_DIRECTION_Y,
+                ROOM_LIGHT_DIRECTION_Z
+            )
+        }
         setLightChannel(room, ROOM_CHANNEL, true)
         setLightChannel(room, SUBJECT_CHANNEL, false)
         lights += room

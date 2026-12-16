@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 38: the room light is a spot at 120000 lm (a point light at 6000 and 14000 both left the walls at luma 1-2 on this backend)",
+  "note": "probe 39: the room light's position and direction are sent explicitly after the build (the builder's position does not take on this backend - the key works only because it re-sends its position every frame)",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
