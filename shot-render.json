@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 42: the room moves to channel 2 with its own static spot - channel 1 carries light but it is the key's channel, so the walls lifted with the moving key",
+  "note": "probe 43: only channel 1 carries light on this backend, so the room shares it with a key that no longer walks with the figure - the figure walks through a fixed pool of light",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

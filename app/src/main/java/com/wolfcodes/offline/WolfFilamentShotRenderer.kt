@@ -481,11 +481,14 @@ internal class WolfFilamentShotRenderer(
         val seconds = frameIndex.toDouble() / fps.toDouble()
         val figureX = WolfPlaceFraming.figureXFor(place, seconds)
         placeFigureAt(figureX)
-        // The key and the fill walk with the figure, so its luma and the direction of its
-        // shadow stay the same from the first frame to the last instead of it walking out of
-        // the light.
+        // The key stays where it is built. It used to walk with the figure, so the figure's
+        // luma never changed - but the walls take light on the same channel (channel 1 is
+        // the only channel that carries light on this backend), so a moving key lifted the
+        // whole room as it travelled: measured 20.3 to 50.9 across the shot in probe 41.
+        // A fixed key means the room's illumination is constant by construction and the
+        // figure walks through a pool of light instead, which is the shot the scene wants.
         val figureXf = figureX.toFloat()
-        engine.lightManager.setPosition(keyBandEntities[0], keyX + figureXf, keyY, keyZ)
+        engine.lightManager.setPosition(keyBandEntities[0], keyX, keyY, keyZ)
         // The fill does not move: this sends the position it already has, every frame, because
         // that is what the run that drew forty-eight frames did. It is not a second moving
         // light - the value never changes - it is the same room position, restated.
@@ -985,7 +988,7 @@ internal class WolfFilamentShotRenderer(
      */
     private fun applyLightChannels() {
         for (entity in renderables) {
-            setRenderableChannel(entity, ROOM_CHANNEL)
+            setRenderableChannel(entity, SUBJECT_CHANNEL)
         }
         val subjects = mutableListOf<Int>()
         characterAsset?.let { subjects += it.entities.toList() }
@@ -1271,8 +1274,8 @@ internal class WolfFilamentShotRenderer(
         // was the fog veil, not this light. Rather than guess which side of the channel
         // pair is wrong, the light is put on all four channels for one measurement: if the
         // walls stay black now, the fault is in the light itself and not in the channels.
-        setLightChannel(room, ROOM_CHANNEL, true)
-        setLightChannel(room, SUBJECT_CHANNEL, false)
+        setLightChannel(room, SUBJECT_CHANNEL, true)
+        setLightChannel(room, ROOM_CHANNEL, false)
         lights += room
         roomLightEntity = room
         Log.i(
@@ -1949,7 +1952,7 @@ internal class WolfFilamentShotRenderer(
          * with its own light: a channel that takes light, that the key does not emit on, so
          * the walls are lit by the room's static light and never by the moving key.
          */
-        const val ROOM_CHANNEL = 2
+        const val ROOM_CHANNEL = 2  // measured dead: only channel 1 carries light on this backend
 
         /**
          * Where the entity stands: a little in front of the narrator's path and to its
