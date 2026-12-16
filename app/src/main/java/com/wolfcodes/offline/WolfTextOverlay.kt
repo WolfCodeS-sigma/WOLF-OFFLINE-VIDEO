@@ -60,7 +60,18 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
         val bitmapHeight = (paint.textSize * 2.2f).toInt().coerceAtLeast(8)
         val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawText(cue.text, marginX(cue.placement).toFloat(), paint.textSize * 1.4f, paint)
+        if (isSubtitle(cue.placement)) {
+            paint.textAlign = Paint.Align.CENTER
+            canvas.drawText(
+                cue.text,
+                bitmapWidth / 2f,
+                paint.textSize * 1.4f,
+                paint
+            )
+            paint.textAlign = Paint.Align.LEFT
+        } else {
+            canvas.drawText(cue.text, marginX(cue.placement).toFloat(), paint.textSize * 1.4f, paint)
+        }
         cache[key] = bitmap
         return bitmap
     }
@@ -72,6 +83,10 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
             WolfHorrorTypographyEngine.Placement.MID_LEFT -> (width * 0.07f).toInt()
             WolfHorrorTypographyEngine.Placement.UPPER_RIGHT,
             WolfHorrorTypographyEngine.Placement.MID_RIGHT -> (width * 0.07f).toInt()
+            // The subtitle band is a translation line: it runs the full width of the safe
+            // area, centred, which is where a viewer expects a film's subtitles (RM-2).
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM ->
+                (width * WolfHorrorTypographyEngine.SUBTITLE_SIDE_MARGIN_FRACTION).toInt()
         }
 
     /** Top edge of the line for a placement, in pixels. */
@@ -82,7 +97,15 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
             WolfHorrorTypographyEngine.Placement.MID_LEFT,
             WolfHorrorTypographyEngine.Placement.MID_RIGHT ->
                 (height * 0.46f).toInt() - lineHeight / 2
+            // The band's own top edge: the line sits inside the safe area and never reaches
+            // the bottom margin (RM-2).
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM ->
+                (height * WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION).toInt()
         }
+
+    /** True when the placement is the film's subtitle band, which is drawn centred. */
+    fun isSubtitle(placement: WolfHorrorTypographyEngine.Placement): Boolean =
+        placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM
 
     /**
      * Alpha-blends [bitmap] into [rgba] at ([originX], [originY]).

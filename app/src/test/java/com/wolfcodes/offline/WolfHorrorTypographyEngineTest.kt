@@ -47,4 +47,66 @@ class WolfHorrorTypographyEngineTest {
         assertTrue(WolfHorrorTypographyEngine.alphaAtFrame(cue, 15) > 0f)
         assertEquals(0f, WolfHorrorTypographyEngine.alphaAtFrame(cue, 30), 0f)
     }
+
+    private fun subtitleCue(text: String, start: Int, end: Int) = WolfHorrorTypographyEngine.Cue(
+        text = text,
+        startFrame = start,
+        endFrameExclusive = end,
+        placement = WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
+        motion = WolfHorrorTypographyEngine.Motion.WHISPER_FADE
+    )
+
+    @Test
+    fun theSubtitleBandSitsInsideTheBottomSafeArea() {
+        // RM-2: the band is in the lower part of the frame and never touches its edge.
+        assertTrue(WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION > 0.8f)
+        assertTrue(WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION < 1.0f)
+        assertTrue(
+            WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION <
+                WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
+        )
+    }
+
+    @Test
+    fun aFigureReachingIntoTheBandIsReportedAsAnOverlap() {
+        // A figure framed to 0.82 of the frame leaves the band clear; one that reaches 0.90
+        // would have the line drawn on its feet.
+        assertTrue(!WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.82f))
+        assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.90f))
+        assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(1.0f))
+    }
+
+    @Test
+    fun theLineRevealsOneWordAtATime() {
+        val cue = subtitleCue("الظل وقف في الباب", 0, 100)
+        val words = WolfHorrorTypographyEngine.wordCount(cue.text)
+        assertEquals(4, words)
+
+        // Nothing before the cue starts, one word on its first frame, all of them by the end.
+        assertEquals("", WolfHorrorTypographyEngine.revealAtFrame(cue, -1))
+        assertEquals("الظل", WolfHorrorTypographyEngine.revealAtFrame(cue, 0))
+        assertEquals(cue.text, WolfHorrorTypographyEngine.revealAtFrame(cue, 99))
+
+        // The reveal never goes backwards and never shows a word it has not reached.
+        var previous = 0
+        for (frame in 0 until 100) {
+            val shown = WolfHorrorTypographyEngine.wordCount(
+                WolfHorrorTypographyEngine.revealAtFrame(cue, frame)
+            )
+            assertTrue("the reveal went backwards at frame $frame", shown >= previous)
+            assertTrue("the reveal ran past the line at frame $frame", shown <= words)
+            previous = shown
+        }
+        assertEquals(words, previous)
+    }
+
+    @Test
+    fun theTypingSoundFollowsTheWords() {
+        val cue = subtitleCue("كلمة كلمة على الشاشة", 24, 124)
+        val frames = WolfHorrorTypographyEngine.wordFrames(cue)
+        assertEquals(WolfHorrorTypographyEngine.wordCount(cue.text), frames.size)
+        assertTrue("the first click lands on the cue's first frame", frames.first() == 24)
+        assertTrue("every click is inside the cue", frames.all { it in 24 until 124 })
+        assertTrue("the clicks are in order", frames.zipWithNext().all { (a, b) -> a <= b })
+    }
 }

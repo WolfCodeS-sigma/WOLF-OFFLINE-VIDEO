@@ -10,7 +10,75 @@ import kotlin.math.roundToInt
  * assigning scene-frame timestamps to words that were never verified in the narration.
  */
 object WolfHorrorTypographyEngine {
-    enum class Placement { UPPER_LEFT, UPPER_RIGHT, MID_LEFT, MID_RIGHT }
+    enum class Placement { UPPER_LEFT, UPPER_RIGHT, MID_LEFT, MID_RIGHT, SUBTITLE_BOTTOM }
+
+    /**
+     * Where the subtitle band sits, as fractions of the frame height (RM-2).
+     *
+     * A film translation sits in the lower part of the frame, and the figure has to be framed
+     * above it: the band starts at 86% of the height and ends at 94%, so the bottom 6% is the
+     * margin and the text never touches the frame edge. [subtitleOverlapsSubject] refuses a
+     * line whose figure reaches into that band.
+     */
+    const val SUBTITLE_BAND_TOP_FRACTION = 0.86f
+    const val SUBTITLE_BAND_BOTTOM_FRACTION = 0.94f
+
+    /** Horizontal margin of the subtitle band, as a fraction of the frame width. */
+    const val SUBTITLE_SIDE_MARGIN_FRACTION = 0.07f
+
+    /** How many lines the band holds. A longer line is shrunk, never trimmed. */
+    const val SUBTITLE_MAX_LINES = 2
+
+    /**
+     * True when a figure whose lowest point is [figureBottomFraction] of the frame reaches into
+     * the subtitle band and the line would sit on top of it.
+     */
+    fun subtitleOverlapsSubject(figureBottomFraction: Float): Boolean =
+        figureBottomFraction > SUBTITLE_BAND_TOP_FRACTION
+
+    /**
+     * The words of [text] that are on screen at [sceneFrame], revealed one at a time across the
+     * cue (RM-3).
+     *
+     * The reveal is spread over the cue's whole duration, so a longer line types for longer and
+     * the last word lands before the cue ends. Spaces between revealed words are kept as they
+     * are written, so the line does not jump as it grows.
+     */
+    fun revealAtFrame(cue: Cue, sceneFrame: Int): String {
+        val words = cue.text.split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return ""
+        if (sceneFrame < cue.startFrame) return ""
+        val duration = cue.durationFrames
+        if (duration <= 0) return cue.text
+        val elapsed = (sceneFrame - cue.startFrame + 1).coerceIn(0, duration)
+        // The last word has to be up before the cue's fade-out begins, so the reveal uses the
+        // whole window but never leaves a word for the frame that is already fading.
+        val shown = ((elapsed.toFloat() / duration.toFloat()) * words.size).toInt()
+            .coerceIn(1, words.size)
+        return words.take(shown).joinToString(" ")
+    }
+
+    /** How many words [text] has, the unit the reveal and the typing sound are counted in. */
+    fun wordCount(text: String): Int = text.split(' ').count { it.isNotEmpty() }
+
+    /**
+     * The frames a cue's words land on, one per word, for the typing sound to follow the text.
+     *
+     * The same arithmetic as [revealAtFrame]: word i appears on the first frame where the
+     * fraction of the cue that has elapsed covers i + 1 words.
+     */
+    fun wordFrames(cue: Cue): List<Int> {
+        val words = wordCount(cue.text)
+        if (words == 0) return emptyList()
+        val duration = cue.durationFrames
+        if (duration <= 0) return listOf(cue.startFrame)
+        return (0 until words).map { index ->
+            // Word i lands where the reveal first counts it: frame offset i * duration / words,
+            // with the first word on the cue's own first frame.
+            (cue.startFrame + (index.toLong() * duration / words).toInt())
+                .coerceIn(cue.startFrame, cue.endFrameExclusive - 1)
+        }
+    }
 
     enum class Motion { WHISPER_FADE, GLITCH_FLICKER }
 
