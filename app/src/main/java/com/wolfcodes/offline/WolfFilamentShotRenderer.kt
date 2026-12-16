@@ -1142,12 +1142,19 @@ internal class WolfFilamentShotRenderer(
                 "intensity=$fillIntensity"
         )
 
+        // The environment is split from its reflections on purpose. Intensity scales both
+        // the diffuse irradiance and the specular reflection, and the reflections come from
+        // Filament's built-in bright environment - which is view-dependent, so the room got
+        // brighter as the camera pushed in even though no light changed (measured: frame mean
+        // 42.7 at frame 0 to 77.2 at frame 47, walls lifting with it). The diffuse term is
+        // the part the room actually needs, so it is written into the irradiance at full
+        // strength and the intensity - which is what carries the reflections - drops to 1.
         indirectLight = IndirectLight.Builder()
-            .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
-            .intensity(8f)
+            .irradiance(1, floatArrayOf(0.36f, 0.40f, 0.60f))
+            .intensity(1f)
             .build(engine)
         scene.setIndirectLight(indirectLight)
-        Log.i(TAG, "stage: indirect light built")
+        Log.i(TAG, "stage: indirect light built: irradiance 0.36/0.40/0.60 at intensity 1 (reflections held down)")
     }
 
     /**

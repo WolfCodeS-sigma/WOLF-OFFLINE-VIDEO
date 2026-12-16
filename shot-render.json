@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 25: the room is capped at 6 renderables (budget merge by colour within a light channel); scene total should be ~10",
+  "note": "probe 26: the indirect light keeps its diffuse irradiance at full strength but intensity 1, so the built-in bright reflection environment stops lifting the room as the camera moves",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
