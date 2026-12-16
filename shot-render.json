@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 30 retry: the room light at 120 lux instead of 900 (walls near 30 luma so the figure keeps its separation, still a static directional so the room cannot move). The first attempt died on a Maven 429 before the emulator started.",
+  "note": "probe 31: the room light at 400 lux - between 900 (walls at 85, figure lost) and 120 (walls at 13, frame called black)",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
