@@ -479,7 +479,12 @@ internal class WolfFilamentShotRenderer(
         // The shot's clock decides where the figure is; the clip only decides what its body is
         // doing. Seconds, not frames, so the travel is the same at any frame rate.
         val seconds = frameIndex.toDouble() / fps.toDouble()
-        val figureX = WolfPlaceFraming.figureXFor(place, seconds)
+        // The walk stops short of the entity. Before this the figure walked straight past the
+        // wolf and out of the other side of the frame, which is exactly the note Mostafa
+        // gave on the frames. The staging rule is now in the geometry: the figure's path ends
+        // inside the wolf's eyeline, so the last frames of the shot are the figure standing
+        // in front of it rather than crossing it.
+        val figureX = minOf(WolfPlaceFraming.figureXFor(place, seconds), FIGURE_STOP_X)
         placeFigureAt(figureX)
         // The key stays where it is built. It used to walk with the figure, so the figure's
         // luma never changed - but the walls take light on the same channel (channel 1 is
@@ -934,12 +939,19 @@ internal class WolfFilamentShotRenderer(
         val root = asset.root
         if (root != 0) {
             val s = entityScale
+            // The animal is turned toward the side the figure comes from, not left facing
+            // the camera. Mostafa's rule (16/12): the entity's presence has to act on the
+            // shot - the character may not walk past an entity as if it were not there. The
+            // turn is the first half of that: the wolf is watching the approach.
+            val yaw = ENTITY_YAW_RADIANS
+            val cos = kotlin.math.cos(yaw)
+            val sin = kotlin.math.sin(yaw)
             engine.transformManager.setTransform(
                 root,
                 floatArrayOf(
-                    s, 0f, 0f, 0f,
+                    s * cos, 0f, -s * sin, 0f,
                     0f, s, 0f, 0f,
-                    0f, 0f, s, 0f,
+                    s * sin, 0f, s * cos, 0f,
                     ENTITY_X, 0f, (framing.figureZ + ENTITY_Z_OFFSET).toFloat(), 1f
                 )
             )
@@ -2040,6 +2052,16 @@ internal class WolfFilamentShotRenderer(
         val ENTITY_ALBEDO = floatArrayOf(0.055f, 0.052f, 0.050f)
 
         const val ENTITY_X = 0.0f
+        /**
+         * How far the walk may travel, and where it stops.
+         *
+         * The wolf stands at x = 0. The figure's path is cut off 0.85 m short of it, so it
+         * approaches, turns its face to the animal and the shot ends there - the entity's
+         * presence changes where the walk ends instead of being scenery it walks past.
+         */
+        const val FIGURE_STOP_X = -0.85
+        /** The animal's turn toward the approach, in radians (negative turns it left). */
+        const val ENTITY_YAW_RADIANS = -0.9f
         const val ENTITY_Z_OFFSET = -0.25f
 
         const val TAG = "WolfFilamentShot"

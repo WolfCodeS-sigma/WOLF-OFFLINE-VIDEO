@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 43: only channel 1 carries light on this backend, so the room shares it with a key that no longer walks with the figure - the figure walks through a fixed pool of light",
+  "note": "probe 44: the walk stops 0.85 m short of the wolf and the wolf is turned toward the approach - the character no longer passes the entity",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
