@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 23: no runtime material override on any glTF renderable; the character's recipe is baked into the GLB (RM-7)",
+  "note": "probe 24: the room is merged into one renderable per material (41 boxes -> a handful); no runtime material override",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

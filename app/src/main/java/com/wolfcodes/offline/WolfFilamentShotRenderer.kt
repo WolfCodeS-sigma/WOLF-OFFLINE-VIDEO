@@ -171,12 +171,42 @@ internal class WolfFilamentShotRenderer(
                 "distance=$fillDistance ratio=${FILL_TO_KEY_RATIO}"
         )
     }
+    /**
+     * One box's geometry, still on the CPU.
+     *
+     * The room is no longer one renderable per box. Forty-one renderables was what made the
+     * renderable store come back with freed-memory fill on this Filament build (RM-6), so
+     * boxes are collected here and merged into one mesh per colour before anything is
+     * uploaded: fewer renderables, fewer draw calls, and one buffer per group instead of one
+     * pair per box.
+     */
     private class Mesh(
+        val positions: FloatArray,
+        val normals: FloatArray,
+        val indices: ShortArray,
+        val center: FloatArray,
+        val halfExtent: FloatArray
+    )
+
+    /** A mesh that has been uploaded: the buffers plus the bounds the renderable culls by. */
+    private class BuiltMesh(
         val vertexBuffer: VertexBuffer,
         val indexBuffer: IndexBuffer,
         val center: FloatArray,
         val halfExtent: FloatArray
     )
+
+    /** A box waiting to be merged: its geometry and the surface it is drawn with. */
+    private class BoxPart(
+        val mesh: Mesh,
+        val color: FloatArray,
+        val roughness: Float,
+        val metallic: Float,
+        val channel: Int
+    )
+
+    private val pendingBoxes = mutableListOf<BoxPart>()
+    private var roomTriangleCount = 0
 
     /**
      * Filament.init() is the official entry point: it loads filament-jni and runs the
@@ -272,7 +302,7 @@ internal class WolfFilamentShotRenderer(
     // corrupted the renderable store and crashed frame zero, so nothing here overrides a
     // glTF material at runtime any more.
 
-    private val meshes = mutableListOf<Mesh>()
+    private val meshes = mutableListOf<BuiltMesh>()
     private val instances = mutableListOf<MaterialInstance>()
     private val renderables = mutableListOf<Int>()
     private val lights = mutableListOf<Int>()
@@ -735,6 +765,9 @@ internal class WolfFilamentShotRenderer(
             0.98f,
             0f
         )
+        // Every box is declared by now, so the merged meshes are built here - once, before
+        // the glTF assets load, so the room's renderables are the first ones in the store.
+        flushBoxes()
     }
 
     /**
@@ -930,12 +963,12 @@ internal class WolfFilamentShotRenderer(
         val colorDrawCalls = boxes.first + character.first + entity.first
         val shadowDrawCalls = boxes.second + character.second + entity.second
         val casterCount = boxes.third + character.third + entity.third
-        val roomTriangles = renderables.size * BOX_TRIANGLES
+        val roomTriangles = roomTriangleCount
         val totalTriangles = roomTriangles + CHARACTER_TRIANGLES + ENTITY_TRIANGLES
         val shadowPassDrawCalls = shadowDrawCalls * shadowCastingLightCount * shadowMapFaceCount
         Log.i(
             TAG,
-            "stage: cost boxes=${renderables.size} roomTriangles=$roomTriangles " +
+            "stage: cost boxGroups=${renderables.size} roomTriangles=$roomTriangles " +
                 "characterTriangles=$CHARACTER_TRIANGLES entityTriangles=$ENTITY_TRIANGLES " +
                 "totalTriangles=$totalTriangles colorDrawCalls=$colorDrawCalls " +
                 "boxesColor=${boxes.first} characterColor=${character.first} " +
@@ -1117,6 +1150,12 @@ internal class WolfFilamentShotRenderer(
         Log.i(TAG, "stage: indirect light built")
     }
 
+    /**
+     * Queues one box for the merged room.
+     *
+     * Nothing is uploaded here on purpose: the boxes are merged by surface in [flushBoxes],
+     * which runs once every box has been declared.
+     */
     private fun addRenderable(
         mesh: Mesh,
         color: FloatArray,
@@ -1124,13 +1163,89 @@ internal class WolfFilamentShotRenderer(
         metallic: Float,
         channel: Int = SUBJECT_CHANNEL
     ): Int {
+        pendingBoxes += BoxPart(mesh, color, roughness, metallic, channel)
+        return 0
+    }
+
+    /**
+     * Merges every queued box into one mesh per surface and builds one renderable per group.
+     *
+     * A group is everything drawn with the same colour, roughness, metallic and light
+     * channel, which is what a single material instance can cover. The room's forty-one
+     * boxes collapse to a handful of renderables; the geometry is identical, box for box.
+     */
+    private fun flushBoxes() {
+        val groups = LinkedHashMap<String, MutableList<BoxPart>>()
+        for (part in pendingBoxes) {
+            val key = part.color.joinToString(",") +
+                "|${part.roughness}|${part.metallic}|${part.channel}"
+            groups.getOrPut(key) { mutableListOf() } += part
+        }
+        Log.i(TAG, "stage: merging ${pendingBoxes.size} boxes into ${groups.size} renderables")
+        for ((key, parts) in groups) {
+            buildMergedRenderable(key, parts)
+        }
+        pendingBoxes.clear()
+        verifyRenderables("after the merged room")
+    }
+
+    private fun buildMergedRenderable(key: String, parts: List<BoxPart>) {
         val tag = "renderable-${renderables.size}"
+        var vertexTotal = 0
+        var indexTotal = 0
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var minZ = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        var maxZ = -Float.MAX_VALUE
+        for (part in parts) {
+            vertexTotal += part.mesh.positions.size / 3
+            indexTotal += part.mesh.indices.size
+            val center = part.mesh.center
+            val half = part.mesh.halfExtent
+            minX = minOf(minX, center[0] - half[0])
+            minY = minOf(minY, center[1] - half[1])
+            minZ = minOf(minZ, center[2] - half[2])
+            maxX = maxOf(maxX, center[0] + half[0])
+            maxY = maxOf(maxY, center[1] + half[1])
+            maxZ = maxOf(maxZ, center[2] + half[2])
+        }
+        require(vertexTotal <= 65535) {
+            "a merged group of ${parts.size} boxes needs $vertexTotal vertices, over the USHORT index limit"
+        }
+        val positions = FloatArray(vertexTotal * 3)
+        val normals = FloatArray(vertexTotal * 3)
+        val indices = ShortArray(indexTotal)
+        var vertexBase = 0
+        var indexBase = 0
+        for (part in parts) {
+            System.arraycopy(part.mesh.positions, 0, positions, vertexBase * 3, part.mesh.positions.size)
+            System.arraycopy(part.mesh.normals, 0, normals, vertexBase * 3, part.mesh.normals.size)
+            for (index in part.mesh.indices.indices) {
+                indices[indexBase + index] = (part.mesh.indices[index] + vertexBase).toShort()
+            }
+            vertexBase += part.mesh.positions.size / 3
+            indexBase += part.mesh.indices.size
+        }
+        val mesh = createMesh(
+            positions,
+            normals,
+            indices,
+            (minX + maxX) * 0.5f,
+            (minY + maxY) * 0.5f,
+            (minZ + maxZ) * 0.5f,
+            (maxX - minX) * 0.5f,
+            (maxY - minY) * 0.5f,
+            (maxZ - minZ) * 0.5f
+        )
+        val first = parts.first()
         val entity = entityManager.create()
         Log.i(TAG, "stage: $tag entity created")
         val instance = material.createInstance()
-        instance.setParameter("baseColor", color[0], color[1], color[2], color[3])
-        instance.setParameter("roughness", roughness)
-        instance.setParameter("metallic", metallic)
+        instance.setParameter("baseColor", first.color[0], first.color[1], first.color[2], first.color[3])
+        instance.setParameter("roughness", first.roughness)
+        instance.setParameter("metallic", first.metallic)
         instances += instance
         Log.i(TAG, "stage: $tag material instance ready")
         val builder = RenderableManager.Builder(1)
@@ -1147,22 +1262,21 @@ internal class WolfFilamentShotRenderer(
             mesh.indexBuffer
         )
         builder.material(0, instance)
-        // The room is the receiver: the floor has to catch the figure's cast shadow, and
-        // the walls do not need to cast onto anything.
         builder.castShadows(false)
         builder.receiveShadows(true)
         builder.culling(false)
-        Log.i(TAG, "stage: $tag builder ready")
         builder.build(engine, entity)
-        // The light channel decides which punctual lights reach this surface.
-        engine.renderableManager.setChannel(entity, channel)
-        Log.i(TAG, "stage: $tag renderable built on light channel $channel")
+        engine.renderableManager.setChannel(entity, first.channel)
         scene.addEntity(entity)
         renderables += entity
         meshes += mesh
-        Log.i(TAG, "stage: $tag added to scene")
+        roomTriangleCount += indexTotal / 3
+        Log.i(
+            TAG,
+            "stage: $tag merged ${parts.size} boxes, $vertexTotal vertices, " +
+                "${indexTotal / 3} triangles, key=$key channel=${first.channel}"
+        )
         verifyRenderables("after $tag")
-        return entity
     }
 
     /**
@@ -1345,8 +1459,13 @@ internal class WolfFilamentShotRenderer(
             indices[offset + 4] = (base + 2).toShort()
             indices[offset + 5] = (base + 3).toShort()
         }
-        Log.i(TAG, "stage: box mesh built at ($cx,$cy,$cz) size ($sx,$sy,$sz)")
-        return createMesh(positions, normals, indices, cx, cy, cz, hx, hy, hz)
+        return Mesh(
+            positions,
+            normals,
+            indices,
+            floatArrayOf(cx, cy, cz),
+            floatArrayOf(hx, hy, hz)
+        )
     }
 
     private fun boxFaceCorners(
@@ -1393,7 +1512,7 @@ internal class WolfFilamentShotRenderer(
         rz: Float,
         rings: Int,
         segments: Int
-    ): Mesh {
+    ): BuiltMesh {
         val vertexCount = (rings + 1) * (segments + 1)
         val positions = FloatArray(vertexCount * 3)
         val normals = FloatArray(vertexCount * 3)
@@ -1449,7 +1568,7 @@ internal class WolfFilamentShotRenderer(
         halfX: Float,
         halfY: Float,
         halfZ: Float
-    ): Mesh {
+    ): BuiltMesh {
         val vertexCount = positions.size / 3
         val vertexData = ByteBuffer.allocateDirect(vertexCount * 28).order(ByteOrder.nativeOrder())
         for (vertex in 0 until vertexCount) {
@@ -1483,7 +1602,7 @@ internal class WolfFilamentShotRenderer(
             .bufferType(IndexBuffer.Builder.IndexType.USHORT)
             .build(engine)
         indexBuffer.setBuffer(engine, indexData)
-        return Mesh(
+        return BuiltMesh(
             vertexBuffer,
             indexBuffer,
             floatArrayOf(centerX, centerY, centerZ),
