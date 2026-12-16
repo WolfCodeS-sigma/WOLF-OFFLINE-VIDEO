@@ -253,6 +253,12 @@ internal class WolfFilamentShotRenderer(
     private val lights = mutableListOf<Int>()
     private val keyBandEntities = IntArray(KEY_LEVELS.size)
     private var activeKeyBand: Int = -1
+    /**
+     * How many lights in the scene cast a shadow. Only one band of the key is in the scene at
+     * a time and it is the only caster, so the shadow pass runs once per frame - not once per
+     * light that exists in the file.
+     */
+    private var shadowCastingLightCount: Int = 0
     private var fillLightEntity: Int = 0
     private var rimLightEntity: Int = 0
     private var currentKeyLux: Float = 0f
@@ -791,36 +797,46 @@ internal class WolfFilamentShotRenderer(
     /**
      * Logs what the scene actually costs, in the numbers the budget is written in.
      *
-     * Every box the builder adds is 12 triangles and one draw call; the two rigged assets are
-     * counted from their own GLBs. The numbers go in the log so a frame that breaks the
-     * budget says so instead of being argued about.
+     * A draw call is one primitive in one pass. The colour pass draws every primitive in the
+     * scene; the shadow pass draws only the primitives whose renderable casts a shadow, and
+     * only for the lights that cast one. The room's boxes do not cast (Mostafa's rule: the
+     * walls receive shadows and never throw them), so the shadow pass is a small fraction of
+     * the scene, not a second copy of it. Counting it as a second copy is how the first
+     * version of this line reported 74 draw calls for a scene that draws 44.
+     *
+     * The numbers come out of the renderable manager, not out of the builder's arithmetic:
+     * every primitive is counted, and every caster is asked whether it casts.
      */
     private fun logSceneCost() {
+        var colorDrawCalls = 0
+        var shadowDrawCalls = 0
+        var casterCount = 0
+        val count: (Int) -> Unit = { entity ->
+            val ri = engine.renderableManager.getInstance(entity)
+            if (ri != 0) {
+                val primitives = engine.renderableManager.getPrimitiveCount(ri)
+                colorDrawCalls += primitives
+                if (engine.renderableManager.isShadowCaster(ri)) {
+                    shadowDrawCalls += primitives
+                    casterCount += 1
+                }
+            }
+        }
+        renderables.forEach { count(it) }
+        characterAsset?.entities?.forEach { count(it) }
+        entityAsset?.entities?.forEach { count(it) }
         val roomTriangles = renderables.size * BOX_TRIANGLES
-        var characterPrimitives = 0
-        characterAsset?.let { asset ->
-            for (entity in asset.entities) {
-                val ri = engine.renderableManager.getInstance(entity)
-                if (ri != 0) characterPrimitives += engine.renderableManager.getPrimitiveCount(ri)
-            }
-        }
-        var entityPrimitives = 0
-        entityAsset?.let { asset ->
-            for (entity in asset.entities) {
-                val ri = engine.renderableManager.getInstance(entity)
-                if (ri != 0) entityPrimitives += engine.renderableManager.getPrimitiveCount(ri)
-            }
-        }
         val totalTriangles = roomTriangles + CHARACTER_TRIANGLES + ENTITY_TRIANGLES
-        // The key casts shadows, so every shadow caster is drawn twice: once into the shadow
-        // map and once into the frame.
-        val drawCalls = renderables.size + characterPrimitives + entityPrimitives
+        val shadowPassDrawCalls = shadowDrawCalls * shadowCastingLightCount
         Log.i(
             TAG,
             "stage: cost boxes=${renderables.size} roomTriangles=$roomTriangles " +
                 "characterTriangles=$CHARACTER_TRIANGLES entityTriangles=$ENTITY_TRIANGLES " +
-                "totalTriangles=$totalTriangles drawCalls=$drawCalls " +
-                "withShadowPass=${drawCalls * 2}"
+                "totalTriangles=$totalTriangles colorDrawCalls=$colorDrawCalls " +
+                "shadowCasters=$casterCount shadowDrawCalls=$shadowDrawCalls " +
+                "shadowCastingLights=$shadowCastingLightCount " +
+                "shadowPassDrawCalls=$shadowPassDrawCalls " +
+                "totalDrawCalls=${colorDrawCalls + shadowPassDrawCalls}"
         )
     }
 
@@ -857,6 +873,7 @@ internal class WolfFilamentShotRenderer(
                 .falloff(KEY_FALLOFF)
                 .castShadows(true)
                 .build(engine, entity)
+            shadowCastingLightCount += 1
             keyBandEntities[band] = entity
             // The key lights the subject channel only. Channel 0 is left to the environment,
             // so the walls of a small room no longer take the key at close range.
