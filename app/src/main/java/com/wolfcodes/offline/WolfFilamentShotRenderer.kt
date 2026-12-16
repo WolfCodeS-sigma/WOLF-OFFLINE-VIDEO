@@ -994,25 +994,30 @@ internal class WolfFilamentShotRenderer(
      */
     private fun requireSceneSane() {
         val problems = StringBuilder()
-        fun check(entity: Int, label: String) {
+        var checked = 0
+        // A glTF asset is mostly transform nodes: only the entities that carry a renderable
+        // can be checked, and one without is the normal case, not a fault. A box, on the other
+        // hand, is built to be a renderable and has to have one.
+        fun check(entity: Int, label: String, required: Boolean) {
             val ri = engine.renderableManager.getInstance(entity)
             if (ri == 0) {
-                problems.append("$label entity=$entity has no renderable; ")
+                if (required) problems.append("$label entity=$entity has no renderable; ")
                 return
             }
             val primitives = engine.renderableManager.getPrimitiveCount(ri)
+            checked += 1
             if (primitives < 1 || primitives > 16) {
                 problems.append("$label entity=$entity instance=$ri primitives=$primitives; ")
             }
         }
         repairBrokenRenderables()
-        renderables.forEach { check(it, "box") }
-        characterAsset?.entities?.forEach { check(it, "character") }
-        entityAsset?.entities?.forEach { check(it, "entity") }
+        renderables.forEach { check(it, "box", true) }
+        characterAsset?.entities?.forEach { check(it, "character", false) }
+        entityAsset?.entities?.forEach { check(it, "entity", false) }
         if (problems.isNotEmpty()) {
             throw IllegalStateException("scene gate: $problems")
         }
-        Log.i(TAG, "stage: scene gate passed")
+        Log.i(TAG, "stage: scene gate passed, $checked renderables checked")
     }
 
     /**
