@@ -300,6 +300,18 @@ internal class WolfFilamentShotRenderer(
 
     private val meshes = mutableListOf<Mesh>()
     private val instances = mutableListOf<MaterialInstance>()
+    private val boxSpecs = mutableListOf<BoxSpec>()
+    /**
+     * Every native builder this renderer creates, kept until it is released.
+     *
+     * Filament's Java builders carry a finalizer that destroys the native builder object, and
+     * that finalizer runs whenever the garbage collector decides to run - which is to say
+     * between one box and the next. The renderable that comes back with freed-memory fill is
+     * always the same one in the same scene, and the one thing that varies between a run that
+     * renders and a run that dies on frame zero is when the collector ran. Holding the
+     * builders means no builder is destroyed while the scene is being built.
+     */
+    private val nativeBuilders = mutableListOf<Any>()
     private val renderables = mutableListOf<Int>()
     private val lights = mutableListOf<Int>()
     private val keyBandEntities = IntArray(KEY_LEVELS.size)
@@ -1253,19 +1265,7 @@ internal class WolfFilamentShotRenderer(
         val channel: Int
     )
 
-    private val boxSpecs = mutableListOf<BoxSpec>()
 
-    /**
-     * Every native builder this renderer creates, kept until it is released.
-     *
-     * Filament's Java builders carry a finalizer that destroys the native builder object, and
-     * that finalizer runs whenever the garbage collector decides to run - which is to say
-     * between one box and the next. The renderable that comes back with freed-memory fill is
-     * always the same one in the same scene, and the one thing that varies between a run that
-     * renders and a run that dies on frame zero is when the collector ran. Holding the
-     * builders means no builder is destroyed while the scene is being built.
-     */
-    private val nativeBuilders = mutableListOf<Any>()
 
     private fun addRenderable(
         mesh: Mesh,
