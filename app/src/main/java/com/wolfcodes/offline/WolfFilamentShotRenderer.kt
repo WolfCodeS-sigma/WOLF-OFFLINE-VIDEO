@@ -404,6 +404,7 @@ internal class WolfFilamentShotRenderer(
         buildLights()
         engine.flushAndWait()
         logSceneCost()
+        requireSceneSane()
         Log.i(TAG, "stage: scene ready")
     }
 
@@ -938,6 +939,42 @@ internal class WolfFilamentShotRenderer(
                 "shadowMapFaces=$shadowMapFaceCount shadowPassDrawCalls=$shadowPassDrawCalls " +
                 "totalDrawCalls=${colorDrawCalls + shadowPassDrawCalls}"
         )
+    }
+
+    /**
+     * Refuses to start rendering a scene that is already broken.
+     *
+     * Filament on this software backend sometimes leaves one renderable's component data
+     * uninitialised: the entry reads back as freed-memory fill instead of one primitive, and
+     * the first frame then dies with SIGSEGV inside the renderer. It is not deterministic -
+     * the same scene has crashed three runs running and rendered on the fourth with only
+     * read-only calls added between.
+     *
+     * So the scene is read back before the first frame, and a broken entry stops the run with
+     * a message instead of a segfault. The process dies either way, but a run that stops here
+     * can be retried: a fresh process gets a fresh heap, and the retry is four minutes instead
+     * of a lost render.
+     */
+    private fun requireSceneSane() {
+        val problems = StringBuilder()
+        fun check(entity: Int, label: String) {
+            val ri = engine.renderableManager.getInstance(entity)
+            if (ri == 0) {
+                problems.append("$label entity=$entity has no renderable; ")
+                return
+            }
+            val primitives = engine.renderableManager.getPrimitiveCount(ri)
+            if (primitives < 1 || primitives > 16) {
+                problems.append("$label entity=$entity instance=$ri primitives=$primitives; ")
+            }
+        }
+        renderables.forEach { check(it, "box") }
+        characterAsset?.entities?.forEach { check(it, "character") }
+        entityAsset?.entities?.forEach { check(it, "entity") }
+        if (problems.isNotEmpty()) {
+            throw IllegalStateException("scene gate: $problems")
+        }
+        Log.i(TAG, "stage: scene gate passed")
     }
 
     /**

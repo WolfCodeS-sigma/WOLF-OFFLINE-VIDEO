@@ -68,9 +68,24 @@ if [ "${WOLF_TEST_CLASS:-}" = "com.wolfcodes.offline.WolfPlaceSceneExportTest" ]
       -Pandroid.testInstrumentationRunnerArguments.place="${place}" || STATUS=$?
   done
 else
-  timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
-    "${EXTRA_ARGS[@]}" || STATUS=$?
+  # The renderer sometimes finds one renderable's component data uninitialised - Filament's
+  # own state on this software backend, not our build - and refuses to render it. A fresh
+  # process gets a fresh heap, so the run is retried before it is called a failure: four
+  # minutes for a retry against a lost render.
+  for attempt in 1 2 3; do
+    STATUS=0
+    timeout --signal=KILL 1500 gradle --no-daemon :app:connectedDebugAndroidTest \
+      -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
+      "${EXTRA_ARGS[@]}" || STATUS=$?
+    if [ "$STATUS" -eq 0 ]; then
+      break
+    fi
+    echo "attempt ${attempt} failed with status ${STATUS}"
+    if ! grep -aq "scene gate" "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null; then
+      break
+    fi
+    echo "the scene gate stopped the run; retrying with a fresh process"
+  done
 fi
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 kill "$LOGCAT_PID" 2>/dev/null || true
