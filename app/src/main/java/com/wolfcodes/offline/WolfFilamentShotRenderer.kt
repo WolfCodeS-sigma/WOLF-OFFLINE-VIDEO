@@ -417,6 +417,10 @@ internal class WolfFilamentShotRenderer(
         // the light.
         val figureXf = figureX.toFloat()
         engine.lightManager.setPosition(keyBandEntities[0], keyX + figureXf, keyY, keyZ)
+        // The fill does not move: this sends the position it already has, every frame, because
+        // that is what the run that drew forty-eight frames did. It is not a second moving
+        // light - the value never changes - it is the same room position, restated.
+        engine.lightManager.setPosition(fillLightEntity, fillX, fillY, fillZ)
         updateCamera(progress, figureX)
         characterAnimator?.let { animator ->
             if (animator.animationCount > 0) {
@@ -934,17 +938,18 @@ internal class WolfFilamentShotRenderer(
         // the body. It is static in the room - it does not walk with the figure - and it casts
         // nothing, so the only thing that moves and the only thing that draws a shadow is the
         // key (R-9.2).
-        // A directional fill, not a point: a point light has to sit somewhere in the room, and
-        // wherever it sits the figure walks into it and the illuminance blows up at close
-        // range. A directional fill has no position, so it is static by construction - it
-        // cannot follow the figure and it cannot be approached.
+        // A point light, back where the room puts it: this is the exact light the renderer
+        // last drew forty-eight frames with. It stays where it is built - it does not walk
+        // with the figure - and its position is re-sent every frame (see renderFrame) with
+        // the same value, which is what the frame that worked did.
         val fill = entityManager.create()
-        LightManager.Builder(LightManager.Type.DIRECTIONAL)
+        LightManager.Builder(LightManager.Type.POINT)
             // Only just warm: at 0.72 green the fill tinted the floor orange enough that the
             // character check measured the floor as part of the figure.
             .color(1.0f, 0.88f, 0.78f)
-            .intensity(FILL_LUX)
-            .direction(FILL_DIRECTION[0], FILL_DIRECTION[1], FILL_DIRECTION[2])
+            .intensity(fillIntensity)
+            .position(fillX, fillY, fillZ)
+            .falloff(KEY_FALLOFF)
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
@@ -952,7 +957,11 @@ internal class WolfFilamentShotRenderer(
         engine.lightManager.setLightChannel(fill, ROOM_CHANNEL, false)
         lights += fill
         fillLightEntity = fill
-        Log.i(TAG, "stage: fill light built (directional, static, no shadows) intensity=$FILL_LUX lux")
+        Log.i(
+            TAG,
+            "stage: fill light built (point, static, no shadows) at ($fillX, $fillY, $fillZ) " +
+                "intensity=$fillIntensity"
+        )
 
         indirectLight = IndirectLight.Builder()
             .irradiance(1, floatArrayOf(0.045f, 0.05f, 0.075f))
@@ -1420,13 +1429,6 @@ internal class WolfFilamentShotRenderer(
          * right, so it stays inside the frame instead of sliding off the edge the moment
          * the walk starts. It keeps 40-50 cm of air from every surface (R-3.10).
          */
-        /**
-         * The fill's illuminance in lux, and the direction it comes from: front, left and a
-         * little above, the side the camera is on.
-         */
-        const val FILL_LUX = 30f
-        val FILL_DIRECTION = floatArrayOf(-0.55f, -0.35f, -0.75f)
-
         /** One box: 6 faces, 2 triangles each. */
         const val BOX_TRIANGLES = 12
 
