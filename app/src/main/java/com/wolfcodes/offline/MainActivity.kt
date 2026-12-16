@@ -143,6 +143,28 @@ class MainActivity : Activity() {
         root.addView(soundEffectsToggle)
 
         root.addView(button("حفظ المشروع").apply { setOnClickListener { saveProject() } })
+        // The Filament render path, reachable from the app itself (Mostafa, 17/12, phase 1):
+        // it renders one 16:9 shot through the engine to MP4 in a foreground service, so the
+        // engine is no longer something only the instrumentation tests can drive.
+        root.addView(button("رندر لقطة فلمنت إلى MP4").apply {
+            setOnClickListener {
+                WolfFilamentExportService.start(
+                    context = this@MainActivity,
+                    shotId = "shot-app-${System.currentTimeMillis()}",
+                    clipId = "walk",
+                    entityId = "entity-01",
+                    seriesNumber = 1,
+                    aspectRatio = "16:9",
+                    frames = 48,
+                    durationMs = 2000,
+                    seed = 0L,
+                    locationId = WolfFilamentShotExporter.DEFAULT_LOCATION_ID,
+                    entityAsset = "entity/wolf-entity.glb",
+                    entityScale = 0.35f
+                )
+                progress.progress = 0
+            }
+        })
         root.addView(button("فتح WOLF OFFLINE STORY AI").apply {
             setOnClickListener {
                 startActivity(android.content.Intent(this@MainActivity, WolfOfflineStoryAiActivity::class.java))
