@@ -1181,13 +1181,71 @@ internal class WolfFilamentShotRenderer(
                 "|${part.roughness}|${part.metallic}|${part.channel}"
             groups.getOrPut(key) { mutableListOf() } += part
         }
-        Log.i(TAG, "stage: merging ${pendingBoxes.size} boxes into ${groups.size} renderables")
-        for ((key, parts) in groups) {
+        val merged = mergeToBudget(groups)
+        Log.i(
+            TAG,
+            "stage: merging ${pendingBoxes.size} boxes into ${merged.size} renderables " +
+                "(budget $ROOM_RENDERABLE_BUDGET, ${groups.size} distinct surfaces)"
+        )
+        for ((key, parts) in merged) {
             buildMergedRenderable(key, parts)
         }
         pendingBoxes.clear()
         verifyRenderables("after the merged room")
     }
+
+    /**
+     * Folds the least important surfaces together until the room fits the renderable budget.
+     *
+     * The scene has a hard budget on renderables, not only on triangles: this Filament build
+     * starts returning freed memory for one renderable's component data as the store grows,
+     * and the frame dies in the render pass (RM-6). The room's surfaces are the only thing
+     * we control the count of, so the smallest surface is merged into its nearest neighbour
+     * by colour - same light channel only, because the channel is what decides whether the
+     * key light reaches the surface at all - until the count is inside the budget.
+     */
+    private fun mergeToBudget(
+        groups: LinkedHashMap<String, MutableList<BoxPart>>
+    ): LinkedHashMap<String, MutableList<BoxPart>> {
+        if (groups.size <= ROOM_RENDERABLE_BUDGET) return groups
+        val entries = groups.entries.map { it.key to it.value.toMutableList() }.toMutableList()
+        while (entries.size > ROOM_RENDERABLE_BUDGET) {
+            var smallest = 0
+            for (index in entries.indices) {
+                if (entries[index].second.size < entries[smallest].second.size) smallest = index
+            }
+            val source = entries[smallest]
+            val sourceColor = source.second.first().color
+            val sourceChannel = source.second.first().channel
+            var target = -1
+            var bestDistance = Float.MAX_VALUE
+            for (index in entries.indices) {
+                if (index == smallest) continue
+                val candidate = entries[index].second.first()
+                if (candidate.channel != sourceChannel) continue
+                val distance = square(candidate.color[0] - sourceColor[0]) +
+                    square(candidate.color[1] - sourceColor[1]) +
+                    square(candidate.color[2] - sourceColor[2])
+                if (distance < bestDistance) {
+                    bestDistance = distance
+                    target = index
+                }
+            }
+            if (target < 0) break
+            entries[target].second += source.second
+            Log.i(
+                TAG,
+                "stage: budget merge ${source.first} (${source.second.size} boxes) " +
+                    "into ${entries[target].first}, distance=$bestDistance"
+            )
+            entries.removeAt(smallest)
+        }
+        return LinkedHashMap<String, MutableList<BoxPart>>().apply {
+            entries.forEach { put(it.first, it.second) }
+        }
+    }
+
+    private fun square(value: Float) = value * value
 
     private fun buildMergedRenderable(key: String, parts: List<BoxPart>) {
         val tag = "renderable-${renderables.size}"
@@ -1706,6 +1764,16 @@ internal class WolfFilamentShotRenderer(
          * the walk starts. It keeps 40-50 cm of air from every surface (R-3.10).
          */
         /** One box: 6 faces, 2 triangles each. */
+        /**
+         * How many renderables the room may cost.
+         *
+         * The room used to be one renderable per box - forty-one of them - and the scene
+         * then came back with one renderable's component data reading as freed memory. The
+         * count is the one lever we own, so it is a budget like the triangle ceiling: the
+         * room fits in this many surfaces, and the least important ones are folded together
+         * to get there.
+         */
+        const val ROOM_RENDERABLE_BUDGET = 6
         const val BOX_TRIANGLES = 12
 
         /** Counted from the GLB itself: 3 meshes, 3 primitives, 19,202 triangles. */

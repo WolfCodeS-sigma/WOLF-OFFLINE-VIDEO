@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 24: the room is merged into one renderable per material (41 boxes -> a handful); no runtime material override",
+  "note": "probe 25: the room is capped at 6 renderables (budget merge by colour within a light channel); scene total should be ~10",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }
