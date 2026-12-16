@@ -1,1 +1,1 @@
-{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.35, "note": "probe 10: exposure graded for the spot, fog at 1.6 scattering, dark wolf in the doorway, room decor"}
+{"clip": "walk", "durationMs": 2000, "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest", "entity": "entity/wolf-entity.glb", "entityScale": 0.35, "note": "probe 11: per-source draw-call counts with an anomaly line, entity coat on its own instance"}

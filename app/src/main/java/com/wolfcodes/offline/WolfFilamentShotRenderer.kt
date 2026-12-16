@@ -220,6 +220,8 @@ internal class WolfFilamentShotRenderer(
      * scene fully built and nothing in the log after "beginFrame returned true".
      */
     private var entityPayloadBuffer: ByteBuffer? = null
+    /** The entity's own material instances, held so they outlive the shot. */
+    private val entityCoatInstances = mutableListOf<MaterialInstance>()
     private var characterAssetLoader: AssetLoader? = null
     private var characterResourceLoader: ResourceLoader? = null
     private var characterAsset: FilamentAsset? = null
@@ -849,18 +851,23 @@ internal class WolfFilamentShotRenderer(
             // parameter the material does not declare takes the whole thread down.
             val primitives = engine.renderableManager.getPrimitiveCount(ri)
             for (primitive in 0 until primitives) {
-                val instance = engine.renderableManager.getMaterialInstanceAt(ri, primitive)
-                val material = instance?.material ?: continue
+                val source = engine.renderableManager.getMaterialInstanceAt(ri, primitive)
+                val material = source?.material ?: continue
                 entityMaterialName = material.name
-                if (material.hasParameter("baseColorFactor")) {
-                    instance.setParameter(
-                        "baseColorFactor",
-                        ENTITY_ALBEDO[0],
-                        ENTITY_ALBEDO[1],
-                        ENTITY_ALBEDO[2],
-                        1.0f
-                    )
-                }
+                if (!material.hasParameter("baseColorFactor")) continue
+                // A coat of its own, not a write into the instance gltfio owns: the instance
+                // is created here, the albedo is set on it, and it is what the primitive
+                // renders with from then on.
+                val coat = material.createInstance()
+                coat.setParameter(
+                    "baseColorFactor",
+                    ENTITY_ALBEDO[0],
+                    ENTITY_ALBEDO[1],
+                    ENTITY_ALBEDO[2],
+                    1.0f
+                )
+                entityCoatInstances += coat
+                engine.renderableManager.setMaterialInstanceAt(ri, primitive, coat)
             }
         }
         Log.i(TAG, "stage: entity material=$entityMaterialName albedo=${ENTITY_ALBEDO.joinToString()}")
@@ -913,23 +920,12 @@ internal class WolfFilamentShotRenderer(
      * every primitive is counted, and every caster is asked whether it casts.
      */
     private fun logSceneCost() {
-        var colorDrawCalls = 0
-        var shadowDrawCalls = 0
-        var casterCount = 0
-        val count: (Int) -> Unit = { entity ->
-            val ri = engine.renderableManager.getInstance(entity)
-            if (ri != 0) {
-                val primitives = engine.renderableManager.getPrimitiveCount(ri)
-                colorDrawCalls += primitives
-                if (engine.renderableManager.isShadowCaster(ri)) {
-                    shadowDrawCalls += primitives
-                    casterCount += 1
-                }
-            }
-        }
-        renderables.forEach { count(it) }
-        characterAsset?.entities?.forEach { count(it) }
-        entityAsset?.entities?.forEach { count(it) }
+        val boxes = countPrimitives(renderables.toIntArray(), "boxes")
+        val character = countPrimitives(characterAsset?.entities ?: IntArray(0), "character")
+        val entity = countPrimitives(entityAsset?.entities ?: IntArray(0), "entity")
+        val colorDrawCalls = boxes.first + character.first + entity.first
+        val shadowDrawCalls = boxes.second + character.second + entity.second
+        val casterCount = boxes.third + character.third + entity.third
         val roomTriangles = renderables.size * BOX_TRIANGLES
         val totalTriangles = roomTriangles + CHARACTER_TRIANGLES + ENTITY_TRIANGLES
         val shadowPassDrawCalls = shadowDrawCalls * shadowCastingLightCount * shadowMapFaceCount
@@ -938,11 +934,42 @@ internal class WolfFilamentShotRenderer(
             "stage: cost boxes=${renderables.size} roomTriangles=$roomTriangles " +
                 "characterTriangles=$CHARACTER_TRIANGLES entityTriangles=$ENTITY_TRIANGLES " +
                 "totalTriangles=$totalTriangles colorDrawCalls=$colorDrawCalls " +
-                "shadowCasters=$casterCount shadowDrawCalls=$shadowDrawCalls " +
-                "shadowCastingLights=$shadowCastingLightCount shadowMapFaces=$shadowMapFaceCount " +
-                "shadowPassDrawCalls=$shadowPassDrawCalls " +
+                "boxesColor=${boxes.first} characterColor=${character.first} " +
+                "entityColor=${entity.first} shadowCasters=$casterCount " +
+                "shadowDrawCalls=$shadowDrawCalls shadowCastingLights=$shadowCastingLightCount " +
+                "shadowMapFaces=$shadowMapFaceCount shadowPassDrawCalls=$shadowPassDrawCalls " +
                 "totalDrawCalls=${colorDrawCalls + shadowPassDrawCalls}"
         )
+    }
+
+    /**
+     * Counts one set of entities' primitives and shadow casters, and says out loud when a
+     * renderable reports a primitive count no mesh in this scene could have - a renderable
+     * whose data is no longer its own is the shape of the crash that killed every frame-zero
+     * attempt, so it has to show up in the log as a number, not as a mystery.
+     */
+    private fun countPrimitives(entities: IntArray, label: String): Triple<Int, Int, Int> {
+        var color = 0
+        var shadow = 0
+        var casters = 0
+        for (entity in entities) {
+            val ri = engine.renderableManager.getInstance(entity)
+            if (ri == 0) continue
+            val primitives = engine.renderableManager.getPrimitiveCount(ri)
+            if (primitives < 0 || primitives > 64) {
+                Log.w(
+                    TAG,
+                    "stage: cost anomaly in $label entity=$entity instance=$ri primitives=$primitives"
+                )
+                continue
+            }
+            color += primitives
+            if (engine.renderableManager.isShadowCaster(ri)) {
+                shadow += primitives
+                casters += 1
+            }
+        }
+        return Triple(color, shadow, casters)
     }
 
     private fun buildLights() {
