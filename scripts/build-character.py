@@ -44,6 +44,8 @@ def parse_args():
     parser.add_argument("--dress", default="", help="Comma-separated MPFB garment folder names")
     parser.add_argument("--transfer-weights", action="store_true",
                         help="Copy the body's weights onto the garments instead of MPFB's rigging")
+    parser.add_argument("--join-garments", action="store_true",
+                        help="Join the garments into the body mesh so the file has one skinned mesh")
     parser.add_argument("--fit-scale", action="store_true",
                         help="Stretch each garment about its hem so its top reaches the shoulder line")
     parser.add_argument("--garment-offset", type=float, default=0.015,
@@ -546,6 +548,20 @@ def main():
         rig = add_rig(mpfb, body)
         for garment in clothes:
             transfer_body_weights(body, garment, rig)
+        if args.join_garments and clothes:
+            # One skinned mesh instead of three: the garments kept their own node transforms
+            # through the glTF export and Filament drew the trousers collapsed to a flap at the
+            # hip while Blender showed them whole. Joining removes the per-node transform from
+            # the question - every vertex is skinned by the same object with the same weights.
+            bpy.ops.object.select_all(action="DESELECT")
+            for garment in clothes:
+                garment.select_set(True)
+            body.select_set(True)
+            bpy.context.view_layer.objects.active = body
+            bpy.ops.object.join()
+            clothes = []
+            print("clothes: joined into the body mesh (%d triangles)"
+                  % sum(len(p.vertices) - 2 for p in body.data.polygons))
         if args.clip_source:
             copy_action(args.clip_source, rig)
         ground_rig(rig, [body] + clothes)
