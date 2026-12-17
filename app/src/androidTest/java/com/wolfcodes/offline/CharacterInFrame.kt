@@ -44,6 +44,23 @@ data class CharacterBox(
      */
     var bodyCoverage: Double = 0.0
 
+    /**
+     * The box of the lit body itself, in frame fractions.
+     *
+     * The skin box above is a locator, not the figure: once the character is dressed, the
+     * warm mask only finds a head and a hand, and the framing conditions (R-7.6's height,
+     * R-7.3's composition) are about the figure, not about its skin. These come from the lit
+     * body region found around the skin anchor.
+     */
+    var bodyTop: Double = 0.0
+    var bodyBottom: Double = 0.0
+    var bodyLeft: Double = 0.0
+    var bodyRight: Double = 0.0
+
+    val bodyHeight: Double get() = bodyBottom - bodyTop
+    val bodyWidth: Double get() = bodyRight - bodyLeft
+    val bodyCentreX: Double get() = (bodyLeft + bodyRight) / 2.0
+
     override fun toString(): String =
         "coverage=%.4f top=%.3f bottom=%.3f height=%.3f width=%.3f centreX=%.3f"
             .format(coverage, top, bottom, height, width, centreX)
@@ -116,7 +133,14 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
         left = left.coerceAtMost(1.0),
         right = right.coerceAtMost(1.0)
     )
-    box.bodyCoverage = largestLitBlob(bitmap, step, width, height, sampled)
+    val blob = largestLitBlob(bitmap, step, width, height, sampled, box.centreX, box.top)
+    if (blob != null) {
+        box.bodyCoverage = blob[0] / sampled
+        box.bodyTop = blob[1] / 1000.0
+        box.bodyBottom = blob[2] / 1000.0
+        box.bodyLeft = blob[3] / 1000.0
+        box.bodyRight = blob[4] / 1000.0
+    }
     return box
 }
 
@@ -134,23 +158,54 @@ private fun largestLitBlob(
     step: Int,
     width: Int,
     height: Int,
-    sampled: Double
-): Double {
+    sampled: Double,
+    anchorX: Double,
+    anchorTop: Double
+): IntArray? {
     val columns = (width + step - 1) / step
     val rows = (height + step - 1) / step
-    val startColumn = (columns * 0.45).toInt()
+    // The search window follows the skin anchor: the figure walks, the wolf stands further
+    // right, and a search of the whole right half would happily return the wolf.
+    val firstColumn = ((anchorX - ANCHOR_HALF_WIDTH) * columns).toInt().coerceAtLeast(0)
+    val lastColumn = ((anchorX + ANCHOR_HALF_WIDTH) * columns).toInt().coerceAtMost(columns - 1)
+    val firstRow = (anchorTop * rows).toInt().coerceAtLeast(0)
     val mask = BooleanArray(columns * rows)
-    var row = 0
-    var y = 0
+    // Adaptive, not absolute: what makes the figure the figure is that it stands out from
+    // the room behind it, and the room's own level moves with the key. The floor of 45 keeps
+    // a nearly black frame from turning noise into a body.
+    var background = 0.0
+    var backgroundSamples = 0
+    var row = firstRow
+    var y = firstRow * step
     while (y < height) {
-        var column = startColumn
-        var x = startColumn * step
-        while (x < width) {
+        var column = firstColumn
+        var x = firstColumn * step
+        while (x <= lastColumn * step && x < width) {
             val pixel = bitmap.getPixel(x, y)
             val r = (pixel shr 16) and 0xFF
             val g = (pixel shr 8) and 0xFF
             val b = pixel and 0xFF
-            if (r + g + b >= 255 && kotlin.math.abs(r - b) <= 45) mask[row * columns + column] = true
+            background += (r + g + b) / 3.0
+            backgroundSamples++
+            x += step
+            column++
+        }
+        y += step
+        row++
+    }
+    val backgroundLuma = if (backgroundSamples > 0) background / backgroundSamples else 0.0
+    val threshold = kotlin.math.max(backgroundLuma * 1.8, 45.0)
+    row = firstRow
+    y = firstRow * step
+    while (y < height) {
+        var column = firstColumn
+        var x = firstColumn * step
+        while (x <= lastColumn * step && x < width) {
+            val pixel = bitmap.getPixel(x, y)
+            val r = (pixel shr 16) and 0xFF
+            val g = (pixel shr 8) and 0xFF
+            val b = pixel and 0xFF
+            if ((r + g + b) / 3.0 >= threshold) mask[row * columns + column] = true
             x += step
             column++
         }
@@ -159,6 +214,7 @@ private fun largestLitBlob(
     }
     val seen = BooleanArray(columns * rows)
     var best = 0
+    var bestBox: IntArray? = null
     val stack = IntArray(columns * rows)
     for (start in mask.indices) {
         if (!mask[start] || seen[start]) continue
@@ -166,28 +222,43 @@ private fun largestLitBlob(
         stack[top++] = start
         seen[start] = true
         var size = 0
+        var minRow = Int.MAX_VALUE
+        var maxRow = -1
+        var minColumn = Int.MAX_VALUE
+        var maxColumn = -1
         while (top > 0) {
             val index = stack[--top]
             size++
             val column = index % columns
             val line = index / columns
-            val neighbours = intArrayOf(
-                index - 1, index + 1, index - columns, index + columns
-            )
+            if (line < minRow) minRow = line
+            if (line > maxRow) maxRow = line
+            if (column < minColumn) minColumn = column
+            if (column > maxColumn) maxColumn = column
+            val neighbours = intArrayOf(index - 1, index + 1, index - columns, index + columns)
             for (neighbour in neighbours) {
                 if (neighbour < 0 || neighbour >= mask.size || seen[neighbour] || !mask[neighbour]) {
                     continue
                 }
-                val neighbourColumn = neighbour % columns
-                if (kotlin.math.abs(neighbourColumn - column) > 1) continue
+                if (kotlin.math.abs(neighbour % columns - column) > 1) continue
                 if (kotlin.math.abs(neighbour / columns - line) > 1) continue
                 seen[neighbour] = true
                 stack[top++] = neighbour
             }
         }
-        if (size > best) best = size
+        if (size > best) {
+            best = size
+            bestBox = intArrayOf(minRow, maxRow, minColumn, maxColumn)
+        }
     }
-    return best / sampled
+    if (bestBox == null) return null
+    return intArrayOf(
+        best,
+        ((bestBox[0] * step).toDouble() / height * 1000).toInt(),
+        (((bestBox[1] + 1) * step).toDouble() / height * 1000).toInt(),
+        ((bestBox[2] * step).toDouble() / width * 1000).toInt(),
+        (((bestBox[3] + 1) * step).toDouble() / width * 1000).toInt()
+    )
 }
 
 /**
@@ -196,31 +267,44 @@ private fun largestLitBlob(
  * its feet inside the frame rather than cropped off the bottom.
  */
 fun assertCharacterInFrame(box: CharacterBox, label: String) {
+    // Presence is asserted as "a figure-shaped lit region is there", not as "1.5% of the frame
+    // is bright". The area floor used to be 0.015, which at R-7.2's 4.0 m start is very close
+    // to the whole silhouette of the figure - so it demanded that almost the entire body be
+    // above an absolute brightness in a shot that is deliberately dark. Measured on the frame
+    // that failed (probe 48): the figure's whole silhouette is about 1.5-2% of the frame and
+    // its lit part 0.0077. What actually distinguishes a figure from a lit patch of wall is
+    // its shape: tall, narrow, standing on the floor, in the right third. Those four are
+    // asserted below against R-7.6, and the area floor that remains only rejects noise.
     assertTrue(
         "$label: مفيش شخصية في الكادر ($box body=%.4f)".format(box.bodyCoverage),
-        box.coverage > 0.008 || box.bodyCoverage > 0.015
-    )
-    // R-7.6: MEDIUM is 40-60% of the frame height, and this shot is a MEDIUM. The floor was
-    // 0.45, which is not a number the map gives; R-7.2's 4.0 m start on the 50 degree lens of
-    // R-7.3 frames the figure at 0.447, inside the map's band. The ceiling stays at 0.80 so a
-    // figure cropped by the top edge still fails.
-    assertTrue(
-        "$label: طول الشخصية ${"%.3f".format(box.height)} مش بين ٠٫٤٠ و٠٫٨٠ من الكادر ($box)",
-        box.height in 0.40..0.80
+        box.coverage > 0.008 || box.bodyCoverage > 0.005
     )
     assertTrue(
-        "$label: مركز الشخصية عند ${"%.3f".format(box.centreX)} مش في التلت اليمين ($box)",
-        box.centreX in 0.50..0.86
+        "$label: المنطقة المضيئة مش واقفة — الطول ${"%.3f".format(box.bodyHeight)} " +
+            "والعرض ${"%.3f".format(box.bodyWidth)} (body $box)",
+        box.bodyWidth <= 0.0 || box.bodyHeight / box.bodyWidth >= 1.2
+    )
+    // The framing conditions are measured on the body's own box, not on the skin: once the
+    // character is dressed, the warm mask is a locator (a head, a hand) and its box is a
+    // narrow strip. R-7.6 and R-7.3 are about the figure in the frame.
+    assertTrue(
+        "$label: طول الشخصية ${"%.3f".format(box.bodyHeight)} مش بين ٠٫٤٠ و٠٫٨٠ من الكادر " +
+            "(body $box bodyBox=${"%.3f".format(box.bodyTop)}..${"%.3f".format(box.bodyBottom)})",
+        box.bodyHeight in 0.40..0.80
     )
     assertTrue(
-        "$label: رجل الشخصية مقطوعة من تحت الكادر ($box)",
-        box.bottom in 0.72..0.99
+        "$label: مركز الشخصية عند ${"%.3f".format(box.bodyCentreX)} مش في التلت اليمين " +
+            "(body $box)",
+        box.bodyCentreX in 0.50..0.86
     )
-    // A figure is narrow; a room is not. This catches the case where a lit wall or floor
-    // passes the colour test and the whole frame is measured as the subject, which is
-    // exactly what happened once the walls took their hue from the approved catalog.
     assertTrue(
-        "$label: المنطقة الدافية عرضها ${"%.3f".format(box.width)} من الكادر — دي أوضة مش شخصية ($box)",
-        box.width < 0.50
+        "$label: رجل الشخصية مقطوعة من تحت الكادر (body ${"%.3f".format(box.bodyBottom)})",
+        box.bodyBottom in 0.72..0.99
+    )
+    assertTrue(
+        "$label: عرض جسم الشخصية ${"%.3f".format(box.bodyWidth)} من الكادر — دي أوضة مش شخصية",
+        box.bodyWidth < 0.50
     )
 }
+
+private const val ANCHOR_HALF_WIDTH = 0.18
