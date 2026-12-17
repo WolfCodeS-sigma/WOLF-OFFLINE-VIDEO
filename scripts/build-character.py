@@ -137,21 +137,30 @@ def find_clothes(mpfb, wanted):
 
 
 def dress(mpfb, body, rig, names):
+    """Fits real clothing geometry to the body and rigs it.
+
+    Three calls, in this order, because each one needs the previous one's result:
+    add_mhclo_asset only *loads* the asset at its authored size, fit_clothes_to_human
+    projects it onto this body, and set_up_rigging binds it to the rig. Loading without the
+    fit is what produced a garment five times the height of the body.
+    """
     HumanService = mpfb["HumanService"]
-    ObjectService = mpfb["ObjectService"]
     ClothesService = mpfb["ClothesService"]
+    Mhclo = mpfb["Mhclo"]
     added = []
     for mhclo_path in find_clothes(mpfb, names):
+        mhclo = Mhclo()
+        mhclo.load(mhclo_path)
         clothes = HumanService.add_mhclo_asset(
-            mhclo_path, body, asset_type="Clothes", subdiv_levels=0
+            mhclo_path, body, asset_type="Clothes", subdiv_levels=0, set_up_rigging=False
         )
         if clothes is None:
             print("clothes: could not load %s" % mhclo_path)
             continue
-        # add_mhclo_asset already rigs the garment to the body's rig (set_up_rigging=True),
-        # so there is nothing to re-parent here.
+        ClothesService.fit_clothes_to_human(clothes, body)
+        ClothesService.set_up_rigging(body, clothes, rig, mhclo)
         added.append(clothes)
-        print("clothes: %s" % os.path.basename(mhclo_path))
+        print("clothes: %s fitted, %d vertices" % (os.path.basename(mhclo_path), len(clothes.data.vertices)))
     return added
 
 
@@ -197,11 +206,13 @@ def main():
     from bl_ext.user_default.mpfb.services.objectservice import ObjectService
     from bl_ext.user_default.mpfb.services.clothesservice import ClothesService
     from bl_ext.user_default.mpfb.services.locationservice import LocationService
+    from bl_ext.user_default.mpfb.entities.clothes.mhclo import Mhclo
     mpfb = {
         "HumanService": HumanService,
         "ObjectService": ObjectService,
         "ClothesService": ClothesService,
         "LocationService": LocationService,
+        "Mhclo": Mhclo,
     }
 
     skin = [float(part) for part in args.skin.split(",")]
@@ -216,7 +227,10 @@ def main():
     bones = [bone.name for bone in rig.data.bones]
     print("rig: %d bones, mixamorig=%d" % (len(bones), sum(1 for b in bones if b.startswith("mixamorig:"))))
 
-    clothes = dress(mpfb, body, rig, {"male_casualsuit01", "cortu_cargo_pants", "elvs_crude_t-shirt_male"})
+    # One shirt and one pair of trousers: two pieces that cover different parts of the body.
+    # Three garments at once (a full suit on top of a shirt on top of trousers) overlapped each
+    # other and rendered as patches and stripes.
+    clothes = dress(mpfb, body, rig, {"elvs_crude_t-shirt_male", "cortu_cargo_pants"})
     for garment in clothes:
         garment.data.materials.clear()
         garment.data.materials.append(code_material("wolf_garment", cloth, 0.92))
