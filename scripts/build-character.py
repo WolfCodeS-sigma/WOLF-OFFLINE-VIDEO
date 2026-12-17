@@ -44,10 +44,16 @@ def parse_args():
     parser.add_argument("--dress", default="", help="Comma-separated MPFB garment folder names")
     parser.add_argument("--transfer-weights", action="store_true",
                         help="Copy the body's weights onto the garments instead of MPFB's rigging")
+    parser.add_argument("--mpdf-rig", action="store_true",
+                        help="Rig the garments with MPFB's own mapping instead of copying weights")
     parser.add_argument("--join-garments", action="store_true",
                         help="Join the garments into the body mesh so the file has one skinned mesh")
     parser.add_argument("--fit-scale", action="store_true",
                         help="Stretch each garment about its hem so its top reaches the shoulder line")
+    parser.add_argument("--delete-covered", action="store_true",
+                        help="Remove the body under each garment instead of only clearing it")
+    parser.add_argument("--clearance", type=float, default=0.012,
+                        help="Metres every garment vertex is kept outside the body surface")
     parser.add_argument("--garment-offset", type=float, default=0.015,
                         help="Metres the garment is pushed outward along its normals")
     parser.add_argument("--target-triangles", type=int, default=19_000)
@@ -226,6 +232,40 @@ def transfer_body_weights(body, garment, rig):
     garment.parent = rig
 
 
+def fix_garment_normals(body, garment):
+    """Makes every garment face point away from the body.
+
+    Measured on the joined asset: 70 of 196 trouser faces on one leg and 912 of 2,009 shirt faces
+    were wound inward. Blender draws both sides, so the preview looked whole, but Filament culls
+    back faces - which is why one leg rendered bare and the shirt showed as patches. The faces are
+    made consistent with each other and then flipped as a whole if they still point at the body.
+    """
+    import bmesh
+
+    mesh = garment.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.faces.ensure_lookup_table()
+    total = 0.0
+    for face in bm.faces:
+        _ok, location, normal, _index = body.closest_point_on_mesh(face.calc_center_median())
+        total += face.normal.dot(normal)
+    if total < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        print("clothes: %s normals were inside out as a whole, flipped" % garment.name)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.update()
+    inward = 0
+    for poly in mesh.polygons:
+        _ok, location, normal, _index = body.closest_point_on_mesh(poly.center)
+        if poly.normal.dot(normal) < 0:
+            inward += 1
+    print("clothes: %s normals fixed (%d of %d faces still inward)"
+          % (garment.name, inward, len(mesh.polygons)))
+
+
 def clear_garment(body, garment, clearance):
     """Moves any garment vertex that is inside the body out to a fixed clearance.
 
@@ -266,7 +306,8 @@ def shoulder_height(body):
     return max(wide) if wide else max(v.co.z for v in body.data.vertices) * 0.84
 
 
-def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scale=False):
+def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scale=False,
+                clearance=0.012, delete_covered=False):
     """Fits the garments and pushes them off the skin instead of cutting the body.
 
     MPFB's delete group removes the body under a garment, and the cut follows the garment's
@@ -314,10 +355,27 @@ def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scal
                   % (os.path.basename(mhclo_path), factor, shoulder))
         for vertex in mesh.vertices:
             vertex.co = vertex.co + vertex.normal * offset
-        cleared = clear_garment(body, clothes, max(offset, 0.012))
+        cleared = clear_garment(body, clothes, max(offset, clearance))
+        fix_garment_normals(body, clothes)
         mesh.update()
         print("clothes: %s cleared of the skin (%d vertices moved out)" % (
             os.path.basename(mhclo_path), cleared))
+        if delete_covered:
+            # MPFB's own answer to poke-through: remove the body under the cloth. With the
+            # garments now reaching the shoulder line the cut lands at the collar instead of
+            # through the neck, which is what made the first attempt look ragged.
+            try:
+                group = "Delete." + os.path.basename(mhclo_path).replace(".mhclo", "")
+                ClothesService.create_new_delete_group(body, clothes, mhclo, group_name=group)
+                mask = body.modifiers.new(group, "MASK")
+                mask.vertex_group = group
+                mask.invert_vertex_group = True
+                covered = sum(1 for vertex in body.data.vertices
+                              if any(g.group == body.vertex_groups[group].index for g in vertex.groups))
+                print("clothes: %s delete group created (%s, %d body vertices covered)"
+                      % (os.path.basename(mhclo_path), group, covered))
+            except Exception as problem:
+                print("clothes: no delete group for %s (%s)" % (os.path.basename(mhclo_path), problem))
         if rig is not None and transfer_weights:
             transfer_body_weights(body, clothes, rig)
         elif rig is not None:
@@ -550,11 +608,13 @@ def main():
     # Three garments at once (a full suit on top of a shirt on top of trousers) overlapped each
     # other and rendered as patches and stripes.
     if args.keep_body_whole:
-        # The garments are fitted while the body is still at its own transform: fitting them
-        # after the rig is built left the cloth inside the body, because the rig brings its own
-        # scale and the fit then no longer matches the surface the shot renders.
-        clothes = dress_whole(mpfb, body, None, DRESS_LIST, args.garment_offset,
-                              fit_scale=args.fit_scale)
+        # MPFB's own garment rigging needs the rig while the cloth is fitted, and it is the
+        # mapping the garments were authored for; copying the body's weights onto them instead
+        # left the cloth sinking into the legs under the clip.
+        whole_rig = add_rig(mpfb, body) if args.mpdf_rig else None
+        clothes = dress_whole(mpfb, body, whole_rig, DRESS_LIST, args.garment_offset,
+                              fit_scale=args.fit_scale, clearance=args.clearance,
+                              delete_covered=args.delete_covered)
     else:
         clothes = dress(mpfb, body, None, DRESS_LIST)
     for garment in clothes:
@@ -572,10 +632,13 @@ def main():
     print("triangles: %d before, %d after (ratio %.3f)" % (triangles_before, triangles_after, ratio))
 
     if args.keep_body_whole:
-        drop_empty_groups(body)
-        rig = add_rig(mpfb, body)
-        for garment in clothes:
-            transfer_body_weights(body, garment, rig)
+        if args.mpdf_rig:
+            rig = whole_rig
+        else:
+            drop_empty_groups(body)
+            rig = add_rig(mpfb, body)
+            for garment in clothes:
+                transfer_body_weights(body, garment, rig)
         if args.join_garments and clothes:
             # One skinned mesh instead of three: the garments kept their own node transforms
             # through the glTF export and Filament drew the trousers collapsed to a flap at the
