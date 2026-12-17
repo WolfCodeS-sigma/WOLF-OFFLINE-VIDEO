@@ -50,6 +50,8 @@ def parse_args():
                         help="Join the garments into the body mesh so the file has one skinned mesh")
     parser.add_argument("--fit-scale", action="store_true",
                         help="Stretch each garment about its hem so its top reaches the shoulder line")
+    parser.add_argument("--opening-margin", type=float, default=0.045,
+                        help="Metres of body skin kept under a garment opening")
     parser.add_argument("--delete-covered", action="store_true",
                         help="Remove the body under each garment instead of only clearing it")
     parser.add_argument("--clearance", type=float, default=0.012,
@@ -291,6 +293,49 @@ def clear_garment(body, garment, clearance):
     return moved
 
 
+def keep_skin_under_openings(body, garment, group_name, margin):
+    """Puts back the body skin that sits under a garment's openings.
+
+    The delete group follows the garment's outline, and an outline includes the collar, the
+    sleeve cuffs and the hem - so the skin under them is removed and the opening shows the
+    inside of the body instead of a neck or an arm. Every body vertex within [margin] of the
+    garment's open boundary (its edges with a single face) is taken out of the delete group, so
+    each opening is backed by skin while the covered surface is still removed.
+    """
+    from mathutils import kdtree
+
+    if group_name not in body.vertex_groups:
+        return 0
+    edge_faces = {}
+    for polygon in garment.data.polygons:
+        for key in polygon.edge_keys:
+            edge_faces[key] = edge_faces.get(key, 0) + 1
+    boundary = set()
+    for (a, b), faces in edge_faces.items():
+        if faces == 1:
+            boundary.add(a)
+            boundary.add(b)
+    if not boundary:
+        return 0
+    tree = kdtree.KDTree(len(boundary))
+    for index, vertex_index in enumerate(sorted(boundary)):
+        tree.insert(garment.data.vertices[vertex_index].co, index)
+    tree.balance()
+    group = body.vertex_groups[group_name]
+    put_back = 0
+    for vertex in body.data.vertices:
+        if not any(g.group == group.index for g in vertex.groups):
+            continue
+        _location, _index, distance = tree.find(vertex.co)
+        if distance < margin:
+            try:
+                group.remove([vertex.index])
+                put_back += 1
+            except RuntimeError:
+                pass
+    return put_back
+
+
 def shoulder_height(body):
     """Highest height at which the body is still wider than a neck.
 
@@ -307,7 +352,7 @@ def shoulder_height(body):
 
 
 def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scale=False,
-                clearance=0.012, delete_covered=False):
+                clearance=0.012, delete_covered=False, opening_margin=0.045):
     """Fits the garments and pushes them off the skin instead of cutting the body.
 
     MPFB's delete group removes the body under a garment, and the cut follows the garment's
@@ -367,6 +412,9 @@ def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scal
             try:
                 group = "Delete." + os.path.basename(mhclo_path).replace(".mhclo", "")
                 ClothesService.create_new_delete_group(body, clothes, mhclo, group_name=group)
+                kept = keep_skin_under_openings(body, clothes, group, opening_margin)
+                print("clothes: %s kept the skin under every opening (%d body vertices put back)"
+                      % (os.path.basename(mhclo_path), kept))
                 mask = body.modifiers.new(group, "MASK")
                 mask.vertex_group = group
                 mask.invert_vertex_group = True
@@ -531,6 +579,16 @@ def copy_action(source_glb, rig):
         print("animation: the clip source carries no action")
         return None
     source_action = source_rig.animation_data.action
+    # The action's curves are quaternions. A pose bone left in Euler mode silently ignores them,
+    # and the export then bakes a constant rotation for every bone: the rebuilt character walked
+    # with a stride of 0.000 m while the approved asset's stride is 0.79 m.
+    # The curves are quaternions, so the pose bones have to be in quaternion mode or the export
+    # bakes a constant rotation and the walk becomes a stride of 0.000 m. This only works when
+    # the rig shares the source's rest pose: applied to a freshly built MPFB rig the same curves
+    # throw the body apart, because a rotation curve is relative to its own bone's rest
+    # orientation. That is why the character is bound to the approved armature instead.
+    for bone in rig.pose.bones:
+        bone.rotation_mode = "QUATERNION"
     rig.animation_data_create()
     rig.animation_data.action = source_action
     # The imported source rig is only here for its action.
@@ -614,7 +672,8 @@ def main():
         whole_rig = add_rig(mpfb, body) if args.mpdf_rig else None
         clothes = dress_whole(mpfb, body, whole_rig, DRESS_LIST, args.garment_offset,
                               fit_scale=args.fit_scale, clearance=args.clearance,
-                              delete_covered=args.delete_covered)
+                              delete_covered=args.delete_covered,
+                              opening_margin=args.opening_margin)
     else:
         clothes = dress(mpfb, body, None, DRESS_LIST)
     for garment in clothes:
