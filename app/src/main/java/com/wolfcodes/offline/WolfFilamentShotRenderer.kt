@@ -486,6 +486,19 @@ internal class WolfFilamentShotRenderer(
      */
     private val characterFrameBoxes = mutableListOf<FloatArray>()
 
+    /**
+     * The camera and the figure's root transform for every frame the boxes were measured on.
+     *
+     * They travel with the boxes so the projected bounds can be checked against the character's
+     * own vertices afterwards: the same frame, the same matrices, computed independently of
+     * Filament's bounding box. Mostafa asked for that comparison before the measurement is
+     * treated as accurate on the real mesh (17/12 6:15 PM).
+     */
+    private val characterFrameMatrices = mutableListOf<DoubleArray>()
+
+    /** Per frame: view (16), projection (16), root transform (16), column-major. */
+    fun characterFrameMatrices(): List<DoubleArray> = characterFrameMatrices.toList()
+
     /** The per-frame character boxes: [top, bottom, left, right] as frame fractions. */
     fun characterBoxes(): List<FloatArray> = characterFrameBoxes.toList()
 
@@ -642,7 +655,14 @@ internal class WolfFilamentShotRenderer(
         renderer.endFrame()
         // Filament refreshes a skinned renderable's bounding box during render(), so the box
         // is read here: after this frame has been drawn, before the next one moves anything.
-        projectCharacterBox()?.let { characterFrameBoxes.add(it) }
+        projectCharacterBox()?.let {
+            characterFrameBoxes.add(it)
+            val view = DoubleArray(16)
+            val projection = DoubleArray(16)
+            camera.getViewMatrix(view)
+            camera.getProjectionMatrix(projection)
+            characterFrameMatrices.add(view + projection + characterRootTransform())
+        }
         traceFrame(frameIndex, "endFrame returned")
         // The encoder Surface is consumed by MediaCodec, not by a display: wait for the
         // driver thread so the presented buffer is queued before the next frame starts.
@@ -1631,6 +1651,17 @@ internal class WolfFilamentShotRenderer(
         )
         engine.transformManager.setTransform(root, matrix)
     }
+
+    /** The transform the figure's root carries this frame, column-major. */
+    private fun characterRootTransform(): DoubleArray {
+        val root = characterRoot
+        if (root == 0) return identity16()
+        val matrix = FloatArray(16)
+        engine.transformManager.getTransform(root, matrix)
+        return DoubleArray(16) { matrix[it].toDouble() }
+    }
+
+    private fun identity16(): DoubleArray = DoubleArray(16).also { it[0] = 1.0; it[5] = 1.0; it[10] = 1.0; it[15] = 1.0 }
 
     private fun updateCamera(progress: Float, figureX: Double = 0.0) {
         // The push-in is solved from the place: how far the camera can stand is set by the

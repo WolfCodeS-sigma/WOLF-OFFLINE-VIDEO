@@ -99,6 +99,9 @@ internal object WolfFilamentShotExporter {
     /** The last shot's per-frame character boxes, carried from the renderer into the manifest. */
     private var lastCharacterBoxes: List<FloatArray> = emptyList()
 
+    /** Per-frame view, projection and root matrices that go with [lastCharacterBoxes]. */
+    private var lastCharacterMatrices: List<DoubleArray> = emptyList()
+
     fun dimensionsFor(aspectRatio: String): Pair<Int, Int> =
         if (aspectRatio == "16:9") 1920 to 1080 else 1080 to 1920
 
@@ -177,7 +180,7 @@ internal object WolfFilamentShotExporter {
         val manifest = File(outputDir, name.removeSuffix(".mp4") + ".render_manifest.json")
         manifest.writeText(
             buildManifest(spec, width, height, fps, frameCount, output.length(), renderedFrames,
-                lastCharacterBoxes),
+                lastCharacterBoxes, lastCharacterMatrices),
             Charsets.UTF_8
         )
 
@@ -296,6 +299,7 @@ internal object WolfFilamentShotExporter {
             // The character's projected bounds have to be taken off the renderer before it
             // goes down; they are what the shot's manifest carries for the acceptance test.
             lastCharacterBoxes = renderer.characterBoxes()
+            lastCharacterMatrices = renderer.characterFrameMatrices()
             // The renderer owns the engine; it goes down before the stream ends so the
             // codec finishes draining without the driver thread still rendering.
             renderer.release()
@@ -651,7 +655,8 @@ internal object WolfFilamentShotExporter {
         frameCount: Int,
         byteSize: Long,
         renderedFrames: Int,
-        characterBoxes: List<FloatArray>
+        characterBoxes: List<FloatArray>,
+        characterMatrices: List<DoubleArray>
     ): String {
         val endMs = frameCount * 1000L / fps
         return buildString {
@@ -680,6 +685,11 @@ internal object WolfFilamentShotExporter {
             // could not follow a figure wearing the approved dark garment.
             appendLine("  \"character_boxes\": [" + characterBoxes.joinToString(",") { box ->
                 "[%.6f,%.6f,%.6f,%.6f]".format(box[0], box[1], box[2], box[3])
+            } + "],")
+            // The matrices behind each box, so the projected bounds can be re-computed from the
+            // character's own vertices outside the app and compared frame by frame.
+            appendLine("  \"character_frame_matrices\": [" + characterMatrices.joinToString(",") { m ->
+                m.joinToString(",", "[", "]") { "%.8f".format(it) }
             } + "]")
             appendLine("}")
         }
