@@ -136,7 +136,11 @@ fun measureCharacter(bitmap: Bitmap): CharacterBox {
     val blob = largestLitBlob(bitmap, step, width, height, sampled, box.centreX, box.top)
     if (blob != null) {
         box.bodyCoverage = blob[0] / sampled
-        box.bodyTop = blob[1] / 1000.0
+        // The head is the darkest part of a lit figure - hair, a face turned from the key -
+        // so the lit body alone starts at the shoulders and measures the figure short. The
+        // skin anchor always finds the head, so the figure's top is whichever of the two is
+        // higher. Probe 49 measured the shoulders at 0.422 and the face at 0.381.
+        box.bodyTop = kotlin.math.min(blob[1] / 1000.0, box.top)
         box.bodyBottom = blob[2] / 1000.0
         box.bodyLeft = blob[3] / 1000.0
         box.bodyRight = blob[4] / 1000.0
