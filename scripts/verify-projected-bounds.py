@@ -119,6 +119,11 @@ def skinned_positions(gltf, data, base, seconds):
     return np.vstack(points)
 
 
+def world_points(points, root):
+    """The character's vertices in the shot's world coordinates."""
+    return (root @ np.hstack([points, np.ones((len(points), 1))]).T).T[:, :3]
+
+
 def project(points, view, projection, root):
     """Frame fractions [top, bottom, left, right] for every vertex."""
     world = (root @ np.hstack([points, np.ones((len(points), 1))]).T).T
@@ -178,6 +183,7 @@ def main():
         duration = float(times.max())
     print('frames: %d (boxes) %d (matrices), clip %.4f s, fps %d'
           % (len(boxes), len(matrices), duration, fps))
+    heights = []
     worst = {'top': 0.0, 'bottom': 0.0, 'left': 0.0, 'right': 0.0}
     understates = 0
     rows = []
@@ -190,6 +196,8 @@ def main():
         projection = np.array(values[16:32]).reshape(4, 4).T
         root = np.array(values[32:48]).reshape(4, 4).T
         exact = project(points, view, projection, root)
+        lowest = float(world_points(points, root)[:, 1].min())
+        heights.append(lowest)
         box = np.array(boxes[frame], dtype=float)
         # Differences in the safe direction (box larger than the mesh) and the unsafe one.
         delta = [box[0] - exact[0], exact[1] - box[1], box[2] - exact[2], exact[3] - box[3]]
@@ -203,6 +211,15 @@ def main():
                   'box-minus-mesh [%+.3f %+.3f %+.3f %+.3f]'
                   % (frame, box[0], box[1], box[2], box[3], exact[0], exact[1], exact[2], exact[3],
                      -delta[0], -delta[1], -delta[2], -delta[3]))
+    if heights:
+        heights = np.array(heights)
+        floor = float(manifest.get('scene_floor_y', 0.0))
+        print('feet in world: lowest %.4f m, highest-lowest %.4f m, floor at %.4f m'
+              % (heights.min(), heights.max() - heights.min(), floor))
+        print('frames in contact with the floor (within 1 cm): %d of %d'
+              % (int((np.abs(heights - floor) <= 0.01).sum()), len(heights)))
+        print('frames below the floor by more than 1 cm: %d'
+              % int((heights < floor - 0.01).sum()))
     print('frames where the box is smaller than the mesh: %d of %d' % (understates, count))
     print('worst amount the box understates the mesh: top %.4f bottom %.4f left %.4f right %.4f'
           % (worst['top'], worst['bottom'], worst['left'], worst['right']))
