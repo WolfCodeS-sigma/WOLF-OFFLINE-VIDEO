@@ -45,7 +45,13 @@ GARMENT_MATERIAL = "wolf_garment"
 # character is visible in every frame of the shot (P-27), so the cloth has to return light.
 # 0.115 is a dark charcoal that still reads as clothing in a horror frame and puts the body
 # well above the floor; it is graded here, in the asset, never overridden at runtime (RM-6).
-GARMENT_BASE_COLOR = [0.115, 0.108, 0.098, 1.0]
+#
+# 0.115 was the value that proved the dressed body returns light (probe 48-50), and in the
+# rendered frames it read lighter than a horror frame wants - a light grey figure. The gate
+# no longer depends on brightness (P-27 measures a figure-shaped region, not an area above an
+# absolute level), so the cloth can be the dark charcoal the direction asks for: "dark and
+# readable in shadow, not light and not shiny" (Mostafa, 17/12, 2:18 AM).
+GARMENT_BASE_COLOR = [0.075, 0.070, 0.064, 1.0]
 
 # The band the garment covers, in the mesh's own coordinates: the feet are at y = -1.11 and
 # the top of the head at 0.56, so this is everything except the head and the feet.
