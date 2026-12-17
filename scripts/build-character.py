@@ -213,6 +213,41 @@ def dress(mpfb, body, rig, names):
             continue
         ClothesService.fit_clothes_to_human(clothes, body)
         ClothesService.set_up_rigging(body, clothes, rig, mhclo)
+        # The assets carry no delete group of their own, so the body's skin is drawn wherever
+        # it is tighter than the cloth and the garment shows as patches. This works out which
+        # body vertices the garment covers and records them as a delete group, and
+        # update_delete_group turns that group into the mask that removes them.
+        try:
+            delete_group = "Delete." + os.path.basename(mhclo_path).replace(".mhclo", "")
+            ClothesService.create_new_delete_group(body, clothes, mhclo, group_name=delete_group)
+            # The delete group follows the garment's outline, and around a collar that outline
+            # includes the neck: the first clothed preview had the head floating with no neck.
+            # Anything above the garment's own top edge is put back.
+            group = body.vertex_groups[delete_group]
+            garment_top = max(vertex.co.z for vertex in clothes.data.vertices)
+            removed = 0
+            for vertex in body.data.vertices:
+                # Only the neck: near the body's own vertical axis and just under the collar.
+                # A plain height cut took the shoulders with it.
+                if (vertex.co.z > garment_top - 0.12
+                        and (vertex.co.x ** 2 + vertex.co.y ** 2) ** 0.5 < 0.10):
+                    try:
+                        group.remove([vertex.index])
+                        removed += 1
+                    except RuntimeError:
+                        pass
+            print("clothes: %s kept the neck (%d vertices put back)" % (delete_group, removed))
+            # The mask that uses the group, added here rather than through update_delete_group:
+            # that helper only acts on a group the asset file already names.
+            mask = body.modifiers.new(delete_group, "MASK")
+            mask.vertex_group = delete_group
+            mask.invert_vertex_group = True
+            print("clothes: delete group %s (%d vertices covered)"
+                  % (delete_group, sum(1 for v in body.data.vertices
+                                       if any(g.group == body.vertex_groups[delete_group].index
+                                              for g in v.groups))))
+        except Exception as problem:
+            print("clothes: no delete group for %s (%s)" % (os.path.basename(mhclo_path), problem))
         added.append(clothes)
         print("clothes: %s fitted, %d vertices" % (os.path.basename(mhclo_path), len(clothes.data.vertices)))
     return added
