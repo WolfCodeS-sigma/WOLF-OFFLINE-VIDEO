@@ -541,10 +541,15 @@ internal class WolfFilamentShotRenderer(
         val projection = DoubleArray(16)
         camera.getViewMatrix(view)
         camera.getProjectionMatrix(projection)
+        // Filament's axis-aligned bounding box is the renderable's own box, in the model's
+        // space, not the world: it has to carry the figure's transform before it is projected,
+        // or it describes a figure standing at the origin. The first run that measured it
+        // reported bottom 22.488 of the frame, which is that mistake.
+        val root = characterRootTransform()
         return CharacterFrameProjection.project(
             minX.toDouble(), minY.toDouble(), minZ.toDouble(),
             maxX.toDouble(), maxY.toDouble(), maxZ.toDouble(),
-            view, projection
+            view, projection, root
         )
     }
 

@@ -68,12 +68,16 @@ object CharacterFrameBounds {
  */
 object CharacterFrameProjection {
 
+    /** A 4x4 identity, column-major, for callers that already hold world coordinates. */
+    fun identity(): DoubleArray = DoubleArray(16).also { it[0] = 1.0; it[5] = 1.0; it[10] = 1.0; it[15] = 1.0 }
+
     /** [top, bottom, left, right] as frame fractions, or null when nothing projects. */
     fun project(
         minX: Double, minY: Double, minZ: Double,
         maxX: Double, maxY: Double, maxZ: Double,
         view: DoubleArray,
-        projection: DoubleArray
+        projection: DoubleArray,
+        model: DoubleArray = identity()
     ): FloatArray? {
         val clip = DoubleArray(16)
         for (column in 0 until 4) {
@@ -91,9 +95,14 @@ object CharacterFrameProjection {
         var right = -Double.MAX_VALUE
         var projected = 0
         for (corner in 0 until 8) {
-            val x = if (corner and 1 == 0) minX else maxX
-            val y = if (corner and 2 == 0) minY else maxY
-            val z = if (corner and 4 == 0) minZ else maxZ
+            // The box arrives in the model's own space; the model matrix puts it in the world
+            // before the camera sees it.
+            val lx = if (corner and 1 == 0) minX else maxX
+            val ly = if (corner and 2 == 0) minY else maxY
+            val lz = if (corner and 4 == 0) minZ else maxZ
+            val x = model[0] * lx + model[4] * ly + model[8] * lz + model[12]
+            val y = model[1] * lx + model[5] * ly + model[9] * lz + model[13]
+            val z = model[2] * lx + model[6] * ly + model[10] * lz + model[14]
             val w = clip[3] * x + clip[7] * y + clip[11] * z + clip[15]
             if (w <= 0.0) continue
             val ndcX = (clip[0] * x + clip[4] * y + clip[8] * z + clip[12]) / w

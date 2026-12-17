@@ -111,6 +111,38 @@ class CharacterFrameBoundsTest {
         assertTrue("السبب لازم يذكر قطع القدم: $reasons", reasons.any { it.contains("مقطوعة") })
     }
 
+    /** A column-major translation, the way a model matrix arrives. */
+    private fun translation(x: Double, y: Double, z: Double): DoubleArray = DoubleArray(16).also {
+        it[0] = 1.0; it[5] = 1.0; it[10] = 1.0; it[15] = 1.0
+        it[12] = x; it[13] = y; it[14] = z
+    }
+
+    @Test
+    fun `the model transform carries the box before it is projected`() {
+        // Filament's bounding box is the renderable's own box in the model's space. Without the
+        // figure's transform it describes a figure standing at the origin: the first run that
+        // measured it that way reported the character's bottom at 22.488 of the frame.
+        val projection = perspective(50.0, 16.0 / 9.0)
+        val near = CharacterFrameProjection.project(
+            -0.3, 0.0, -0.2, 0.3, 1.67, 0.2, view, projection, translation(0.0, 0.0, -3.0)
+        )!!
+        val far = CharacterFrameProjection.project(
+            -0.3, 0.0, -0.2, 0.3, 1.67, 0.2, view, projection, translation(0.0, 0.0, -4.5)
+        )!!
+        assertTrue(
+            "الشخصية القريبة لازم تكون أكبر: ${near[1] - near[0]} مقابل ${far[1] - far[0]}",
+            (near[1] - near[0]) > (far[1] - far[0])
+        )
+        val shifted = CharacterFrameProjection.project(
+            -0.3, 0.0, -0.2, 0.3, 1.67, 0.2, view, projection, translation(0.6, 0.0, -3.0)
+        )!!
+        assertTrue(
+            "الإزاحة الأفقية لازم تحرك المركز يمين",
+            ((shifted[2] + shifted[3]) / 2.0) > ((near[2] + near[3]) / 2.0)
+        )
+        assertTrue("المركز بعد الإزاحة جوّه الكادر", shifted[2] < 1.0f && shifted[3] > 0.0f)
+    }
+
     @Test
     fun `a projected box for a figure entirely behind the camera is null`() {
         val box = CharacterFrameProjection.project(
