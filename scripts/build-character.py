@@ -41,6 +41,8 @@ def parse_args():
     parser.add_argument("--rig-source", default="", help="GLB whose armature and clip are kept")
     parser.add_argument("--keep-body-whole", action="store_true",
                         help="Fatten the garments instead of cutting the body under them")
+    parser.add_argument("--transfer-weights", action="store_true",
+                        help="Copy the body's weights onto the garments instead of MPFB's rigging")
     parser.add_argument("--garment-offset", type=float, default=0.015,
                         help="Metres the garment is pushed outward along its normals")
     parser.add_argument("--target-triangles", type=int, default=19_000)
@@ -195,7 +197,31 @@ def find_clothes(mpfb, wanted):
     return found
 
 
-def dress_whole(mpfb, body, rig, names, offset):
+def transfer_body_weights(body, garment, rig):
+    """Gives every garment vertex the weights of the body vertex nearest to it.
+
+    MPFB's own garment rigging produced cloth that came apart under the approved clip (the
+    shirt vanished and the trousers let the legs through), while the same pieces are whole in
+    the rest pose. Copying the body's weights onto the cloth makes the two deform identically,
+    which is the property the fit depends on.
+    """
+    bpy.ops.object.select_all(action="DESELECT")
+    garment.select_set(True)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.data_transfer(
+        data_type="VGROUP_WEIGHTS",
+        vert_mapping="POLYINTERP_NEAREST",
+        layers_select_src="ALL",
+        layers_select_dst="NAME",
+    )
+    if not any(mod.type == "ARMATURE" for mod in garment.modifiers):
+        modifier = garment.modifiers.new("Armature", "ARMATURE")
+        modifier.object = rig
+    garment.parent = rig
+
+
+def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False):
     """Fits the garments and pushes them off the skin instead of cutting the body.
 
     MPFB's delete group removes the body under a garment, and the cut follows the garment's
@@ -222,7 +248,9 @@ def dress_whole(mpfb, body, rig, names, offset):
         for vertex in mesh.vertices:
             vertex.co = vertex.co + vertex.normal * offset
         mesh.update()
-        if rig is not None:
+        if rig is not None and transfer_weights:
+            transfer_body_weights(body, clothes, rig)
+        elif rig is not None:
             ClothesService.set_up_rigging(body, clothes, rig, mhclo)
         added.append(clothes)
         print("clothes: %s fitted, %d vertices, pushed out %.3f m"
@@ -451,7 +479,8 @@ def main():
     # other and rendered as patches and stripes.
     if args.keep_body_whole:
         rig = add_rig(mpfb, body)
-        clothes = dress_whole(mpfb, body, rig, DRESS_LIST, args.garment_offset)
+        clothes = dress_whole(mpfb, body, rig, DRESS_LIST, args.garment_offset,
+                              transfer_weights=args.transfer_weights)
     else:
         clothes = dress(mpfb, body, None, DRESS_LIST)
     for garment in clothes:
