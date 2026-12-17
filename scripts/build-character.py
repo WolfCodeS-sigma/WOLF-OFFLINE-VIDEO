@@ -50,6 +50,8 @@ def parse_args():
                         help="Join the garments into the body mesh so the file has one skinned mesh")
     parser.add_argument("--fit-scale", action="store_true",
                         help="Stretch each garment about its hem so its top reaches the shoulder line")
+    parser.add_argument("--ground-residual", type=float, default=0.0,
+                        help="Metres measured on the exported file and removed from the floor offset")
     parser.add_argument("--opening-margin", type=float, default=0.045,
                         help="Metres of body skin kept under a garment opening")
     parser.add_argument("--delete-covered", action="store_true",
@@ -434,65 +436,30 @@ def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scal
     return added
 
 
-def shift_clip_vertically(rig, metres):
-    """Moves the whole clip up or down by editing the hips' own location curve.
-
-    Moving the armature object instead does not survive the export: a skinned mesh is written in
-    the armature's space and the node transform is applied again on top, which put the feet
-    0.92 m under the floor while Blender measured them at 0.000. The hips curve is the one place
-    the offset means the same thing in Blender and in the file.
-    """
-    from mathutils import Vector
-
-    action = rig.animation_data.action if rig.animation_data else None
-    hips = rig.pose.bones.get("mixamorig:Hips")
-    if action is None or hips is None:
-        return False
-    local = hips.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, 0.0, metres))
-    path = 'pose.bones["mixamorig:Hips"].location'
-    moved = 0
-    for curve in action.fcurves:
-        if curve.data_path != path:
-            continue
-        delta = local[curve.array_index]
-        for key in curve.keyframe_points:
-            key.co[1] += delta
-            key.handle_left[1] += delta
-            key.handle_right[1] += delta
-        curve.update()
-        moved += 1
-    return moved > 0
-
-
-def ground_rig(rig, meshes, tolerance=0.004):
+def ground_rig(rig, meshes, residual=0.0):
     """Puts the figure on the floor with one offset for the whole clip.
 
-    A per-frame offset pins the lowest point to the floor on every frame, which flattens the
-    walk: measured on the approved clip it cut the hips' bob from 0.154 m to 0.012 m and left the
-    figure gliding. One offset, from the frame that dips lowest, keeps the clip's own bob.
+    The offset goes on the armature object, which the exporter writes as the skeleton's node
+    translation and applies once to every joint - the shape the approved asset already uses (its
+    armature node sits at -1.110 with the hips curves around +1.9). One offset for the whole clip
+    keeps the walk's own hips bob; a per-frame offset pins the lowest point to the floor every
+    frame and flattens it (measured: bob 0.154 m -> 0.012 m).
+
+    The height is read from the mesh's own rest data rather than from an evaluated pose: with the
+    approved armature the meshes still carry the import's parent inverse, so Blender's evaluated
+    positions disagree with what the export writes (measured 0.9728 m in Blender against 0.048 m
+    in the file for the same build). The rest data is the same in both.
     """
-    action = rig.animation_data.action if rig.animation_data else None
-    first, last = (int(action.frame_range[0]), int(action.frame_range[1])) if action else (1, 48)
-    depsgraph = bpy.context.evaluated_depsgraph_get()
-    for attempt in range(4):
-        lowest = None
-        for frame in range(first, last + 1):
-            bpy.context.scene.frame_set(frame)
-            depsgraph.update()
-            for obj in meshes:
-                evaluated = obj.evaluated_get(depsgraph)
-                matrix = evaluated.matrix_world
-                for vertex in evaluated.data.vertices:
-                    height = (matrix @ vertex.co).z
-                    if lowest is None or height < lowest:
-                        lowest = height
-        print("ground: pass %d lowest point %.4f m" % (attempt + 1, lowest))
-        if abs(lowest) <= tolerance:
-            break
-        if not shift_clip_vertically(rig, -lowest):
-            print("ground: no hips location curve to shift; leaving the figure where it is")
-            break
-    bpy.context.scene.frame_set(first)
+    lowest = None
+    for obj in meshes:
+        if obj.type != "MESH":
+            continue
+        for vertex in obj.data.vertices:
+            if lowest is None or vertex.co.z < lowest:
+                lowest = vertex.co.z
+    print("ground: lowest rest vertex %.4f m" % lowest)
+    rig.location.z = -lowest + residual
+    print("ground: armature moved to z=%.4f" % rig.location.z)
 
 
 def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scale=False,
@@ -681,6 +648,13 @@ def bind_to_approved_rig(source_glb, meshes):
     # written in the armature's space and the node transform is applied again on top, so that
     # offset lands twice: the feet exported 0.92 m under the floor while Blender measured them at
     # zero. The offset is zeroed here and put into the hips curve instead.
+    # The transform is applied to the armature's own data instead of being left on the object:
+    # a skinned mesh is written in the armature's space and the node transform is applied again
+    # on top, so an offset left on the object lands twice in the file.
+    bpy.ops.object.select_all(action="DESELECT")
+    armature.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     rig_offset = armature.location.copy()
     armature.location = (0.0, 0.0, 0.0)
     print("rig: armature offset %s zeroed, the clip carries the floor" % (tuple(round(v, 3) for v in rig_offset),))
@@ -851,7 +825,7 @@ def main():
                   % sum(len(p.vertices) - 2 for p in body.data.polygons))
         if args.clip_source and not args.rig_source:
             copy_action(args.clip_source, rig)
-        ground_rig(rig, [body] + clothes)
+        ground_rig(rig, [body] + clothes, residual=args.ground_residual)
     elif args.rig_source:
         rig = bind_to_approved_rig(args.rig_source, [body] + clothes)
     else:
@@ -859,7 +833,7 @@ def main():
         rig = add_rig(mpfb, body)
         if args.clip_source and not args.rig_source:
             copy_action(args.clip_source, rig)
-        ground_rig(rig, [body] + clothes)
+        ground_rig(rig, [body] + clothes, residual=args.ground_residual)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     # Only the body, its garments and the rig travel in the file. MPFB leaves helper objects
