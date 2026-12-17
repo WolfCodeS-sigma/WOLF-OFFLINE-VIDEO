@@ -22,7 +22,15 @@ object WolfPlaceFraming {
     const val FIGURE_HEIGHT = 1.666
 
     /** 45 degrees vertical: the lens the reference shot was directed with. */
-    const val VERTICAL_FOV_DEGREES = 45.0
+    /**
+     * The default lens: 50 degrees vertical (R-7.3, "زاوية رؤية ٥٠°").
+     *
+     * It was 45 degrees, which was the lens the shot was graded on before the map's camera
+     * table was applied. R-7.3 fixes the default camera at 50 degrees, so the shot renders on
+     * the lens the map names; a place too small to stand back in still widens past it
+     * (R-7.7), and nothing narrows below it.
+     */
+    const val VERTICAL_FOV_DEGREES = 50.0
 
     /**
      * The widest lens a place may use.
@@ -66,7 +74,12 @@ object WolfPlaceFraming {
     const val LOOK_AT_LEFT_FRACTION = 0.33
 
     /** The eye stays at standing height, a little above the figure's chest. */
-    const val EYE_HEIGHT = 1.62
+    /** The default camera height (R-7.3: ١.٦ متر). */
+    const val EYE_HEIGHT = 1.60
+
+    /** The PUSH_IN range from R-7.2, in metres. */
+    const val PUSH_IN_START_METRES = 4.0
+    const val PUSH_IN_END_METRES = 3.0
 
     /**
      * How fast the figure actually walks, in metres per second.
@@ -249,10 +262,12 @@ object WolfPlaceFraming {
         figureX: Double = 0.0
     ): Camera {
         val room = roomFor(place)
-        val preferred = preferredDistance()
         val furthest = maxDistanceFor(place.radiusMeters)
-        val start = minOf(preferred * 1.12, furthest)
-        val end = minOf(preferred * 0.91, furthest)
+        // R-7.2 fixes PUSH_IN at 4.0 m down to 3.0 m over the shot. R-7.7 keeps the camera
+        // inside the place's geometry, so a room too shallow to stand 4 m back starts closer
+        // and says so in the log; nothing here invents a distance the map does not name.
+        val start = minOf(PUSH_IN_START_METRES, furthest)
+        val end = minOf(PUSH_IN_END_METRES, furthest)
         val distance = start + (end - start) * progress.coerceIn(0.0, 1.0)
         val fov = verticalFovFor(distance)
         val frameHeight = frameHeightAt(distance, fov)

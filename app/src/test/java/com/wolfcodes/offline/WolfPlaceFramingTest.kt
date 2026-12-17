@@ -26,16 +26,18 @@ class WolfPlaceFramingTest {
 
     @Test
     fun theReferenceShotKeepsItsCamera() {
-        // The framing that was verified on the emulator: صالة (place-04, 3.6 m radius) is big
-        // enough for the preferred distance, so it keeps the camera 3.75 m from the figure at
-        // the start and 3.05 m at the end.
+        // The framing the map names: R-7.2 puts PUSH_IN at 4.0 m down to 3.0 m, and R-7.3
+        // puts the lens at 50 degrees. صالة (place-04, 3.6 m radius) is deep enough for both
+        // ends, so it takes those numbers exactly rather than a solved distance.
         val hall = catalog().byId("place-04") ?: error("place-04 (صالة) is missing")
         val start = WolfPlaceFraming.cameraFor(hall, 0.0)
         val end = WolfPlaceFraming.cameraFor(hall, 1.0)
-        assertEquals(3.75, start.distanceToFigure, 0.05)
-        assertEquals(3.05, end.distanceToFigure, 0.05)
-        assertEquals(0.54, start.figureFraction, 0.02)
-        assertEquals(0.66, end.figureFraction, 0.02)
+        assertEquals(4.0, start.distanceToFigure, 0.05)
+        assertEquals(3.0, end.distanceToFigure, 0.05)
+        assertEquals(50.0, start.verticalFovDegrees, 0.001)
+        // 1.666 m of figure in a 2 * 4 * tan(25) = 3.73 m frame, then a 2.80 m frame.
+        assertEquals(0.447, start.figureFraction, 0.02)
+        assertEquals(0.595, end.figureFraction, 0.02)
     }
 
     @Test
@@ -82,18 +84,22 @@ class WolfPlaceFramingTest {
 
     @Test
     fun everyPlaceFramesTheWholeFigureInsideTheDirectedRange() {
-        // The rule the render itself is held to: the same 0.45-0.80 the instrumentation
-        // check measures on real frames. A place whose radius cannot hold the camera far
-        // enough back is solved with a wider lens instead of a cropped figure - the first
-        // full story run shipped six corridor segments with the narrator's head above the
-        // top edge because the camera was the only thing being solved.
+        // The rule the render itself is held to: the same range the instrumentation check
+        // measures on real frames. Its floor is R-7.6's MEDIUM band, 40% of the frame height;
+        // it used to be 0.45, which is not a number the map gives, and R-7.2's 4.0 m start on
+        // the 50 degree lens (R-7.3) lands at 0.447 - inside the map's band, outside the old
+        // floor. The ceiling stays at 0.80 so a cropped head still fails.
+        // A place whose radius cannot hold the camera far enough back is solved with a wider
+        // lens instead of a cropped figure - the first full story run shipped six corridor
+        // segments with the narrator's head above the top edge because the camera was the
+        // only thing being solved.
         for (place in catalog().places) {
             for (progress in listOf(0.0, 0.5, 1.0)) {
                 val figure = WolfPlaceFraming.cameraFor(place, progress).figureFraction
                 assertTrue(
                     "${place.id} (${place.radiusMeters} m) at $progress fills $figure of the " +
-                        "frame, outside 0.45-0.80",
-                    figure in 0.45..0.80
+                        "frame, outside 0.40-0.80 (R-7.6 MEDIUM floor)",
+                    figure in 0.40..0.80
                 )
             }
         }

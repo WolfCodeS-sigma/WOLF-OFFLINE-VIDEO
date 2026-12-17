@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "phase 1 verification: the app's own render button -> foreground service -> MP4 with a silent AAC-LC 44.1 kHz track, then a stopped export resuming from the frames it kept (R-11.1, R-11.15)",
-  "testClass": "com.wolfcodes.offline.WolfAppShotExportTest,com.wolfcodes.offline.WolfExportResumeTest"
+  "note": "probe 48: the dressed figure returns light (garment 0.115 in the GLB), the camera is R-7.2's 4.0->3.0 m on R-7.3's 50 degree lens, and P-27's presence check is measured on the first frame",
+  "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

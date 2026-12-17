@@ -200,9 +200,13 @@ fun assertCharacterInFrame(box: CharacterBox, label: String) {
         "$label: مفيش شخصية في الكادر ($box body=%.4f)".format(box.bodyCoverage),
         box.coverage > 0.008 || box.bodyCoverage > 0.015
     )
+    // R-7.6: MEDIUM is 40-60% of the frame height, and this shot is a MEDIUM. The floor was
+    // 0.45, which is not a number the map gives; R-7.2's 4.0 m start on the 50 degree lens of
+    // R-7.3 frames the figure at 0.447, inside the map's band. The ceiling stays at 0.80 so a
+    // figure cropped by the top edge still fails.
     assertTrue(
-        "$label: طول الشخصية ${"%.3f".format(box.height)} مش بين ٠٫٤٥ و٠٫٨٠ من الكادر ($box)",
-        box.height in 0.45..0.80
+        "$label: طول الشخصية ${"%.3f".format(box.height)} مش بين ٠٫٤٠ و٠٫٨٠ من الكادر ($box)",
+        box.height in 0.40..0.80
     )
     assertTrue(
         "$label: مركز الشخصية عند ${"%.3f".format(box.centreX)} مش في التلت اليمين ($box)",

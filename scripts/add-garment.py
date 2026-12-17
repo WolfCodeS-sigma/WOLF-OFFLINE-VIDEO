@@ -35,6 +35,18 @@ BODY_MESH_NAME = "base"
 GARMENT_NAME = "Garment"
 GARMENT_MATERIAL = "wolf_garment"
 
+# The garment's colour, linear, by code (R-4.14: the colour of the clothing is a code value,
+# and the map fixes no number for it, so the number is an execution decision - Mostafa via
+# main, 17/12, 2:14 AM).
+#
+# It was 0.030/0.028/0.026, which is black cloth: under the key the dressed body returned
+# almost nothing, and P-27's presence check measured body=0.0072 against a 0.015 floor on the
+# first frame, where the figure is furthest from the camera. The map's own rule is that the
+# character is visible in every frame of the shot (P-27), so the cloth has to return light.
+# 0.115 is a dark charcoal that still reads as clothing in a horror frame and puts the body
+# well above the floor; it is graded here, in the asset, never overridden at runtime (RM-6).
+GARMENT_BASE_COLOR = [0.115, 0.108, 0.098, 1.0]
+
 # The band the garment covers, in the mesh's own coordinates: the feet are at y = -1.11 and
 # the top of the head at 0.56, so this is everything except the head and the feet.
 BAND_MIN_Y = -0.80
@@ -116,6 +128,30 @@ class Appender:
         return len(self.document["accessors"]) - 1
 
 
+def set_garment_color(document):
+    """Writes the approved colour onto the garment material, in place."""
+    for material in document.get("materials", []):
+        if material.get("name") != GARMENT_MATERIAL:
+            continue
+        pbr = material.setdefault("pbrMetallicRoughness", {})
+        pbr["baseColorFactor"] = list(GARMENT_BASE_COLOR)
+        pbr["roughnessFactor"] = 0.92
+        pbr["metallicFactor"] = 0.0
+
+
+def write_glb(document, binary_payload):
+    """Writes [document] and its binary chunk back to GLB_PATH."""
+    document["buffers"][0]["byteLength"] = len(binary_payload)
+    json_payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    json_payload += b" " * ((4 - len(json_payload) % 4) % 4)
+    bin_payload = bytes(binary_payload)
+    bin_payload += b"\x00" * ((4 - len(bin_payload) % 4) % 4)
+    body_bytes = struct.pack("<II", len(json_payload), JSON_CHUNK) + json_payload
+    body_bytes += struct.pack("<II", len(bin_payload), 0x004E4942) + bin_payload
+    with open(GLB_PATH, "wb") as handle:
+        handle.write(struct.pack("<III", 0x46546C67, 2, 12 + len(body_bytes)) + body_bytes)
+
+
 def main():
     document, binary = read_glb(GLB_PATH)
     meshes = document["meshes"]
@@ -125,7 +161,12 @@ def main():
     if any(primitive.get("material") is not None and
            document["materials"][primitive["material"]].get("name") == GARMENT_MATERIAL
            for primitive in body["primitives"]):
-        print("nothing to do: the garment primitive is already in the GLB")
+        # The geometry is there; the material colour is set anyway, so re-running this after
+        # a colour decision lands the new value in the GLB instead of silently doing nothing.
+        set_garment_color(document)
+        write_glb(document, binary)
+        print("the garment is already in the GLB; material colour set to "
+              f"{GARMENT_BASE_COLOR[:3]}")
         return
 
     primitive = body["primitives"][0]
@@ -170,7 +211,7 @@ def main():
             "name": GARMENT_MATERIAL,
             "doubleSided": False,
             "pbrMetallicRoughness": {
-                "baseColorFactor": [0.030, 0.028, 0.026, 1.0],
+                "baseColorFactor": list(GARMENT_BASE_COLOR),
                 "metallicFactor": 0.0,
                 "roughnessFactor": 0.92,
             },
@@ -188,15 +229,7 @@ def main():
     body["name"] = BODY_MESH_NAME
     document["meshes"][meshes.index(body)] = body
 
-    document["buffers"][0]["byteLength"] = len(appender.binary)
-    json_payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
-    json_payload += b" " * ((4 - len(json_payload) % 4) % 4)
-    bin_payload = bytes(appender.binary)
-    bin_payload += b"\x00" * ((4 - len(bin_payload) % 4) % 4)
-    body_bytes = struct.pack("<II", len(json_payload), JSON_CHUNK) + json_payload
-    body_bytes += struct.pack("<II", len(bin_payload), 0x004E4942) + bin_payload
-    with open(GLB_PATH, "wb") as handle:
-        handle.write(struct.pack("<III", 0x46546C67, 2, 12 + len(body_bytes)) + body_bytes)
+    write_glb(document, appender.binary)
 
     print(
         f"garment: {len(used)} vertices, {len(triangles)} triangles, "
