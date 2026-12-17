@@ -206,7 +206,39 @@ def main():
     print('frames where the box is smaller than the mesh: %d of %d' % (understates, count))
     print('worst amount the box understates the mesh: top %.4f bottom %.4f left %.4f right %.4f'
           % (worst['top'], worst['bottom'], worst['left'], worst['right']))
+    if '--self-test' in sys.argv:
+        # The deliberate crop, run through this tool rather than through the projection unit
+        # tests: the same shot's own frames, with the figure pushed 0.9 m down the world so its
+        # feet leave the frame. The tool has to report a failure, or it cannot be trusted to
+        # report a pass.
+        shifted = []
+        for values in matrices:
+            copy = list(values)
+            root = np.array(copy[32:48]).reshape(4, 4).T
+            root[1, 3] -= 0.9
+            copy[32:48] = list(root.T.reshape(-1))
+            shifted.append(copy)
+        caught = 0
+        for frame in range(count):
+            seconds = (frame / fps) % duration if duration > 0 else 0.0
+            points = skinned_positions(gltf, data, base, seconds)
+            values = shifted[frame]
+            view = np.array(values[0:16]).reshape(4, 4).T
+            projection = np.array(values[16:32]).reshape(4, 4).T
+            root = np.array(values[32:48]).reshape(4, 4).T
+            if violations(project(points, view, projection, root)):
+                caught += 1
+        print('self-test: a figure pushed 0.9 m below its mark fails in %d of %d frames' % (caught, count))
+        if caught < count:
+            print('SELF-TEST FAIL: the tool did not catch the deliberate crop')
+            return 1
+        print('SELF-TEST PASS: the deliberate crop is caught on every frame')
     if '--assert' in sys.argv:
+        expected = int(manifest.get('frame_count', 0))
+        if expected and (len(boxes) != expected or len(matrices) != expected):
+            print('FAIL: the shot says %d frames but the manifest carries %d boxes and %d matrices'
+                  % (expected, len(boxes), len(matrices)))
+            return 1
         failures = []
         for frame in range(count):
             seconds = (frame / fps) % duration if duration > 0 else 0.0
