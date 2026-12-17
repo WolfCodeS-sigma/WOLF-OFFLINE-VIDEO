@@ -39,6 +39,7 @@ def parse_args():
     parser.add_argument("--out", required=True, help="GLB to write")
     parser.add_argument("--clip-source", default="", help="GLB to copy the walk action from")
     parser.add_argument("--target-triangles", type=int, default=19_000)
+    parser.add_argument("--no-clothes", action="store_true", help="build the body alone")
     parser.add_argument("--skin", default="0.52,0.36,0.29", help="skin base colour, linear")
     parser.add_argument("--cloth", default="0.115,0.108,0.098", help="cloth base colour, linear")
     return parser.parse_args(argv)
@@ -197,8 +198,14 @@ def copy_action(source_glb, rig):
 # --------------------------------------------------------------------------------------------
 
 
+DRESS_LIST = {"elvs_crude_t-shirt_male", "cortu_cargo_pants"}
+
+
 def main():
     args = parse_args()
+    global DRESS_LIST
+    if args.no_clothes:
+        DRESS_LIST = set()
 
     sys.path.insert(0, "/tmp/dl/mpfb2-2.0.18/src")
     bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
@@ -230,7 +237,7 @@ def main():
     # One shirt and one pair of trousers: two pieces that cover different parts of the body.
     # Three garments at once (a full suit on top of a shirt on top of trousers) overlapped each
     # other and rendered as patches and stripes.
-    clothes = dress(mpfb, body, rig, {"elvs_crude_t-shirt_male", "cortu_cargo_pants"})
+    clothes = dress(mpfb, body, rig, DRESS_LIST)
     for garment in clothes:
         garment.data.materials.clear()
         garment.data.materials.append(code_material("wolf_garment", cloth, 0.92))
@@ -241,6 +248,13 @@ def main():
     copy_action(args.clip_source, rig)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    # Only the body, its garments and the rig travel in the file. MPFB leaves helper objects
+    # in the scene (an Icosphere among them, two metres across) and an unfiltered export ships
+    # them: the first builds rendered with a pale sphere around the figure.
+    keep = {body.name, rig.name} | {garment.name for garment in clothes}
+    for obj in list(bpy.data.objects):
+        if obj.name not in keep:
+            bpy.data.objects.remove(obj, do_unlink=True)
     for obj in bpy.data.objects:
         obj.select_set(obj.type in {"MESH", "ARMATURE"})
     bpy.ops.export_scene.gltf(
