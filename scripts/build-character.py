@@ -226,6 +226,31 @@ def transfer_body_weights(body, garment, rig):
     garment.parent = rig
 
 
+def clear_garment(body, garment, clearance):
+    """Moves any garment vertex that is inside the body out to a fixed clearance.
+
+    A garment's own normals are not a reliable outward direction: after the 10 mm push, 44 of the
+    trousers' 232 vertices were still inside the legs (worst 2.9 cm deep), which is why the legs
+    showed through in the app render. Each vertex is compared against the nearest body vertex's
+    normal instead, and only the ones that are too close are moved out.
+    """
+    from mathutils import kdtree
+
+    tree = kdtree.KDTree(len(body.data.vertices))
+    for index, vertex in enumerate(body.data.vertices):
+        tree.insert(vertex.co, index)
+    tree.balance()
+    moved = 0
+    for vertex in garment.data.vertices:
+        location, nearest, _distance = tree.find(vertex.co)
+        normal = body.data.vertices[nearest].normal
+        depth = (vertex.co - location).dot(normal)
+        if depth < clearance:
+            vertex.co = vertex.co + normal * (clearance - depth)
+            moved += 1
+    return moved
+
+
 def shoulder_height(body):
     """Highest height at which the body is still wider than a neck.
 
@@ -289,7 +314,10 @@ def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scal
                   % (os.path.basename(mhclo_path), factor, shoulder))
         for vertex in mesh.vertices:
             vertex.co = vertex.co + vertex.normal * offset
+        cleared = clear_garment(body, clothes, max(offset, 0.012))
         mesh.update()
+        print("clothes: %s cleared of the skin (%d vertices moved out)" % (
+            os.path.basename(mhclo_path), cleared))
         if rig is not None and transfer_weights:
             transfer_body_weights(body, clothes, rig)
         elif rig is not None:
