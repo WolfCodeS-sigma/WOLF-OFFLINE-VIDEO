@@ -41,7 +41,7 @@ def parse_args():
     parser.add_argument("--target-triangles", type=int, default=19_000)
     parser.add_argument("--no-clothes", action="store_true", help="build the body alone")
     parser.add_argument("--skin", default="0.52,0.36,0.29", help="skin base colour, linear")
-    parser.add_argument("--cloth", default="0.115,0.108,0.098", help="cloth base colour, linear")
+    parser.add_argument("--cloth", default="0.075,0.070,0.064", help="cloth base colour, linear")
     return parser.parse_args(argv)
 
 
@@ -98,6 +98,36 @@ def make_body(mpfb):
     body = HumanService.create_human(macro_detail_dict=MACRO)
     ObjectService.activate_blender_object(body)
     return body
+
+
+def smooth_group(body, group, iterations=4):
+    """Averages a vertex group's weights over each vertex's neighbours, in place.
+
+    The delete group follows the garment's outline vertex by vertex, and a mask on a ragged
+    outline cuts a ragged collar. Blender's own vertex-group smooth operator refuses to run
+    without a UI context, so the averaging is done here.
+    """
+    index = group.index
+    neighbours = [[] for _ in body.data.vertices]
+    for edge in body.data.edges:
+        a, b = edge.vertices
+        neighbours[a].append(b)
+        neighbours[b].append(a)
+    weights = {}
+    for vertex in body.data.vertices:
+        for membership in vertex.groups:
+            if membership.group == index:
+                weights[vertex.index] = membership.weight
+                break
+    for _ in range(iterations):
+        updated = {}
+        for vertex_index, weight in weights.items():
+            around = [weights.get(other, 0.0) for other in neighbours[vertex_index]]
+            updated[vertex_index] = (weight + sum(around)) / (1 + len(around)) if around else weight
+        weights = {index_: value for index_, value in updated.items() if value > 0.01}
+    group.remove([vertex.index for vertex in body.data.vertices])
+    for vertex_index, weight in weights.items():
+        group.add([vertex_index], weight, "REPLACE")
 
 
 def hide_helpers(body):
@@ -239,6 +269,10 @@ def dress(mpfb, body, rig, names):
             print("clothes: %s kept the neck (%d vertices put back)" % (delete_group, removed))
             # The mask that uses the group, added here rather than through update_delete_group:
             # that helper only acts on a group the asset file already names.
+            # The boundary is smoothed before it becomes a mask: the group follows the
+            # garment's outline vertex by vertex, and a mask on a ragged outline cuts a ragged
+            # collar. Smoothing the group moves the cut onto a clean line.
+            smooth_group(body, group, iterations=4)
             mask = body.modifiers.new(delete_group, "MASK")
             mask.vertex_group = delete_group
             mask.invert_vertex_group = True
