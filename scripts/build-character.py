@@ -434,40 +434,148 @@ def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scal
     return added
 
 
-def ground_rig(rig, meshes):
-    """Keeps the lowest point of the posed figure on the floor through the whole clip.
+def shift_clip_vertically(rig, metres):
+    """Moves the whole clip up or down by editing the hips' own location curve.
 
-    The approved clip's root translation is authored against the approved rig's rest pose, so
-    played on a freshly built rig it lifts the figure about a metre above the floor, and the
-    leg lengths differ enough that a single offset still leaves the planted foot up to 12 cm in
-    the air on other frames. Each frame's lowest posed vertex is measured and the armature is
-    moved down by that amount on that frame, so the figure stays on the floor throughout
-    without touching the clip's own channels.
+    Moving the armature object instead does not survive the export: a skinned mesh is written in
+    the armature's space and the node transform is applied again on top, which put the feet
+    0.92 m under the floor while Blender measured them at 0.000. The hips curve is the one place
+    the offset means the same thing in Blender and in the file.
+    """
+    from mathutils import Vector
+
+    action = rig.animation_data.action if rig.animation_data else None
+    hips = rig.pose.bones.get("mixamorig:Hips")
+    if action is None or hips is None:
+        return False
+    local = hips.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, 0.0, metres))
+    path = 'pose.bones["mixamorig:Hips"].location'
+    moved = 0
+    for curve in action.fcurves:
+        if curve.data_path != path:
+            continue
+        delta = local[curve.array_index]
+        for key in curve.keyframe_points:
+            key.co[1] += delta
+            key.handle_left[1] += delta
+            key.handle_right[1] += delta
+        curve.update()
+        moved += 1
+    return moved > 0
+
+
+def ground_rig(rig, meshes, tolerance=0.004):
+    """Puts the figure on the floor with one offset for the whole clip.
+
+    A per-frame offset pins the lowest point to the floor on every frame, which flattens the
+    walk: measured on the approved clip it cut the hips' bob from 0.154 m to 0.012 m and left the
+    figure gliding. One offset, from the frame that dips lowest, keeps the clip's own bob.
     """
     action = rig.animation_data.action if rig.animation_data else None
-    first, last = 1, int(action.frame_range[1]) if action else 48
+    first, last = (int(action.frame_range[0]), int(action.frame_range[1])) if action else (1, 48)
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    offsets = {}
-    for frame in range(first, last + 1):
-        bpy.context.scene.frame_set(frame)
-        depsgraph.update()
+    for attempt in range(4):
         lowest = None
-        for obj in meshes:
-            evaluated = obj.evaluated_get(depsgraph)
-            matrix = evaluated.matrix_world
-            for vertex in evaluated.data.vertices:
-                height = (matrix @ vertex.co).z
-                if lowest is None or height < lowest:
-                    lowest = height
-        offsets[frame] = -lowest
-    rig.location.z = 0.0
-    for frame, offset in offsets.items():
-        rig.location.z = offset
-        rig.keyframe_insert(data_path="location", index=2, frame=frame)
-    values = sorted(offsets.values())
-    print("ground: %d frames, offset %.4f..%.4f m (median %.4f)"
-          % (len(offsets), values[0], values[-1], values[len(values) // 2]))
+        for frame in range(first, last + 1):
+            bpy.context.scene.frame_set(frame)
+            depsgraph.update()
+            for obj in meshes:
+                evaluated = obj.evaluated_get(depsgraph)
+                matrix = evaluated.matrix_world
+                for vertex in evaluated.data.vertices:
+                    height = (matrix @ vertex.co).z
+                    if lowest is None or height < lowest:
+                        lowest = height
+        print("ground: pass %d lowest point %.4f m" % (attempt + 1, lowest))
+        if abs(lowest) <= tolerance:
+            break
+        if not shift_clip_vertically(rig, -lowest):
+            print("ground: no hips location curve to shift; leaving the figure where it is")
+            break
     bpy.context.scene.frame_set(first)
+
+
+def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scale=False,
+                clearance=0.012, delete_covered=False, opening_margin=0.045):
+    """Fits the garments and pushes them off the skin instead of cutting the body.
+
+    MPFB's delete group removes the body under a garment, and the cut follows the garment's
+    outline - which tore the collar and left shards at the chest, and left automatic weights
+    nothing to hold the shoulders with. Keeping the body whole and moving the cloth 15 mm
+    outward along its own normals hides the skin inside opaque clothing without cutting
+    anything, so the neck, collar and shoulders stay intact.
+    """
+    HumanService = mpfb["HumanService"]
+    ClothesService = mpfb["ClothesService"]
+    Mhclo = mpfb["Mhclo"]
+    added = []
+    for mhclo_path in find_clothes(mpfb, names):
+        mhclo = Mhclo()
+        mhclo.load(mhclo_path)
+        clothes = HumanService.add_mhclo_asset(
+            mhclo_path, body, asset_type="Clothes", subdiv_levels=0, set_up_rigging=False
+        )
+        if clothes is None:
+            print("clothes: could not load %s" % mhclo_path)
+            continue
+        before = (min(v.co.z for v in clothes.data.vertices), max(v.co.z for v in clothes.data.vertices))
+        ClothesService.fit_clothes_to_human(clothes, body)
+        after = (min(v.co.z for v in clothes.data.vertices), max(v.co.z for v in clothes.data.vertices))
+        print("clothes: %s fit z %.3f..%.3f -> %.3f..%.3f (body z %.3f..%.3f)"
+              % (os.path.basename(mhclo_path), before[0], before[1], after[0], after[1],
+                 min(v.co.z for v in body.data.vertices), max(v.co.z for v in body.data.vertices)))
+        mesh = clothes.data
+        if fit_scale and min(v.co.z for v in mesh.vertices) > 0.50:
+            # The garment loads ~15% short on this body: every MPFB top tops out at 1.22-1.27 m
+            # while the body's shoulder line is 1.40 m, and fit_clothes_to_human leaves the
+            # vertices untouched. The garment is stretched about its own hem so its top reaches
+            # the shoulder line.
+            shoulder = shoulder_height(body)
+            top = max(v.co.z for v in mesh.vertices)
+            bottom = min(v.co.z for v in mesh.vertices)
+            centre_x = sum(v.co.x for v in mesh.vertices) / len(mesh.vertices)
+            centre_y = sum(v.co.y for v in mesh.vertices) / len(mesh.vertices)
+            factor = (shoulder - bottom) / (top - bottom) if top > bottom else 1.0
+            for vertex in mesh.vertices:
+                vertex.co.z = bottom + (vertex.co.z - bottom) * factor
+                vertex.co.x = centre_x + (vertex.co.x - centre_x) * factor
+                vertex.co.y = centre_y + (vertex.co.y - centre_y) * factor
+            print("clothes: %s stretched by %.3f to reach the shoulder line %.3f"
+                  % (os.path.basename(mhclo_path), factor, shoulder))
+        for vertex in mesh.vertices:
+            vertex.co = vertex.co + vertex.normal * offset
+        cleared = clear_garment(body, clothes, max(offset, clearance))
+        fix_garment_normals(body, clothes)
+        mesh.update()
+        print("clothes: %s cleared of the skin (%d vertices moved out)" % (
+            os.path.basename(mhclo_path), cleared))
+        if delete_covered:
+            # MPFB's own answer to poke-through: remove the body under the cloth. With the
+            # garments now reaching the shoulder line the cut lands at the collar instead of
+            # through the neck, which is what made the first attempt look ragged.
+            try:
+                group = "Delete." + os.path.basename(mhclo_path).replace(".mhclo", "")
+                ClothesService.create_new_delete_group(body, clothes, mhclo, group_name=group)
+                kept = keep_skin_under_openings(body, clothes, group, opening_margin)
+                print("clothes: %s kept the skin under every opening (%d body vertices put back)"
+                      % (os.path.basename(mhclo_path), kept))
+                mask = body.modifiers.new(group, "MASK")
+                mask.vertex_group = group
+                mask.invert_vertex_group = True
+                covered = sum(1 for vertex in body.data.vertices
+                              if any(g.group == body.vertex_groups[group].index for g in vertex.groups))
+                print("clothes: %s delete group created (%s, %d body vertices covered)"
+                      % (os.path.basename(mhclo_path), group, covered))
+            except Exception as problem:
+                print("clothes: no delete group for %s (%s)" % (os.path.basename(mhclo_path), problem))
+        if rig is not None and transfer_weights:
+            transfer_body_weights(body, clothes, rig)
+        elif rig is not None:
+            ClothesService.set_up_rigging(body, clothes, rig, mhclo)
+        added.append(clothes)
+        print("clothes: %s fitted, %d vertices, pushed out %.3f m"
+              % (os.path.basename(mhclo_path), len(mesh.vertices), offset))
+    return added
 
 
 def dress(mpfb, body, rig, names):
@@ -547,11 +655,19 @@ def bind_to_approved_rig(source_glb, meshes):
     body off the floor (which is what the first in-app render showed).
     """
     before = set(bpy.data.objects)
+    actions_before = set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=source_glb)
     imported = [o for o in bpy.data.objects if o not in before]
     armature = next((o for o in imported if o.type == "ARMATURE"), None)
     if armature is None:
         raise SystemExit("the approved asset carries no armature")
+    # The importer does not always leave the clip on the armature: it can land in
+    # bpy.data.actions with no owner. The imported action with the most curves is the clip.
+    action = armature.animation_data.action if armature.animation_data else None
+    if action is None:
+        candidates = [a for a in bpy.data.actions if a not in actions_before]
+        if candidates:
+            action = max(candidates, key=lambda a: len(a.fcurves))
     for obj in imported:
         if obj.type == "MESH":
             bpy.data.objects.remove(obj, do_unlink=True)
@@ -561,6 +677,22 @@ def bind_to_approved_rig(source_glb, meshes):
     armature.select_set(True)
     bpy.context.view_layer.objects.active = armature
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    # The approved asset carries its own floor offset on the armature object. A skinned mesh is
+    # written in the armature's space and the node transform is applied again on top, so that
+    # offset lands twice: the feet exported 0.92 m under the floor while Blender measured them at
+    # zero. The offset is zeroed here and put into the hips curve instead.
+    rig_offset = armature.location.copy()
+    armature.location = (0.0, 0.0, 0.0)
+    print("rig: armature offset %s zeroed, the clip carries the floor" % (tuple(round(v, 3) for v in rig_offset),))
+    # The approved clip is the reason to keep this armature at all, and parenting the new
+    # meshes replaces the armature's action with a fresh empty one (exported as
+    # "Human.rigAction" with every rotation channel constant, which is a stride of 0.000 m).
+    # The imported action is put back explicitly.
+    if action is not None:
+        armature.animation_data_create()
+        armature.animation_data.action = action
+        print("rig: clip %s restored (%d curves, range %s)"
+              % (action.name, len(action.fcurves), tuple(round(v, 2) for v in action.frame_range)))
     print("rig: bound %d meshes to the approved armature (%d bones)"
           % (len(meshes), len(armature.data.bones)))
     return armature
@@ -691,7 +823,12 @@ def main():
     print("triangles: %d before, %d after (ratio %.3f)" % (triangles_before, triangles_after, ratio))
 
     if args.keep_body_whole:
-        if args.mpdf_rig:
+        if args.rig_source:
+            # The approved armature carries the approved clip. A freshly built MPFB rig has the
+            # same 52 bones at different rest positions, so the same clip either lifts the body
+            # off the floor or, once the rotation curves are honoured, throws it apart.
+            rig = bind_to_approved_rig(args.rig_source, [body] + clothes)
+        elif args.mpdf_rig:
             rig = whole_rig
         else:
             drop_empty_groups(body)
@@ -712,7 +849,7 @@ def main():
             clothes = []
             print("clothes: joined into the body mesh (%d triangles)"
                   % sum(len(p.vertices) - 2 for p in body.data.polygons))
-        if args.clip_source:
+        if args.clip_source and not args.rig_source:
             copy_action(args.clip_source, rig)
         ground_rig(rig, [body] + clothes)
     elif args.rig_source:
@@ -720,7 +857,7 @@ def main():
     else:
         drop_empty_groups(body)
         rig = add_rig(mpfb, body)
-        if args.clip_source:
+        if args.clip_source and not args.rig_source:
             copy_action(args.clip_source, rig)
         ground_rig(rig, [body] + clothes)
 
