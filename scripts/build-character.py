@@ -38,10 +38,15 @@ def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True, help="GLB to write")
     parser.add_argument("--clip-source", default="", help="GLB to copy the walk action from")
+    parser.add_argument("--rig-source", default="", help="GLB whose armature and clip are kept")
+    parser.add_argument("--keep-body-whole", action="store_true",
+                        help="Fatten the garments instead of cutting the body under them")
+    parser.add_argument("--garment-offset", type=float, default=0.015,
+                        help="Metres the garment is pushed outward along its normals")
     parser.add_argument("--target-triangles", type=int, default=19_000)
     parser.add_argument("--no-clothes", action="store_true", help="build the body alone")
     parser.add_argument("--skin", default="0.52,0.36,0.29", help="skin base colour, linear")
-    parser.add_argument("--cloth", default="0.075,0.070,0.064", help="cloth base colour, linear")
+    parser.add_argument("--cloth", default="0.115,0.108,0.098", help="cloth base colour, linear")
     return parser.parse_args(argv)
 
 
@@ -98,36 +103,6 @@ def make_body(mpfb):
     body = HumanService.create_human(macro_detail_dict=MACRO)
     ObjectService.activate_blender_object(body)
     return body
-
-
-def smooth_group(body, group, iterations=4):
-    """Averages a vertex group's weights over each vertex's neighbours, in place.
-
-    The delete group follows the garment's outline vertex by vertex, and a mask on a ragged
-    outline cuts a ragged collar. Blender's own vertex-group smooth operator refuses to run
-    without a UI context, so the averaging is done here.
-    """
-    index = group.index
-    neighbours = [[] for _ in body.data.vertices]
-    for edge in body.data.edges:
-        a, b = edge.vertices
-        neighbours[a].append(b)
-        neighbours[b].append(a)
-    weights = {}
-    for vertex in body.data.vertices:
-        for membership in vertex.groups:
-            if membership.group == index:
-                weights[vertex.index] = membership.weight
-                break
-    for _ in range(iterations):
-        updated = {}
-        for vertex_index, weight in weights.items():
-            around = [weights.get(other, 0.0) for other in neighbours[vertex_index]]
-            updated[vertex_index] = (weight + sum(around)) / (1 + len(around)) if around else weight
-        weights = {index_: value for index_, value in updated.items() if value > 0.01}
-    group.remove([vertex.index for vertex in body.data.vertices])
-    for vertex_index, weight in weights.items():
-        group.add([vertex_index], weight, "REPLACE")
 
 
 def hide_helpers(body):
@@ -220,6 +195,77 @@ def find_clothes(mpfb, wanted):
     return found
 
 
+def dress_whole(mpfb, body, rig, names, offset):
+    """Fits the garments and pushes them off the skin instead of cutting the body.
+
+    MPFB's delete group removes the body under a garment, and the cut follows the garment's
+    outline - which tore the collar and left shards at the chest, and left automatic weights
+    nothing to hold the shoulders with. Keeping the body whole and moving the cloth 15 mm
+    outward along its own normals hides the skin inside opaque clothing without cutting
+    anything, so the neck, collar and shoulders stay intact.
+    """
+    HumanService = mpfb["HumanService"]
+    ClothesService = mpfb["ClothesService"]
+    Mhclo = mpfb["Mhclo"]
+    added = []
+    for mhclo_path in find_clothes(mpfb, names):
+        mhclo = Mhclo()
+        mhclo.load(mhclo_path)
+        clothes = HumanService.add_mhclo_asset(
+            mhclo_path, body, asset_type="Clothes", subdiv_levels=0, set_up_rigging=False
+        )
+        if clothes is None:
+            print("clothes: could not load %s" % mhclo_path)
+            continue
+        ClothesService.fit_clothes_to_human(clothes, body)
+        mesh = clothes.data
+        for vertex in mesh.vertices:
+            vertex.co = vertex.co + vertex.normal * offset
+        mesh.update()
+        if rig is not None:
+            ClothesService.set_up_rigging(body, clothes, rig, mhclo)
+        added.append(clothes)
+        print("clothes: %s fitted, %d vertices, pushed out %.3f m"
+              % (os.path.basename(mhclo_path), len(mesh.vertices), offset))
+    return added
+
+
+def ground_rig(rig, meshes):
+    """Keeps the lowest point of the posed figure on the floor through the whole clip.
+
+    The approved clip's root translation is authored against the approved rig's rest pose, so
+    played on a freshly built rig it lifts the figure about a metre above the floor, and the
+    leg lengths differ enough that a single offset still leaves the planted foot up to 12 cm in
+    the air on other frames. Each frame's lowest posed vertex is measured and the armature is
+    moved down by that amount on that frame, so the figure stays on the floor throughout
+    without touching the clip's own channels.
+    """
+    action = rig.animation_data.action if rig.animation_data else None
+    first, last = 1, int(action.frame_range[1]) if action else 48
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    offsets = {}
+    for frame in range(first, last + 1):
+        bpy.context.scene.frame_set(frame)
+        depsgraph.update()
+        lowest = None
+        for obj in meshes:
+            evaluated = obj.evaluated_get(depsgraph)
+            matrix = evaluated.matrix_world
+            for vertex in evaluated.data.vertices:
+                height = (matrix @ vertex.co).z
+                if lowest is None or height < lowest:
+                    lowest = height
+        offsets[frame] = -lowest
+    rig.location.z = 0.0
+    for frame, offset in offsets.items():
+        rig.location.z = offset
+        rig.keyframe_insert(data_path="location", index=2, frame=frame)
+    values = sorted(offsets.values())
+    print("ground: %d frames, offset %.4f..%.4f m (median %.4f)"
+          % (len(offsets), values[0], values[-1], values[len(values) // 2]))
+    bpy.context.scene.frame_set(first)
+
+
 def dress(mpfb, body, rig, names):
     """Fits real clothing geometry to the body and rigs it.
 
@@ -242,7 +288,8 @@ def dress(mpfb, body, rig, names):
             print("clothes: could not load %s" % mhclo_path)
             continue
         ClothesService.fit_clothes_to_human(clothes, body)
-        ClothesService.set_up_rigging(body, clothes, rig, mhclo)
+        if rig is not None:
+            ClothesService.set_up_rigging(body, clothes, rig, mhclo)
         # The assets carry no delete group of their own, so the body's skin is drawn wherever
         # it is tighter than the cloth and the garment shows as patches. This works out which
         # body vertices the garment covers and records them as a delete group, and
@@ -269,10 +316,6 @@ def dress(mpfb, body, rig, names):
             print("clothes: %s kept the neck (%d vertices put back)" % (delete_group, removed))
             # The mask that uses the group, added here rather than through update_delete_group:
             # that helper only acts on a group the asset file already names.
-            # The boundary is smoothed before it becomes a mask: the group follows the
-            # garment's outline vertex by vertex, and a mask on a ragged outline cuts a ragged
-            # collar. Smoothing the group moves the cut onto a clean line.
-            smooth_group(body, group, iterations=4)
             mask = body.modifiers.new(delete_group, "MASK")
             mask.vertex_group = delete_group
             mask.invert_vertex_group = True
@@ -290,6 +333,33 @@ def dress(mpfb, body, rig, names):
 # --------------------------------------------------------------------------------------------
 # Animation
 # --------------------------------------------------------------------------------------------
+
+
+def bind_to_approved_rig(source_glb, meshes):
+    """Keeps the approved asset's armature and clip and binds the new geometry to it.
+
+    The clip's root translation is authored against that rig's rest pose; a freshly built MPFB
+    rig has the same 52 mixamorig bones at different rest positions, so the same clip lifts the
+    body off the floor (which is what the first in-app render showed).
+    """
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=source_glb)
+    imported = [o for o in bpy.data.objects if o not in before]
+    armature = next((o for o in imported if o.type == "ARMATURE"), None)
+    if armature is None:
+        raise SystemExit("the approved asset carries no armature")
+    for obj in imported:
+        if obj.type == "MESH":
+            bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    for mesh in meshes:
+        mesh.select_set(True)
+    armature.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    print("rig: bound %d meshes to the approved armature (%d bones)"
+          % (len(meshes), len(armature.data.bones)))
+    return armature
 
 
 def copy_action(source_glb, rig):
@@ -370,14 +440,20 @@ def main():
     # mask has been applied ("Cannot refit as we are not inside") and refuses a decimated body
     # as well, so the clothes can only be fitted to the pristine base mesh. Decimating after
     # the fit moves the skin under the garments and the body pokes through them.
-    rig = add_rig(mpfb, body)
-    bones = [bone.name for bone in rig.data.bones]
-    print("rig: %d bones, mixamorig=%d" % (len(bones), sum(1 for b in bones if b.startswith("mixamorig:"))))
+    rig = None
+    if rig is not None:
+        bones = [bone.name for bone in rig.data.bones]
+        print("rig: %d bones, mixamorig=%d"
+              % (len(bones), sum(1 for b in bones if b.startswith("mixamorig:"))))
 
     # One shirt and one pair of trousers: two pieces that cover different parts of the body.
     # Three garments at once (a full suit on top of a shirt on top of trousers) overlapped each
     # other and rendered as patches and stripes.
-    clothes = dress(mpfb, body, rig, DRESS_LIST)
+    if args.keep_body_whole:
+        rig = add_rig(mpfb, body)
+        clothes = dress_whole(mpfb, body, rig, DRESS_LIST, args.garment_offset)
+    else:
+        clothes = dress(mpfb, body, None, DRESS_LIST)
     for garment in clothes:
         garment.data.materials.clear()
         garment.data.materials.append(code_material("wolf_garment", cloth, 0.92))
@@ -392,7 +468,15 @@ def main():
     triangles_after, ratio = decimate_to(body, args.target_triangles)
     print("triangles: %d before, %d after (ratio %.3f)" % (triangles_before, triangles_after, ratio))
 
-    copy_action(args.clip_source, rig)
+    if args.keep_body_whole:
+        if args.clip_source:
+            copy_action(args.clip_source, rig)
+        ground_rig(rig, [body] + clothes)
+    elif args.rig_source:
+        rig = bind_to_approved_rig(args.rig_source, [body] + clothes)
+    else:
+        rig = add_rig(mpfb, body)
+        copy_action(args.clip_source, rig)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     # Only the body, its garments and the rig travel in the file. MPFB leaves helper objects
