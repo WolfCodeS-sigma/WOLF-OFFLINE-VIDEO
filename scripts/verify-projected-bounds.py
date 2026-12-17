@@ -131,6 +131,36 @@ def project(points, view, projection, root):
     return np.array([screen_y.min(), screen_y.max(), screen_x.min(), screen_x.max()])
 
 
+# The acceptance bounds in force (R-7.6 height, R-7.3 right third, feet inside the frame,
+# width). They are the same numbers CharacterFrameBounds holds for the app; this script only
+# measures on the character's own vertices instead of a bounding box or a brightness mask.
+MIN_HEIGHT, MAX_HEIGHT = 0.40, 0.80
+MIN_CENTRE_X, MAX_CENTRE_X = 0.50, 0.86
+MIN_BOTTOM, MAX_BOTTOM = 0.72, 0.99
+MAX_WIDTH = 0.50
+
+
+def violations(bounds):
+    """Every way a frame's [top, bottom, left, right] breaks the acceptance bounds."""
+    top, bottom, left, right = bounds
+    height = bottom - top
+    centre = (left + right) / 2.0
+    width = right - left
+    reasons = []
+    if not MIN_HEIGHT <= height <= MAX_HEIGHT:
+        reasons.append('height %.3f not in %.2f..%.2f' % (height, MIN_HEIGHT, MAX_HEIGHT))
+    if not MIN_CENTRE_X <= centre <= MAX_CENTRE_X:
+        reasons.append('centreX %.3f not in %.2f..%.2f' % (centre, MIN_CENTRE_X, MAX_CENTRE_X))
+    if not MIN_BOTTOM <= bottom <= MAX_BOTTOM:
+        reasons.append('bottom %.3f not in %.2f..%.2f' % (bottom, MIN_BOTTOM, MAX_BOTTOM))
+    if width >= MAX_WIDTH:
+        reasons.append('width %.3f not below %.2f' % (width, MAX_WIDTH))
+    if left < 0.0 or right > 1.0 or top < 0.0 or bottom > 1.0:
+        reasons.append('bounds leave the frame (left %.3f right %.3f top %.3f bottom %.3f)'
+                       % (left, right, top, bottom))
+    return reasons
+
+
 def main():
     glb_path, manifest_path = sys.argv[1], sys.argv[2]
     gltf, data, base = load_glb(glb_path)
@@ -176,6 +206,24 @@ def main():
     print('frames where the box is smaller than the mesh: %d of %d' % (understates, count))
     print('worst amount the box understates the mesh: top %.4f bottom %.4f left %.4f right %.4f'
           % (worst['top'], worst['bottom'], worst['left'], worst['right']))
+    if '--assert' in sys.argv:
+        failures = []
+        for frame in range(count):
+            seconds = (frame / fps) % duration if duration > 0 else 0.0
+            points = skinned_positions(gltf, data, base, seconds)
+            values = matrices[frame]
+            view = np.array(values[0:16]).reshape(4, 4).T
+            projection = np.array(values[16:32]).reshape(4, 4).T
+            root = np.array(values[32:48]).reshape(4, 4).T
+            reasons = violations(project(scoped_points := points, view, projection, root))
+            if reasons:
+                failures.append((frame, reasons))
+        if failures:
+            print('FAIL: %d of %d frames break the acceptance bounds' % (len(failures), count))
+            for frame, reasons in failures[:5]:
+                print('  frame %d: %s' % (frame, ' · '.join(reasons)))
+            return 1
+        print('PASS: all %d frames sit inside the acceptance bounds' % count)
     if '--json' in sys.argv:
         print(json.dumps({'understates': understates, 'frames': count, 'worst': worst}))
     return 0

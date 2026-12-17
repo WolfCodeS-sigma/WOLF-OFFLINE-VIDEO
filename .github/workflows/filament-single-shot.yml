@@ -141,6 +141,31 @@ jobs:
           ls -la evidence || true
           df -h / || true
 
+      - name: Measure the character's framing from its own vertices
+        # The framing gate. Filament's bounding box for a skinned renderable is the rest pose's
+        # box carried by the model transform, so it cannot say where the animated figure landed;
+        # this recomputes the projection from the GLB's vertices with the same skinning the GPU
+        # does, using the camera and root matrices the shot recorded, and fails the job on the
+        # approved bounds (R-7.6, R-7.3, feet inside the frame). Mostafa approved this instrument
+        # on 17/12 with the bounds unchanged.
+        if: always()
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          manifests=(evidence/*.render_manifest.json)
+          if [[ ${#manifests[@]} -eq 0 ]]; then
+            echo "no render manifest in the evidence directory" >&2
+            exit 1
+          fi
+          python3 -m pip install --quiet numpy
+          status=0
+          for manifest in "${manifests[@]}"; do
+            echo "== $manifest"
+            python3 scripts/verify-projected-bounds.py \
+              app/src/main/assets/character/wolf-character-walk.glb "$manifest" --assert || status=1
+          done
+          exit $status
+
       - name: Print the Filament log lines
         if: always()
         run: |
