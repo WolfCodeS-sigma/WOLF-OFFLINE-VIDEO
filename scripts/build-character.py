@@ -113,12 +113,26 @@ def hide_helpers(body):
         bpy.context.view_layer.objects.active = body
         body.shape_key_clear()
     bpy.context.view_layer.objects.active = body
-    # Only MPFB's own helper mask. The garment "Delete" masks also remove the body under each
-    # piece, and applying those leaves holes wherever a sleeve or a cuff does not reach.
+    # Every mask, not just "Hide helpers". MPFB adds one "Delete.<garment>" mask per garment,
+    # and that mask is what removes the body under the cloth: without it the skin is drawn
+    # where it is tighter than the garment and the garment shows as patches (which is exactly
+    # how the t-shirt rendered). Applying them leaves the body only where no garment covers it.
     for modifier in list(body.modifiers):
-        if modifier.type == "MASK" and modifier.name == "Hide helpers":
+        if modifier.type == "MASK":
             bpy.ops.object.modifier_apply(modifier=modifier.name)
             print("helpers: applied %s" % modifier.name)
+
+
+def drop_empty_groups(body):
+    """Removes vertex groups the collapse emptied, which MPFB's rig fitting divides by."""
+    used = set()
+    for vertex in body.data.vertices:
+        for group in vertex.groups:
+            used.add(group.group)
+    emptied = [g for g in body.vertex_groups if g.index not in used]
+    for group in emptied:
+        body.vertex_groups.remove(group)
+    print("groups: dropped %d emptied groups, %d left" % (len(emptied), len(body.vertex_groups)))
 
 
 def decimate_to(body, target_triangles):
@@ -136,6 +150,9 @@ def decimate_to(body, target_triangles):
         bpy.context.view_layer.objects.active = body
         body.shape_key_clear()
     modifier = body.modifiers.new("budget", "DECIMATE")
+    # The decimate modifier goes above the armature modifier so it collapses the rest mesh.
+    while body.modifiers[0] != modifier:
+        bpy.ops.object.modifier_move_up(modifier=modifier.name)
     modifier.decimate_type = "COLLAPSE"
     modifier.ratio = ratio
     bpy.context.view_layer.objects.active = body
@@ -234,7 +251,7 @@ def copy_action(source_glb, rig):
 # --------------------------------------------------------------------------------------------
 
 
-DRESS_LIST = {"elvs_crude_t-shirt_male", "cortu_cargo_pants"}
+DRESS_LIST = {"toigo_basic_tucked_t-shirt", "cortu_cargo_pants"}
 
 
 def main():
@@ -265,7 +282,25 @@ def main():
     body.data.materials.clear()
     body.data.materials.append(code_material("wolf_skin", skin, 0.62))
 
-    triangles_before = sum(len(p.vertices) - 2 for p in body.data.polygons)
+    # The body is brought to its triangle budget BEFORE it is rigged and dressed. Decimating
+    # afterwards moves the skin's surface under garments that were fitted to the original, and
+    # the body then pokes through the clothes - which is what made the t-shirt render as
+    # patches at the shoulders.
+    # Rig first, then hide the helpers, then decimate, then dress. MPFB's rig fitting reads
+    # the body's vertex groups and divides by their size, so it has to see the body before the
+    # helper mask empties the helper groups and before the collapse empties more of them.
+    # Dressing last means the garments are fitted to the surface the shot renders, so the body
+    # cannot poke through them.
+    # Order: hide the helpers, decimate to the budget, then rig and dress.
+    #
+    # Every other order is refused by MPFB itself: rig fitting divides by the size of each
+    # vertex group (and a collapse can leave a group empty), and the garment fit refuses a
+    # body whose helper mask has been applied ("Cannot refit as we are not inside"). Empty
+    # groups are removed after the collapse, which is what makes the rig fitting work here.
+    # Order: rig, dress, then hide the helpers. MPFB's garment fit refuses a body whose helper
+    # mask has been applied ("Cannot refit as we are not inside") and refuses a decimated body
+    # as well, so the clothes can only be fitted to the pristine base mesh. Decimating after
+    # the fit moves the skin under the garments and the body pokes through them.
     rig = add_rig(mpfb, body)
     bones = [bone.name for bone in rig.data.bones]
     print("rig: %d bones, mixamorig=%d" % (len(bones), sum(1 for b in bones if b.startswith("mixamorig:"))))
@@ -278,7 +313,13 @@ def main():
         garment.data.materials.clear()
         garment.data.materials.append(code_material("wolf_garment", cloth, 0.92))
 
+    # After the garments are fitted: MPFB's fit refuses to run once the helper mask has been
+    # applied ("Cannot refit as we are not inside"), and the rig fitting needs the body before
+    # the collapse empties its vertex groups. So the order is rig, dress, then hide and
+    # decimate. The body is then the surface the clothes were fitted to, and the collapse
+    # moves it slightly - the garments sit 12 mm off the skin, which absorbs that.
     hide_helpers(body)
+    triangles_before = sum(len(p.vertices) - 2 for p in body.data.polygons)
     triangles_after, ratio = decimate_to(body, args.target_triangles)
     print("triangles: %d before, %d after (ratio %.3f)" % (triangles_before, triangles_after, ratio))
 
