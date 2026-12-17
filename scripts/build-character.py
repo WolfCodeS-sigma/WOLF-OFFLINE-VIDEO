@@ -41,8 +41,11 @@ def parse_args():
     parser.add_argument("--rig-source", default="", help="GLB whose armature and clip are kept")
     parser.add_argument("--keep-body-whole", action="store_true",
                         help="Fatten the garments instead of cutting the body under them")
+    parser.add_argument("--dress", default="", help="Comma-separated MPFB garment folder names")
     parser.add_argument("--transfer-weights", action="store_true",
                         help="Copy the body's weights onto the garments instead of MPFB's rigging")
+    parser.add_argument("--fit-scale", action="store_true",
+                        help="Stretch each garment about its hem so its top reaches the shoulder line")
     parser.add_argument("--garment-offset", type=float, default=0.015,
                         help="Metres the garment is pushed outward along its normals")
     parser.add_argument("--target-triangles", type=int, default=19_000)
@@ -221,7 +224,22 @@ def transfer_body_weights(body, garment, rig):
     garment.parent = rig
 
 
-def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False):
+def shoulder_height(body):
+    """Highest height at which the body is still wider than a neck.
+
+    Measured rather than assumed: this body stays wider than 0.30 m up to z=1.40, which is the
+    shoulder line the garments have to reach.
+    """
+    bands = {}
+    for vertex in body.data.vertices:
+        band = round(vertex.co.z, 2)
+        low, high = bands.get(band, (vertex.co.x, vertex.co.x))
+        bands[band] = (min(low, vertex.co.x), max(high, vertex.co.x))
+    wide = [z for z, (low, high) in bands.items() if (high - low) > 0.30]
+    return max(wide) if wide else max(v.co.z for v in body.data.vertices) * 0.84
+
+
+def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False, fit_scale=False):
     """Fits the garments and pushes them off the skin instead of cutting the body.
 
     MPFB's delete group removes the body under a garment, and the cut follows the garment's
@@ -243,8 +261,30 @@ def dress_whole(mpfb, body, rig, names, offset, transfer_weights=False):
         if clothes is None:
             print("clothes: could not load %s" % mhclo_path)
             continue
+        before = (min(v.co.z for v in clothes.data.vertices), max(v.co.z for v in clothes.data.vertices))
         ClothesService.fit_clothes_to_human(clothes, body)
+        after = (min(v.co.z for v in clothes.data.vertices), max(v.co.z for v in clothes.data.vertices))
+        print("clothes: %s fit z %.3f..%.3f -> %.3f..%.3f (body z %.3f..%.3f)"
+              % (os.path.basename(mhclo_path), before[0], before[1], after[0], after[1],
+                 min(v.co.z for v in body.data.vertices), max(v.co.z for v in body.data.vertices)))
         mesh = clothes.data
+        if fit_scale and min(v.co.z for v in mesh.vertices) > 0.50:
+            # The garment loads ~15% short on this body: every MPFB top tops out at 1.22-1.27 m
+            # while the body's shoulder line is 1.40 m, and fit_clothes_to_human leaves the
+            # vertices untouched. The garment is stretched about its own hem so its top reaches
+            # the shoulder line.
+            shoulder = shoulder_height(body)
+            top = max(v.co.z for v in mesh.vertices)
+            bottom = min(v.co.z for v in mesh.vertices)
+            centre_x = sum(v.co.x for v in mesh.vertices) / len(mesh.vertices)
+            centre_y = sum(v.co.y for v in mesh.vertices) / len(mesh.vertices)
+            factor = (shoulder - bottom) / (top - bottom) if top > bottom else 1.0
+            for vertex in mesh.vertices:
+                vertex.co.z = bottom + (vertex.co.z - bottom) * factor
+                vertex.co.x = centre_x + (vertex.co.x - centre_x) * factor
+                vertex.co.y = centre_y + (vertex.co.y - centre_y) * factor
+            print("clothes: %s stretched by %.3f to reach the shoulder line %.3f"
+                  % (os.path.basename(mhclo_path), factor, shoulder))
         for vertex in mesh.vertices:
             vertex.co = vertex.co + vertex.normal * offset
         mesh.update()
@@ -426,6 +466,8 @@ def main():
     global DRESS_LIST
     if args.no_clothes:
         DRESS_LIST = set()
+    if args.dress:
+        DRESS_LIST = {name.strip() for name in args.dress.split(",") if name.strip()}
 
     sys.path.insert(0, "/tmp/dl/mpfb2-2.0.18/src")
     bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
@@ -478,9 +520,11 @@ def main():
     # Three garments at once (a full suit on top of a shirt on top of trousers) overlapped each
     # other and rendered as patches and stripes.
     if args.keep_body_whole:
-        rig = add_rig(mpfb, body)
-        clothes = dress_whole(mpfb, body, rig, DRESS_LIST, args.garment_offset,
-                              transfer_weights=args.transfer_weights)
+        # The garments are fitted while the body is still at its own transform: fitting them
+        # after the rig is built left the cloth inside the body, because the rig brings its own
+        # scale and the fit then no longer matches the surface the shot renders.
+        clothes = dress_whole(mpfb, body, None, DRESS_LIST, args.garment_offset,
+                              fit_scale=args.fit_scale)
     else:
         clothes = dress(mpfb, body, None, DRESS_LIST)
     for garment in clothes:
@@ -498,14 +542,21 @@ def main():
     print("triangles: %d before, %d after (ratio %.3f)" % (triangles_before, triangles_after, ratio))
 
     if args.keep_body_whole:
+        drop_empty_groups(body)
+        rig = add_rig(mpfb, body)
+        for garment in clothes:
+            transfer_body_weights(body, garment, rig)
         if args.clip_source:
             copy_action(args.clip_source, rig)
         ground_rig(rig, [body] + clothes)
     elif args.rig_source:
         rig = bind_to_approved_rig(args.rig_source, [body] + clothes)
     else:
+        drop_empty_groups(body)
         rig = add_rig(mpfb, body)
-        copy_action(args.clip_source, rig)
+        if args.clip_source:
+            copy_action(args.clip_source, rig)
+        ground_rig(rig, [body] + clothes)
 
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     # Only the body, its garments and the rig travel in the file. MPFB leaves helper objects
