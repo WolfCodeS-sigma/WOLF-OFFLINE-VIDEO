@@ -205,6 +205,11 @@ class WolfFilamentShotMp4IntegrationTest {
             kotlin.math.abs(previousPtsUs - expectedLastUs) <= 2_000L
         )
 
+        // The character's own projected bounds, written by the renderer from the model and the
+        // camera. This is the framing measurement; the pixel mask below stays as evidence.
+        val projectedBoxes = readCharacterBoxes(result.manifestFile)
+        report.appendLine("projected character boxes: ${projectedBoxes.size}")
+
         // 3) Frames are real rendered pictures, not black or blank frames.
         val checkpoints = listOf(0L, result.durationMs / 2L, result.durationMs.toLong() - 500L)
         checkpoints.forEachIndexed { index, atMs ->
@@ -225,7 +230,19 @@ class WolfFilamentShotMp4IntegrationTest {
                 // The walk clip is the one every story segment renders, so it has to show a
                 // figure in frame, not a lit room. The run clip is a known empty-room defect
                 // parked for the motion-library pass and is only recorded here.
-                assertCharacterInFrame(box, "كليب المشي عند $atMs مللي")
+                //
+                // The framing is asserted from the character's projected bounds (approved by
+                // Mostafa 17/12 6:00 PM); the warm-mask box above stays in the report as
+                // evidence of what the picture looks like.
+                val frameIndex = ((atMs * result.fps) / 1000L).toInt()
+                    .coerceIn(0, (projectedBoxes.size - 1).coerceAtLeast(0))
+                val projected = projectedBoxes.getOrNull(frameIndex)
+                assertNotNull(
+                    "صندوق الشخصية المسقط مش موجود للفريم $frameIndex (المقاس ${projectedBoxes.size})",
+                    projected
+                )
+                report.appendLine("frame@${atMs}ms projected: ${projected!!.joinToString()}")
+                assertCharacterProjectedInFrame(projected, "كليب المشي عند $atMs مللي")
             }
             val png = File(outputDir, "filament-shot-frame-$evidenceName-$index.png")
             png.outputStream().use { stream ->

@@ -96,6 +96,9 @@ internal object WolfFilamentShotExporter {
     private const val CHARACTER_MATERIAL_ASSET = "materials/wolf_character.filamat"
     private const val TAG = "WolfFilamentShot"
 
+    /** The last shot's per-frame character boxes, carried from the renderer into the manifest. */
+    private var lastCharacterBoxes: List<FloatArray> = emptyList()
+
     fun dimensionsFor(aspectRatio: String): Pair<Int, Int> =
         if (aspectRatio == "16:9") 1920 to 1080 else 1080 to 1920
 
@@ -173,7 +176,8 @@ internal object WolfFilamentShotExporter {
 
         val manifest = File(outputDir, name.removeSuffix(".mp4") + ".render_manifest.json")
         manifest.writeText(
-            buildManifest(spec, width, height, fps, frameCount, output.length(), renderedFrames),
+            buildManifest(spec, width, height, fps, frameCount, output.length(), renderedFrames,
+                lastCharacterBoxes),
             Charsets.UTF_8
         )
 
@@ -289,6 +293,9 @@ internal object WolfFilamentShotExporter {
                 onFrame(frame + 1)
             }
 
+            // The character's projected bounds have to be taken off the renderer before it
+            // goes down; they are what the shot's manifest carries for the acceptance test.
+            lastCharacterBoxes = renderer.characterBoxes()
             // The renderer owns the engine; it goes down before the stream ends so the
             // codec finishes draining without the driver thread still rendering.
             renderer.release()
@@ -643,7 +650,8 @@ internal object WolfFilamentShotExporter {
         fps: Int,
         frameCount: Int,
         byteSize: Long,
-        renderedFrames: Int
+        renderedFrames: Int,
+        characterBoxes: List<FloatArray>
     ): String {
         val endMs = frameCount * 1000L / fps
         return buildString {
@@ -665,7 +673,14 @@ internal object WolfFilamentShotExporter {
             appendLine("  \"height\": $height,")
             appendLine("  \"byte_size\": $byteSize,")
             appendLine("  \"seed\": ${spec.seed},")
-            appendLine("  \"possession_point\": null")
+            appendLine("  \"possession_point\": null,")
+            // Where the character's own geometry landed, per frame: [top, bottom, left, right]
+            // as fractions of the frame, projected from the model bounds through the shot's
+            // camera. The acceptance test reads these instead of a brightness mask, which
+            // could not follow a figure wearing the approved dark garment.
+            appendLine("  \"character_boxes\": [" + characterBoxes.joinToString(",") { box ->
+                "[%.6f,%.6f,%.6f,%.6f]".format(box[0], box[1], box[2], box[3])
+            } + "]")
             appendLine("}")
         }
     }

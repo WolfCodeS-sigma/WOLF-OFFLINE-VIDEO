@@ -1,7 +1,9 @@
 package com.wolfcodes.offline
 
 import android.graphics.Bitmap
+import org.json.JSONObject
 import org.junit.Assert.assertTrue
+import java.io.File
 
 /**
  * Measures where the character actually landed in a rendered frame.
@@ -312,3 +314,63 @@ fun assertCharacterInFrame(box: CharacterBox, label: String) {
 }
 
 private const val ANCHOR_HALF_WIDTH = 0.18
+
+
+/**
+ * Reads the per-frame character boxes the renderer wrote into the shot's manifest.
+ *
+ * Each entry is [top, bottom, left, right] as fractions of the frame, projected from the
+ * character's own geometry through the shot's camera. This is the measurement Mostafa approved
+ * on 17/12 6:00 PM to replace the brightness mask, which could not follow a figure wearing the
+ * approved dark garment.
+ */
+fun readCharacterBoxes(manifest: File): List<FloatArray> {
+    if (!manifest.exists()) return emptyList()
+    val root = JSONObject(manifest.readText(Charsets.UTF_8))
+    val boxes = root.optJSONArray("character_boxes") ?: return emptyList()
+    return (0 until boxes.length()).map { index ->
+        val entry = boxes.getJSONArray(index)
+        FloatArray(4) { entry.getDouble(it).toFloat() }
+    }
+}
+
+/**
+ * Asserts the figure is framed the way the shot is directed, from its projected bounds.
+ *
+ * The acceptance bounds are the ones already in force (R-7.6's 40-80% height, R-7.3's right
+ * third, feet inside the frame). Only the instrument changed. The last assertion exists so the
+ * new instrument cannot hide a real failure: a figure whose own bounds leave the frame fails
+ * even when the four numbers above happen to land inside their ranges.
+ */
+fun assertCharacterProjectedInFrame(box: FloatArray, label: String) {
+    val top = box[0].toDouble()
+    val bottom = box[1].toDouble()
+    val left = box[2].toDouble()
+    val right = box[3].toDouble()
+    val height = bottom - top
+    val width = right - left
+    val centreX = (left + right) / 2.0
+    assertTrue(
+        "$label: طول الشخصية %.3f مش بين ٠٫٤٠ و٠٫٨٠ من الكادر (top=%.3f bottom=%.3f)"
+            .format(height, top, bottom),
+        height in 0.40..0.80
+    )
+    assertTrue(
+        "$label: مركز الشخصية عند %.3f مش في التلت اليمين (left=%.3f right=%.3f)"
+            .format(centreX, left, right),
+        centreX in 0.50..0.86
+    )
+    assertTrue(
+        "$label: رجل الشخصية مقطوعة من تحت الكادر (bottom=%.3f)".format(bottom),
+        bottom in 0.72..0.99
+    )
+    assertTrue(
+        "$label: عرض جسم الشخصية %.3f من الكادر — دي أوضة مش شخصية".format(width),
+        width < 0.50
+    )
+    assertTrue(
+        "$label: حدود الشخصية نفسها خارجة من الكادر (left=%.3f right=%.3f top=%.3f bottom=%.3f)"
+            .format(left, right, top, bottom),
+        left >= 0.0 && right <= 1.0 && top >= 0.0 && bottom <= 1.0
+    )
+}

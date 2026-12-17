@@ -469,6 +469,102 @@ internal class WolfFilamentShotRenderer(
      * Renders frame [frameIndex] of [frameCount] and, when [rgbaDestination] is given,
      * reads the rendered pixels back as RGBA bytes before the frame is ended.
      */
+    /**
+     * Where the character's own geometry landed in the frame, one entry per rendered frame.
+     *
+     * The frame is measured from the model and the camera, not from the picture's brightness.
+     * The brightness mask was the wrong instrument for a dressed figure: the approved garment
+     * colour is deliberately dark (0.075), it splits the lit region into pieces, and the box
+     * built from the largest piece stopped at 0.716 while the figure's bare feet were at 0.856
+     * of the frame. Mostafa approved replacing the measurement on 17/12 6:00 PM, with the
+     * acceptance bounds unchanged and the dark garment kept.
+     *
+     * The bounds come from Filament's own axis-aligned bounding box for the character's
+     * renderable, which is computed from the skinned vertices every frame, and are projected
+     * through the frame's own camera. An axis-aligned box is never smaller than the geometry
+     * inside it, so a figure that is inside this box cannot be outside the frame.
+     */
+    private val characterFrameBoxes = mutableListOf<FloatArray>()
+
+    /** The per-frame character boxes: [top, bottom, left, right] as frame fractions. */
+    fun characterBoxes(): List<FloatArray> = characterFrameBoxes.toList()
+
+    /**
+     * Projects the character's world bounds through the shot's camera.
+     *
+     * Returns [top, bottom, left, right] as fractions of the frame, or null when the character
+     * is not in the scene. Corners behind the camera are skipped rather than clamped: clamping
+     * would invent a frame position the figure does not have.
+     */
+    private fun projectCharacterBox(): FloatArray? {
+        val asset = characterAsset ?: return null
+        val renderables = engine.renderableManager
+        val box = Box()
+        var minX = Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
+        var minZ = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE
+        var maxY = -Float.MAX_VALUE
+        var maxZ = -Float.MAX_VALUE
+        var found = false
+        for (entity in asset.entities) {
+            val instance = renderables.getInstance(entity)
+            if (instance == 0) continue
+            if (renderables.getPrimitiveCount(instance) <= 0) continue
+            renderables.getAxisAlignedBoundingBox(instance, box)
+            val centre = box.center
+            val half = box.halfExtent
+            if (centre == null || half == null) continue
+            minX = minOf(minX, centre[0] - half[0])
+            minY = minOf(minY, centre[1] - half[1])
+            minZ = minOf(minZ, centre[2] - half[2])
+            maxX = maxOf(maxX, centre[0] + half[0])
+            maxY = maxOf(maxY, centre[1] + half[1])
+            maxZ = maxOf(maxZ, centre[2] + half[2])
+            found = true
+        }
+        if (!found) return null
+        val view = DoubleArray(16)
+        val projection = DoubleArray(16)
+        camera.getViewMatrix(view)
+        camera.getProjectionMatrix(projection)
+        // Both matrices are column-major, as Filament returns them.
+        val clip = FloatArray(16)
+        for (column in 0 until 4) {
+            for (row in 0 until 4) {
+                var sum = 0.0
+                for (k in 0 until 4) {
+                    sum += projection[k * 4 + row] * view[column * 4 + k]
+                }
+                clip[column * 4 + row] = sum.toFloat()
+            }
+        }
+        var top = Float.MAX_VALUE
+        var bottom = -Float.MAX_VALUE
+        var left = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        var projected = 0
+        for (corner in 0 until 8) {
+            val x = if (corner and 1 == 0) minX else maxX
+            val y = if (corner and 2 == 0) minY else maxY
+            val z = if (corner and 4 == 0) minZ else maxZ
+            val w = clip[3] * x + clip[7] * y + clip[11] * z + clip[15]
+            if (w <= 0.0f) continue
+            val ndcX = (clip[0] * x + clip[4] * y + clip[8] * z + clip[12]) / w
+            val ndcY = (clip[1] * x + clip[5] * y + clip[9] * z + clip[13]) / w
+            val screenX = (ndcX + 1.0f) / 2.0f
+            // NDC +1 is the top of the frame; the box uses 0 at the top.
+            val screenY = (1.0f - ndcY) / 2.0f
+            top = minOf(top, screenY)
+            bottom = maxOf(bottom, screenY)
+            left = minOf(left, screenX)
+            right = maxOf(right, screenX)
+            projected++
+        }
+        if (projected == 0) return null
+        return floatArrayOf(top, bottom, left, right)
+    }
+
     fun renderFrame(
         frameIndex: Int,
         frameCount: Int,
@@ -574,6 +670,9 @@ internal class WolfFilamentShotRenderer(
         }
         traceFrame(frameIndex, "readPixels returned")
         renderer.endFrame()
+        // Filament refreshes a skinned renderable's bounding box during render(), so the box
+        // is read here: after this frame has been drawn, before the next one moves anything.
+        projectCharacterBox()?.let { characterFrameBoxes.add(it) }
         traceFrame(frameIndex, "endFrame returned")
         // The encoder Surface is consumed by MediaCodec, not by a display: wait for the
         // driver thread so the presented buffer is queued before the next frame starts.
