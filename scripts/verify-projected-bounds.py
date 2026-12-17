@@ -72,21 +72,25 @@ def skinned_positions(gltf, data, base, seconds):
     for index, node in enumerate(nodes):
         for child in node.get('children', []):
             parent[child] = index
+    # Every channel for a node has to be collected before the node's matrix is composed: a node
+    # with both a translation and a rotation channel used to keep only whichever came last, and
+    # the grounding translation the armature carries (about 1.14 m) was dropped that way.
+    sampled = {}
     for animation in gltf.get('animations', []):
         for channel in animation['channels']:
             sampler = animation['samplers'][channel['sampler']]
             times = accessor(gltf, data, base, sampler['input'])[:, 0]
             values = accessor(gltf, data, base, sampler['output'])
             index = int(np.argmin(np.abs(times - seconds)))
-            node_index = channel['target']['node']
-            node = nodes[node_index]
-            current = {'translation': node.get('translation', [0, 0, 0]),
-                       'rotation': node.get('rotation', [0, 0, 0, 1]),
-                       'scale': node.get('scale', [1, 1, 1])}
-            current[channel['target']['path']] = list(values[index])
-            local[node_index] = trs(np.array(current['translation'], dtype=float),
-                                    np.array(current['rotation'], dtype=float),
-                                    np.array(current['scale'], dtype=float))
+            sampled.setdefault(channel['target']['node'], {})[channel['target']['path']] = values[index]
+    for node_index, channels in sampled.items():
+        node = nodes[node_index]
+        translation = channels.get('translation', node.get('translation', [0, 0, 0]))
+        rotation = channels.get('rotation', node.get('rotation', [0, 0, 0, 1]))
+        scale = channels.get('scale', node.get('scale', [1, 1, 1]))
+        local[node_index] = trs(np.array(translation, dtype=float),
+                                np.array(rotation, dtype=float),
+                                np.array(scale, dtype=float))
     memo = {}
 
     def world(index):
