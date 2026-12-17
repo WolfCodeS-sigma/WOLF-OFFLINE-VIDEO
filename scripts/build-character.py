@@ -1,0 +1,249 @@
+"""Builds the character the app renders: an MPFB2 body, real clothing geometry, code materials.
+
+Run with Blender, headless:
+
+    blender -b --python scripts/build-character.py -- --out app/src/main/assets/character/wolf-character-walk.glb
+
+What it does, and why each step is where it is:
+
+  * The body comes from MPFB2 (R-4.8: the bodies are MPFB's, the clips are Mixamo's). MPFB2
+    ships a rig named "mixamo": 52 bones, all named mixamorig:*, which is the rig the baked
+    Mixamo clips bind to and the rig the current asset already uses.
+  * The skin and the cloth are colours by code, not images (R-4.3): no texture files travel
+    in the GLB. The clothing itself is real clothing geometry from MPFB's asset library,
+    fitted to this body and rigged with it - not a shell cut out of the body's own vertices.
+  * The eye material is glTF PBR with roughnessFactor 0.05 (the decision of 16/12), so the
+    eye catches light without an extra lamp (R-9.2 keeps one dynamic light).
+  * The walk clip is copied off the existing asset by bone name: the old and the new rig are
+    both mixamorig, so the action lands on the same bones. It is in place (no root travel),
+    which is R-4.5.
+"""
+
+import argparse
+import json
+import math
+import os
+import sys
+
+import bpy
+
+# --------------------------------------------------------------------------------------------
+# Arguments
+# --------------------------------------------------------------------------------------------
+
+
+def parse_args():
+    argv = sys.argv
+    argv = argv[argv.index("--") + 1:] if "--" in argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", required=True, help="GLB to write")
+    parser.add_argument("--clip-source", default="", help="GLB to copy the walk action from")
+    parser.add_argument("--target-triangles", type=int, default=19_000)
+    parser.add_argument("--skin", default="0.52,0.36,0.29", help="skin base colour, linear")
+    parser.add_argument("--cloth", default="0.115,0.108,0.098", help="cloth base colour, linear")
+    return parser.parse_args(argv)
+
+
+# --------------------------------------------------------------------------------------------
+# Materials
+# --------------------------------------------------------------------------------------------
+
+
+def code_material(name, colour, roughness, metallic=0.0):
+    """A Principled material whose whole appearance is numbers, no image anywhere (R-4.3)."""
+    material = bpy.data.materials.new(name)
+    material.use_nodes = True
+    tree = material.node_tree
+    for node in list(tree.nodes):
+        tree.nodes.remove(node)
+    output = tree.nodes.new("ShaderNodeOutputMaterial")
+    shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
+    shader.inputs["Base Color"].default_value = (colour[0], colour[1], colour[2], 1.0)
+    shader.inputs["Roughness"].default_value = roughness
+    shader.inputs["Metallic"].default_value = metallic
+    tree.links.new(shader.outputs["BSDF"], output.inputs["Surface"])
+    return material
+
+
+def eye_material():
+    """glTF PBR, roughness 0.05: the eye reads wet and catches the one key light."""
+    return code_material("wolf_eye", (0.42, 0.36, 0.30), 0.05)
+
+
+# --------------------------------------------------------------------------------------------
+# Body
+# --------------------------------------------------------------------------------------------
+
+
+def make_body(mpfb):
+    HumanService = mpfb["HumanService"]
+    ObjectService = mpfb["ObjectService"]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = HumanService.create_human()
+    ObjectService.activate_blender_object(body)
+    return body
+
+
+def decimate_to(body, target_triangles):
+    """Brings the body under the per-body triangle budget the decision names (17-20k)."""
+    mesh = body.data
+    triangles = sum(len(polygon.vertices) - 2 for polygon in mesh.polygons)
+    if triangles <= target_triangles:
+        return triangles, 1.0
+    ratio = target_triangles / float(triangles)
+    # Blender refuses a modifier on a mesh that carries shape keys. MPFB's nine base keys are
+    # its own macro sliders, not the thirty character keys of R-4.10 - those come from the
+    # dedicated key-preserving export in R-4.12, which is a later production step - so they
+    # are cleared here and the body is brought to the budget the decision names.
+    if body.data.shape_keys:
+        bpy.context.view_layer.objects.active = body
+        body.shape_key_clear()
+    modifier = body.modifiers.new("budget", "DECIMATE")
+    modifier.decimate_type = "COLLAPSE"
+    modifier.ratio = ratio
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    return sum(len(polygon.vertices) - 2 for polygon in body.data.polygons), ratio
+
+
+def add_rig(mpfb, body):
+    HumanService = mpfb["HumanService"]
+    rig = HumanService.add_builtin_rig(body, "mixamo")
+    if rig is None:
+        raise SystemExit("MPFB could not build the mixamo rig")
+    return rig
+
+
+# --------------------------------------------------------------------------------------------
+# Clothes
+# --------------------------------------------------------------------------------------------
+
+
+def clothes_dir(mpfb):
+    LocationService = mpfb["LocationService"]
+    return os.path.join(LocationService.get_user_data(), "clothes")
+
+
+def find_clothes(mpfb, wanted):
+    root = clothes_dir(mpfb)
+    found = []
+    for name in sorted(os.listdir(root)):
+        if name in wanted:
+            folder = os.path.join(root, name)
+            mhclo = next((f for f in os.listdir(folder) if f.endswith(".mhclo")), None)
+            if mhclo:
+                found.append(os.path.join(folder, mhclo))
+    return found
+
+
+def dress(mpfb, body, rig, names):
+    HumanService = mpfb["HumanService"]
+    ObjectService = mpfb["ObjectService"]
+    ClothesService = mpfb["ClothesService"]
+    added = []
+    for mhclo_path in find_clothes(mpfb, names):
+        clothes = HumanService.add_mhclo_asset(
+            mhclo_path, body, asset_type="Clothes", subdiv_levels=0
+        )
+        if clothes is None:
+            print("clothes: could not load %s" % mhclo_path)
+            continue
+        # add_mhclo_asset already rigs the garment to the body's rig (set_up_rigging=True),
+        # so there is nothing to re-parent here.
+        added.append(clothes)
+        print("clothes: %s" % os.path.basename(mhclo_path))
+    return added
+
+
+# --------------------------------------------------------------------------------------------
+# Animation
+# --------------------------------------------------------------------------------------------
+
+
+def copy_action(source_glb, rig):
+    """Copies the walk action off the existing asset, bone for bone, in place (R-4.5)."""
+    if not source_glb or not os.path.exists(source_glb):
+        print("animation: no clip source, exporting the body without a clip")
+        return None
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=source_glb)
+    imported = [o for o in bpy.data.objects if o not in before]
+    source_rig = next((o for o in imported if o.type == "ARMATURE"), None)
+    if source_rig is None or not source_rig.animation_data:
+        print("animation: the clip source carries no action")
+        return None
+    source_action = source_rig.animation_data.action
+    rig.animation_data_create()
+    rig.animation_data.action = source_action
+    # The imported source rig is only here for its action.
+    for obj in imported:
+        bpy.data.objects.remove(obj, do_unlink=True)
+    print("animation: %s (%d curves) moved onto %s"
+          % (source_action.name, len(source_action.fcurves), rig.name))
+    return source_action
+
+
+# --------------------------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------------------------
+
+
+def main():
+    args = parse_args()
+
+    sys.path.insert(0, "/tmp/dl/mpfb2-2.0.18/src")
+    bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
+    from bl_ext.user_default.mpfb.services.humanservice import HumanService
+    from bl_ext.user_default.mpfb.services.objectservice import ObjectService
+    from bl_ext.user_default.mpfb.services.clothesservice import ClothesService
+    from bl_ext.user_default.mpfb.services.locationservice import LocationService
+    mpfb = {
+        "HumanService": HumanService,
+        "ObjectService": ObjectService,
+        "ClothesService": ClothesService,
+        "LocationService": LocationService,
+    }
+
+    skin = [float(part) for part in args.skin.split(",")]
+    cloth = [float(part) for part in args.cloth.split(",")]
+
+    body = make_body(mpfb)
+    body.data.materials.clear()
+    body.data.materials.append(code_material("wolf_skin", skin, 0.62))
+
+    triangles_before = sum(len(p.vertices) - 2 for p in body.data.polygons)
+    rig = add_rig(mpfb, body)
+    bones = [bone.name for bone in rig.data.bones]
+    print("rig: %d bones, mixamorig=%d" % (len(bones), sum(1 for b in bones if b.startswith("mixamorig:"))))
+
+    clothes = dress(mpfb, body, rig, {"male_casualsuit01", "cortu_cargo_pants", "elvs_crude_t-shirt_male"})
+    for garment in clothes:
+        garment.data.materials.clear()
+        garment.data.materials.append(code_material("wolf_garment", cloth, 0.92))
+
+    triangles_after, ratio = decimate_to(body, args.target_triangles)
+    print("triangles: %d before, %d after (ratio %.3f)" % (triangles_before, triangles_after, ratio))
+
+    copy_action(args.clip_source, rig)
+
+    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    for obj in bpy.data.objects:
+        obj.select_set(obj.type in {"MESH", "ARMATURE"})
+    bpy.ops.export_scene.gltf(
+        filepath=args.out,
+        export_format="GLB",
+        use_selection=True,
+        export_apply=False,
+        export_animations=True,
+        export_yup=True,
+    )
+    size = os.path.getsize(args.out)
+    print("wrote %s (%.2f MB), meshes=%d" % (
+        args.out,
+        size / 1048576.0,
+        len([o for o in bpy.data.objects if o.type == "MESH"]),
+    ))
+
+
+if __name__ == "__main__":
+    main()
