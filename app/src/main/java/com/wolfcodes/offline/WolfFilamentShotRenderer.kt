@@ -528,41 +528,11 @@ internal class WolfFilamentShotRenderer(
         val projection = DoubleArray(16)
         camera.getViewMatrix(view)
         camera.getProjectionMatrix(projection)
-        // Both matrices are column-major, as Filament returns them.
-        val clip = FloatArray(16)
-        for (column in 0 until 4) {
-            for (row in 0 until 4) {
-                var sum = 0.0
-                for (k in 0 until 4) {
-                    sum += projection[k * 4 + row] * view[column * 4 + k]
-                }
-                clip[column * 4 + row] = sum.toFloat()
-            }
-        }
-        var top = Float.MAX_VALUE
-        var bottom = -Float.MAX_VALUE
-        var left = Float.MAX_VALUE
-        var right = -Float.MAX_VALUE
-        var projected = 0
-        for (corner in 0 until 8) {
-            val x = if (corner and 1 == 0) minX else maxX
-            val y = if (corner and 2 == 0) minY else maxY
-            val z = if (corner and 4 == 0) minZ else maxZ
-            val w = clip[3] * x + clip[7] * y + clip[11] * z + clip[15]
-            if (w <= 0.0f) continue
-            val ndcX = (clip[0] * x + clip[4] * y + clip[8] * z + clip[12]) / w
-            val ndcY = (clip[1] * x + clip[5] * y + clip[9] * z + clip[13]) / w
-            val screenX = (ndcX + 1.0f) / 2.0f
-            // NDC +1 is the top of the frame; the box uses 0 at the top.
-            val screenY = (1.0f - ndcY) / 2.0f
-            top = minOf(top, screenY)
-            bottom = maxOf(bottom, screenY)
-            left = minOf(left, screenX)
-            right = maxOf(right, screenX)
-            projected++
-        }
-        if (projected == 0) return null
-        return floatArrayOf(top, bottom, left, right)
+        return CharacterFrameProjection.project(
+            minX.toDouble(), minY.toDouble(), minZ.toDouble(),
+            maxX.toDouble(), maxY.toDouble(), maxZ.toDouble(),
+            view, projection
+        )
     }
 
     fun renderFrame(

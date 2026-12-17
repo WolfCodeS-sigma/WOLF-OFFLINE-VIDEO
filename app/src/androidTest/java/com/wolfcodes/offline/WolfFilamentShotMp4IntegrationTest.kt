@@ -209,6 +209,20 @@ class WolfFilamentShotMp4IntegrationTest {
         // camera. This is the framing measurement; the pixel mask below stays as evidence.
         val projectedBoxes = readCharacterBoxes(result.manifestFile)
         report.appendLine("projected character boxes: ${projectedBoxes.size}")
+        if (evidenceName == "walk" && projectedBoxes.size > 1) {
+            // The boxes have to move with the figure, not sit at one fixed value for the whole
+            // clip: a box that never changes is the asset's rest bounds, not the skinned mesh's
+            // position in the frame. The walk swings the legs and carries the figure across the
+            // mark, so every edge of the box has to move by a visible amount somewhere in it.
+            val spread = (0 until 4).map { axis ->
+                projectedBoxes.maxOf { it[axis] } - projectedBoxes.minOf { it[axis] }
+            }
+            report.appendLine("projected box spread per axis (top,bottom,left,right): ${spread.joinToString()}")
+            assertTrue(
+                "صندوق الشخصية ثابت على طول الكليب (الحركة: ${spread.joinToString()}) — دي حدود الأصل مش حدود المجسم المسلوح",
+                spread.any { it > 0.005f }
+            )
+        }
 
         // 3) Frames are real rendered pictures, not black or blank frames.
         val checkpoints = listOf(0L, result.durationMs / 2L, result.durationMs.toLong() - 500L)

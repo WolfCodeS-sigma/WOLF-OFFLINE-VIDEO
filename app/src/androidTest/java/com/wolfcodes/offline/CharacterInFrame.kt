@@ -343,34 +343,13 @@ fun readCharacterBoxes(manifest: File): List<FloatArray> {
  * even when the four numbers above happen to land inside their ranges.
  */
 fun assertCharacterProjectedInFrame(box: FloatArray, label: String) {
-    val top = box[0].toDouble()
-    val bottom = box[1].toDouble()
-    val left = box[2].toDouble()
-    val right = box[3].toDouble()
-    val height = bottom - top
-    val width = right - left
-    val centreX = (left + right) / 2.0
-    assertTrue(
-        "$label: طول الشخصية %.3f مش بين ٠٫٤٠ و٠٫٨٠ من الكادر (top=%.3f bottom=%.3f)"
-            .format(height, top, bottom),
-        height in 0.40..0.80
+    val reasons = CharacterFrameBounds.violations(
+        box[0].toDouble(), box[1].toDouble(), box[2].toDouble(), box[3].toDouble()
     )
     assertTrue(
-        "$label: مركز الشخصية عند %.3f مش في التلت اليمين (left=%.3f right=%.3f)"
-            .format(centreX, left, right),
-        centreX in 0.50..0.86
-    )
-    assertTrue(
-        "$label: رجل الشخصية مقطوعة من تحت الكادر (bottom=%.3f)".format(bottom),
-        bottom in 0.72..0.99
-    )
-    assertTrue(
-        "$label: عرض جسم الشخصية %.3f من الكادر — دي أوضة مش شخصية".format(width),
-        width < 0.50
-    )
-    assertTrue(
-        "$label: حدود الشخصية نفسها خارجة من الكادر (left=%.3f right=%.3f top=%.3f bottom=%.3f)"
-            .format(left, right, top, bottom),
-        left >= 0.0 && right <= 1.0 && top >= 0.0 && bottom <= 1.0
+        "$label: " + reasons.joinToString(" · ") +
+            " (top=%.3f bottom=%.3f left=%.3f right=%.3f)"
+                .format(box[0], box[1], box[2], box[3]),
+        reasons.isEmpty()
     )
 }
