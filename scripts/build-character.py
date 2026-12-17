@@ -113,8 +113,10 @@ def hide_helpers(body):
         bpy.context.view_layer.objects.active = body
         body.shape_key_clear()
     bpy.context.view_layer.objects.active = body
+    # Only MPFB's own helper mask. The garment "Delete" masks also remove the body under each
+    # piece, and applying those leaves holes wherever a sleeve or a cuff does not reach.
     for modifier in list(body.modifiers):
-        if modifier.type == "MASK":
+        if modifier.type == "MASK" and modifier.name == "Hide helpers":
             bpy.ops.object.modifier_apply(modifier=modifier.name)
             print("helpers: applied %s" % modifier.name)
 
