@@ -76,13 +76,47 @@ def eye_material():
 # --------------------------------------------------------------------------------------------
 
 
+# The macro sliders MPFB exposes, as fractions. The narrator of this story is an adult man;
+# the race mix is a Middle-Eastern one. These are MPFB's own parameters, not new ones.
+MACRO = {
+    "gender": 0.0,
+    "age": 0.35,
+    "muscle": 0.45,
+    "weight": 0.5,
+    "proportions": 0.5,
+    "height": 0.5,
+    "cupsize": 0.0,
+    "firmness": 0.5,
+    "race": {"african": 0.45, "asian": 0.1, "caucasian": 0.45},
+}
+
+
 def make_body(mpfb):
     HumanService = mpfb["HumanService"]
     ObjectService = mpfb["ObjectService"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    body = HumanService.create_human()
+    body = HumanService.create_human(macro_detail_dict=MACRO)
     ObjectService.activate_blender_object(body)
     return body
+
+
+def hide_helpers(body):
+    """Applies MPFB's "Hide helpers" mask before anything is exported.
+
+    MPFB's base mesh carries the geometry it uses to fit clothes and place joints - helper
+    groups called HelperGeometry, JointCubes and helper-* - and hides it with a MASK modifier
+    that only exists inside Blender. A glTF export does not apply modifiers, so every one of
+    those helpers travels in the file and renders as a pale blob over the figure: that is the
+    long veil and the skirt seen in the previews. Applying the mask removes them from the mesh.
+    """
+    if body.data.shape_keys:
+        bpy.context.view_layer.objects.active = body
+        body.shape_key_clear()
+    bpy.context.view_layer.objects.active = body
+    for modifier in list(body.modifiers):
+        if modifier.type == "MASK":
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+            print("helpers: applied %s" % modifier.name)
 
 
 def decimate_to(body, target_triangles):
@@ -242,6 +276,7 @@ def main():
         garment.data.materials.clear()
         garment.data.materials.append(code_material("wolf_garment", cloth, 0.92))
 
+    hide_helpers(body)
     triangles_after, ratio = decimate_to(body, args.target_triangles)
     print("triangles: %d before, %d after (ratio %.3f)" % (triangles_before, triangles_after, ratio))
 
@@ -252,9 +287,11 @@ def main():
     # in the scene (an Icosphere among them, two metres across) and an unfiltered export ships
     # them: the first builds rendered with a pale sphere around the figure.
     keep = {body.name, rig.name} | {garment.name for garment in clothes}
+    print("objects before filter: %s" % sorted(o.name for o in bpy.data.objects))
     for obj in list(bpy.data.objects):
         if obj.name not in keep:
             bpy.data.objects.remove(obj, do_unlink=True)
+    print("objects after filter: %s" % sorted(o.name for o in bpy.data.objects))
     for obj in bpy.data.objects:
         obj.select_set(obj.type in {"MESH", "ARMATURE"})
     bpy.ops.export_scene.gltf(
