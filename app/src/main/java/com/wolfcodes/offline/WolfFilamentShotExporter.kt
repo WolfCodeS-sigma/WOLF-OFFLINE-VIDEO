@@ -1,5 +1,6 @@
 package com.wolfcodes.offline
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
@@ -627,6 +628,13 @@ internal object WolfFilamentShotExporter {
         }
     }
 
+    /**
+     * Copies a sample's flags straight through. MediaExtractor's SAMPLE_FLAG_SYNC (1) and
+     * MediaCodec's BUFFER_FLAG_KEY_FRAME (1) are the same bit, and the muxer wants the sample's
+     * own flags, so the constant is passed through on purpose. Lint cannot see that and flags
+     * the call as a wrong constant (WrongConstant); the annotation records the intent.
+     */
+    @SuppressLint("WrongConstant")
     private fun copySamples(
         extractor: MediaExtractor,
         track: Int,
