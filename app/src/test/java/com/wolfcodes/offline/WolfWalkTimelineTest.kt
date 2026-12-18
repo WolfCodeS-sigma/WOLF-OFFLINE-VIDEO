@@ -32,8 +32,8 @@ class WolfWalkTimelineTest {
         // Before the last step the figure is exactly where a constant-speed walk puts it.
         val early = motionAt(0.2)
         assertEquals("الموقع في منتصف المشي", startX + speed * 0.2, early.figureX, 1e-9)
-        assertEquals("الكليب يشتغل بوقت اللقطة", 0.2f, early.clipTime, 1e-6)
-        assertEquals("مفيش وقوف في نص المشي", 0f, early.standWeight, 0f)
+        assertEquals("الكليب يشتغل بوقت اللقطة", 0.2, early.clipTime.toDouble(), 1e-6)
+        assertEquals("مفيش وقوف في نص المشي", 0.0, early.standWeight.toDouble(), 1e-6)
         assertTrue("المرحلة مشي", early.phase == WolfWalkTimeline.Phase.WALK)
     }
 
@@ -59,10 +59,10 @@ class WolfWalkTimelineTest {
         val atMark = motionAt(walkSeconds)
         val later = motionAt(walkSeconds + 0.5)
         val lastFrame = motionAt(walkSeconds + 1.0)
-        assertEquals("الوقوف كامل بعد العلامة", 1f, atMark.standWeight, 1e-6)
+        assertEquals("الوقوف كامل بعد العلامة", 1.0, atMark.standWeight.toDouble(), 1e-6)
         assertEquals("المرحلة وقوف", WolfWalkTimeline.Phase.STAND, atMark.phase)
-        assertEquals("وقت الكليب متجمّد بعد العلامة", atMark.clipTime, later.clipTime, 0f)
-        assertEquals("وقت الكليب متجمّد لآخر اللقطة", atMark.clipTime, lastFrame.clipTime, 0f)
+        assertEquals("وقت الكليب متجمّد بعد العلامة", atMark.clipTime.toDouble(), later.clipTime.toDouble(), 0.0)
+        assertEquals("وقت الكليب متجمّد لآخر اللقطة", atMark.clipTime.toDouble(), lastFrame.clipTime.toDouble(), 0.0)
         assertEquals("الشخصية واقفة في مكانها", stopX, lastFrame.figureX, 0.0)
         assertTrue("الرجلين ما بتمشيش بعد العلامة", !lastFrame.walking)
     }
@@ -71,7 +71,7 @@ class WolfWalkTimelineTest {
     fun `the blend ramps smoothly from walk to stand`() {
         val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
         val blendStart = walkSeconds - WolfWalkTimeline.STOP_BLEND_SECONDS
-        assertEquals("قبل البلند مفيش وقوف", 0f, motionAt(blendStart - 0.01).standWeight, 0f)
+        assertEquals("قبل البلند مفيش وقوف", 0.0, motionAt(blendStart - 0.01).standWeight.toDouble(), 1e-6)
         val middle = motionAt(blendStart + WolfWalkTimeline.STOP_BLEND_SECONDS / 2.0)
         assertTrue("في نص البلند الوزن بين صفر وواحد", middle.standWeight > 0.1f && middle.standWeight < 0.9f)
         assertEquals("المرحلة انتقال", WolfWalkTimeline.Phase.STOP, middle.phase)
@@ -84,7 +84,7 @@ class WolfWalkTimelineTest {
             previous = weight
             time += 0.005
         }
-        assertEquals("آخر البلند وقوف كامل", 1f, motionAt(walkSeconds).standWeight, 1e-6f)
+        assertEquals("آخر البلند وقوف كامل", 1.0, motionAt(walkSeconds).standWeight.toDouble(), 1e-6)
     }
 
     @Test
@@ -119,7 +119,7 @@ class WolfWalkTimelineTest {
         )
         assertEquals("العلامة ما تسبقش البداية", narrowStart, mark, 1e-9)
         val motion = WolfWalkTimeline.motionAt(0.5, narrowStart, mark, speed, clip)
-        assertEquals("واقف من أول اللقطة", 1f, motion.standWeight, 0f)
+        assertEquals("واقف من أول اللقطة", 1.0, motion.standWeight.toDouble(), 0.0)
         assertEquals("مرحلة وقوف", WolfWalkTimeline.Phase.STAND, motion.phase)
         assertEquals("مفيش حركة", narrowStart, motion.figureX, 0.0)
     }

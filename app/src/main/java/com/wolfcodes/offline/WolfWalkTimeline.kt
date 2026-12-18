@@ -83,10 +83,11 @@ object WolfWalkTimeline {
         }
         val blendStart = max(0.0, walk - STOP_BLEND_SECONDS)
         return when {
-            seconds <= blendStart ->
+            seconds <= blendStart -> {
                 Motion(startX + walkSpeed * seconds, clipAt(seconds), 0f, Phase.WALK)
+            }
 
-            seconds < walk ->
+            seconds < walk -> {
                 // Ease out: the last step keeps its momentum and settles exactly on the mark,
                 // where the constant-speed walk would have arrived.
                 val u = ((seconds - blendStart) / STOP_BLEND_SECONDS).coerceIn(0.0, 1.0)
@@ -97,9 +98,11 @@ object WolfWalkTimeline {
                     smoothstep(u),
                     Phase.STOP
                 )
+            }
 
-            else ->
+            else -> {
                 Motion(stopX, clipAt(walk), 1f, Phase.STAND)
+            }
         }
     }
 
