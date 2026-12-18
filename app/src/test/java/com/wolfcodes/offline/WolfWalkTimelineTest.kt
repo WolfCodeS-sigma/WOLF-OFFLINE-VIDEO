@@ -1,0 +1,134 @@
+package com.wolfcodes.offline
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The shot's walk used to clamp the figure's travel at the mark and keep sampling the walk clip
+ * by the clock, so the legs kept working on the spot for the rest of the take. Mostafa's note
+ * on the 17/12 frames (18/12): the shot has to end on a real stop - "Stop + Blend" - with a
+ * clean transition, no change to the video's speed, the lighting or the framing.
+ *
+ * These tests hold the timeline to that: the figure arrives exactly on the mark, never passes
+ * it, and from the mark on the clip is frozen and the standing pose has taken over.
+ */
+class WolfWalkTimelineTest {
+
+    // place-04, the shot's own room: radius 3.6 m, the figure starts half a radius in and the
+    // mark sits 0.85 m before the middle of the room.
+    private val startX = -1.8
+    private val stopX = -0.85
+    private val speed = WolfPlaceFraming.WALK_SPEED
+    private val clip = 1.0417f
+
+    private fun motionAt(seconds: Double) =
+        WolfWalkTimeline.motionAt(seconds, startX, stopX, speed, clip)
+
+    @Test
+    fun `the walk covers the distance to the mark at the clip's own speed`() {
+        val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
+        assertEquals("مدة المشي = المسافة / سرعة الكليب", 0.95 / speed, walkSeconds, 1e-9)
+        // Before the last step the figure is exactly where a constant-speed walk puts it.
+        val early = motionAt(0.2)
+        assertEquals("الموقع في منتصف المشي", startX + speed * 0.2, early.figureX, 1e-9)
+        assertEquals("الكليب يشتغل بوقت اللقطة", 0.2f, early.clipTime, 1e-6)
+        assertEquals("مفيش وقوف في نص المشي", 0f, early.standWeight, 0f)
+        assertTrue("المرحلة مشي", early.phase == WolfWalkTimeline.Phase.WALK)
+    }
+
+    @Test
+    fun `the figure arrives exactly on the mark and never passes it`() {
+        val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
+        val arrival = motionAt(walkSeconds)
+        assertEquals("الوصول على العلامة بالظبط", stopX, arrival.figureX, 1e-9)
+        var previous = Double.NEGATIVE_INFINITY
+        var time = 0.0
+        while (time <= 4.0) {
+            val x = motionAt(time).figureX
+            assertTrue("المشي ما يتراجعش للخلف عند $time ث", x >= previous - 1e-12)
+            assertTrue("الشخصية ما تعديش العلامة عند $time ث", x <= stopX + 1e-9)
+            previous = x
+            time += 1.0 / 24.0
+        }
+    }
+
+    @Test
+    fun `the legs stop working when the travel stops`() {
+        val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
+        val atMark = motionAt(walkSeconds)
+        val later = motionAt(walkSeconds + 0.5)
+        val lastFrame = motionAt(walkSeconds + 1.0)
+        assertEquals("الوقوف كامل بعد العلامة", 1f, atMark.standWeight, 1e-6)
+        assertEquals("المرحلة وقوف", WolfWalkTimeline.Phase.STAND, atMark.phase)
+        assertEquals("وقت الكليب متجمّد بعد العلامة", atMark.clipTime, later.clipTime, 0f)
+        assertEquals("وقت الكليب متجمّد لآخر اللقطة", atMark.clipTime, lastFrame.clipTime, 0f)
+        assertEquals("الشخصية واقفة في مكانها", stopX, lastFrame.figureX, 0.0)
+        assertTrue("الرجلين ما بتمشيش بعد العلامة", !lastFrame.walking)
+    }
+
+    @Test
+    fun `the blend ramps smoothly from walk to stand`() {
+        val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
+        val blendStart = walkSeconds - WolfWalkTimeline.STOP_BLEND_SECONDS
+        assertEquals("قبل البلند مفيش وقوف", 0f, motionAt(blendStart - 0.01).standWeight, 0f)
+        val middle = motionAt(blendStart + WolfWalkTimeline.STOP_BLEND_SECONDS / 2.0)
+        assertTrue("في نص البلند الوزن بين صفر وواحد", middle.standWeight > 0.1f && middle.standWeight < 0.9f)
+        assertEquals("المرحلة انتقال", WolfWalkTimeline.Phase.STOP, middle.phase)
+        // Monotonic: the standing pose never loses ground once the blend has started.
+        var previous = -1f
+        var time = blendStart
+        while (time <= walkSeconds + 1e-9) {
+            val weight = motionAt(time).standWeight
+            assertTrue("الوزن بيزيد بس", weight >= previous - 1e-6f)
+            previous = weight
+            time += 0.005
+        }
+        assertEquals("آخر البلند وقوف كامل", 1f, motionAt(walkSeconds).standWeight, 1e-6f)
+    }
+
+    @Test
+    fun `the last step settles onto the mark instead of stopping dead`() {
+        val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
+        // The eased step is slower than the walk at the same moment, and still moving.
+        val lastMoment = motionAt(walkSeconds - 1e-4)
+        val constantSpeed = startX + speed * (walkSeconds - 1e-4)
+        assertTrue("آخر خطوة أبطأ من المشي الثابت", lastMoment.figureX < constantSpeed)
+        assertTrue("آخر خطوة لسه بتتحرك", lastMoment.figureX < stopX - 1e-6)
+        assertEquals("وتوصل للعلامة", stopX, motionAt(walkSeconds).figureX, 1e-9)
+    }
+
+    @Test
+    fun `a shot that ends before the mark never stands and never overshoots`() {
+        val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
+        val lastFrame = motionAt(walkSeconds - 0.1)
+        assertTrue("لسه بيمشي", lastFrame.walking)
+        assertTrue("ما وصلش العلامة", lastFrame.figureX < stopX)
+        assertTrue("نص المسافة على الأقل", lastFrame.figureX > startX + (stopX - startX) * 0.5)
+    }
+
+    @Test
+    fun `a room too small for the walk leaves the figure standing still`() {
+        // place-07 is a 1.5 m shaft: the figure starts 0.75 m from the middle and the mark is
+        // behind it, so the mark clamps to where it already stands.
+        val narrowStart = -0.75
+        val mark = WolfWalkTimeline.stopMark(
+            startX = narrowStart,
+            wallLimit = 1.05,
+            preferredMark = stopX
+        )
+        assertEquals("العلامة ما تسبقش البداية", narrowStart, mark, 1e-9)
+        val motion = WolfWalkTimeline.motionAt(0.5, narrowStart, mark, speed, clip)
+        assertEquals("واقف من أول اللقطة", 1f, motion.standWeight, 0f)
+        assertEquals("مرحلة وقوف", WolfWalkTimeline.Phase.STAND, motion.phase)
+        assertEquals("مفيش حركة", narrowStart, motion.figureX, 0.0)
+    }
+
+    @Test
+    fun `the mark stays inside the room and short of the entity`() {
+        val wide = WolfWalkTimeline.stopMark(startX, wallLimit = 3.15, preferredMark = stopX)
+        assertEquals("في الأوضة الواسعة العلامة هي المتفق عليها", stopX, wide, 0.0)
+        val tight = WolfWalkTimeline.stopMark(-1.0, wallLimit = -0.9, preferredMark = -0.85)
+        assertEquals("العلامة جوه حدود الأوضة", -0.9, tight, 1e-9)
+    }
+}

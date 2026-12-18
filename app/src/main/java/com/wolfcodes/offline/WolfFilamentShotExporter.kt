@@ -102,6 +102,9 @@ internal object WolfFilamentShotExporter {
     /** Per-frame view, projection and root matrices that go with [lastCharacterBoxes]. */
     private var lastCharacterMatrices: List<DoubleArray> = emptyList()
 
+    /** Per frame: seconds, walk clip time, figure x, stand weight, phase. */
+    private var lastCharacterMotion: List<DoubleArray> = emptyList()
+
     fun dimensionsFor(aspectRatio: String): Pair<Int, Int> =
         if (aspectRatio == "16:9") 1920 to 1080 else 1080 to 1920
 
@@ -180,7 +183,7 @@ internal object WolfFilamentShotExporter {
         val manifest = File(outputDir, name.removeSuffix(".mp4") + ".render_manifest.json")
         manifest.writeText(
             buildManifest(spec, width, height, fps, frameCount, output.length(), renderedFrames,
-                lastCharacterBoxes, lastCharacterMatrices),
+                lastCharacterBoxes, lastCharacterMatrices, lastCharacterMotion),
             Charsets.UTF_8
         )
 
@@ -300,6 +303,7 @@ internal object WolfFilamentShotExporter {
             // goes down; they are what the shot's manifest carries for the acceptance test.
             lastCharacterBoxes = renderer.characterBoxes()
             lastCharacterMatrices = renderer.characterFrameMatrices()
+            lastCharacterMotion = renderer.characterMotion()
             // The renderer owns the engine; it goes down before the stream ends so the
             // codec finishes draining without the driver thread still rendering.
             renderer.release()
@@ -656,7 +660,8 @@ internal object WolfFilamentShotExporter {
         byteSize: Long,
         renderedFrames: Int,
         characterBoxes: List<FloatArray>,
-        characterMatrices: List<DoubleArray>
+        characterMatrices: List<DoubleArray>,
+        characterMotion: List<DoubleArray>
     ): String {
         val endMs = frameCount * 1000L / fps
         return buildString {
@@ -690,6 +695,13 @@ internal object WolfFilamentShotExporter {
             // character's own vertices outside the app and compared frame by frame.
             appendLine("  \"character_frame_matrices\": [" + characterMatrices.joinToString(",") { m ->
                 m.joinToString(",", "[", "]") { "%.8f".format(it) }
+            } + "],")
+            // The shot's own record of the walk: seconds, the walk clip's time, the figure's x,
+            // the stand weight and the phase (0 walk, 1 stop, 2 stand). The gate reads it to
+            // check that the legs stop where the travel stops, instead of inferring it from a
+            // picture.
+            appendLine("  \"character_motion\": [" + characterMotion.joinToString(",") { m ->
+                m.joinToString(",", "[", "]") { "%.6f".format(it) }
             } + "]")
             appendLine("}")
         }

@@ -65,7 +65,10 @@ def joint_positions(gltf, data, base, seconds, names):
         for child in node.get('children', []):
             parent[child] = index
     sampled = {}
-    for animation in gltf.get('animations', []):
+    # Only the first clip: the asset now carries the walk and the standing pose the shot blends
+    # into, and sampling both would let the constant stand clip win and report a still figure.
+    animations = gltf.get('animations', [])
+    for animation in animations[:1]:
         for channel in animation['channels']:
             sampler = animation['samplers'][channel['sampler']]
             times = accessor(gltf, data, base, sampler['input'])[:, 0]

@@ -256,6 +256,16 @@ internal class WolfFilamentShotRenderer(
     private var characterResourceLoader: ResourceLoader? = null
     private var characterAsset: FilamentAsset? = null
     private var characterAnimator: Animator? = null
+    /** The standing pose the walk cross-fades into when the shot's walk ends; -1 when absent. */
+    private var characterStandAnimation: Int = -1
+    /** The walk clip's own length in seconds, read from the asset. */
+    private var characterWalkDuration: Float = 0f
+    /**
+     * Per frame: seconds, the walk clip's time, the figure's x, the stand weight and the phase.
+     * It travels into the manifest so the stop can be checked outside the app: the gate proves
+     * the legs stop where the travel does, not only that a frame looks plausible.
+     */
+    private val characterMotion = mutableListOf<DoubleArray>()
     private val characterMaterialSummary = StringBuilder()
 
     // Filament reads the material payload through its native address, so the buffer
@@ -502,6 +512,9 @@ internal class WolfFilamentShotRenderer(
     /** The per-frame character boxes: [top, bottom, left, right] as frame fractions. */
     fun characterBoxes(): List<FloatArray> = characterFrameBoxes.toList()
 
+    /** Per frame: seconds, clip time, figure x, stand weight, phase ordinal. */
+    fun characterMotion(): List<DoubleArray> = characterMotion.toList()
+
     /**
      * Projects the character's world bounds through the shot's camera.
      *
@@ -568,7 +581,25 @@ internal class WolfFilamentShotRenderer(
         // gave on the frames. The staging rule is now in the geometry: the figure's path ends
         // inside the wolf's eyeline, so the last frames of the shot are the figure standing
         // in front of it rather than crossing it.
-        val figureX = minOf(WolfPlaceFraming.figureXFor(place, seconds), FIGURE_STOP_X)
+        //
+        // The travel and the clip are driven together (WolfWalkTimeline): the walk eases onto
+        // the mark and cross-fades into the standing pose there. The shot used to clamp the
+        // travel and keep sampling the clip by the clock, so the legs walked on the spot for
+        // the rest of the take - 30 of 48 frames in place-04.
+        val startX = WolfPlaceFraming.figureXFor(place, 0.0)
+        val stopX = WolfWalkTimeline.stopMark(
+            startX = startX,
+            wallLimit = WolfPlaceFraming.maxTravelFor(place),
+            preferredMark = FIGURE_STOP_X.toDouble()
+        )
+        val motion = WolfWalkTimeline.motionAt(
+            seconds = seconds,
+            startX = startX,
+            stopX = stopX,
+            walkSpeed = WolfPlaceFraming.WALK_SPEED,
+            clipDuration = characterWalkDuration
+        )
+        val figureX = motion.figureX
         placeFigureAt(figureX)
         // The key stays where it is built. It used to walk with the figure, so the figure's
         // luma never changed - but the walls take light on the same channel (channel 1 is
@@ -585,16 +616,27 @@ internal class WolfFilamentShotRenderer(
         updateCamera(progress, figureX)
         characterAnimator?.let { animator ->
             if (animator.animationCount > 0) {
-                val duration = animator.getAnimationDuration(0)
-                val clipTime = if (duration > 0f) {
-                    (frameIndex.toFloat() / fps.toFloat()) % duration
+                if (motion.standWeight <= 0f || characterStandAnimation < 0) {
+                    animator.applyAnimation(0, motion.clipTime)
                 } else {
-                    0f
+                    // A real pose cross-fade: the walk is the "previous" animation at alpha 0,
+                    // the standing pose the "current" one at alpha 1 (Animator.applyCrossFade's
+                    // own contract). The legs settle onto the stance instead of stopping dead.
+                    animator.applyAnimation(characterStandAnimation, 0f)
+                    animator.applyCrossFade(0, motion.clipTime, motion.standWeight)
                 }
-                animator.applyAnimation(0, clipTime)
                 animator.updateBoneMatrices()
             }
         }
+        characterMotion.add(
+            doubleArrayOf(
+                seconds,
+                motion.clipTime.toDouble(),
+                figureX,
+                motion.standWeight.toDouble(),
+                motion.phase.ordinal.toDouble()
+            )
+        )
         entityAnimator?.let { animator ->
             if (animator.animationCount > 0) {
                 val duration = animator.getAnimationDuration(entityIdleAnimation)
@@ -938,12 +980,24 @@ internal class WolfFilamentShotRenderer(
         // (R-2.6).
         val animator = asset.instance.animator
         characterAnimator = animator
+        // The stand pose the walk blends into. The asset carries it as its own clip so the
+        // stop is a cross-fade between two animations, not a frozen walk frame.
+        characterStandAnimation = -1
+        for (index in 0 until animator.animationCount) {
+            val name = animator.getAnimationName(index) ?: continue
+            if (name.contains("Stand", ignoreCase = true)) {
+                characterStandAnimation = index
+                break
+            }
+        }
+        characterWalkDuration = if (animator.animationCount > 0) animator.getAnimationDuration(0) else 0f
         Log.i(
             TAG,
             "stage: character loaded, ${asset.entities.size} entities, " +
                 "root=${asset.root}, " +
                 "animations=${animator.animationCount}, " +
-                "duration=${if (animator.animationCount > 0) animator.getAnimationDuration(0) else 0f}s"
+                "duration=${characterWalkDuration}s, " +
+                "standAnimation=$characterStandAnimation"
         )
         // Which material did gltfio actually bind? A default material here would explain a
         // body that renders black no matter how the room is lit.
