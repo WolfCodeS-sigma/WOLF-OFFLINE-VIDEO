@@ -3,6 +3,6 @@
   "durationMs": 2000,
   "entity": "entity/wolf-entity.glb",
   "entityScale": 0.35,
-  "note": "probe 49: the walk now ends on a real stop - the figure walks 0.95 m at the clip's 1.32 m/s, the last step eases onto the mark at 0.72 s and cross-fades into the asset own standing pose over 350 ms, so the last 30 of 48 frames are a figure standing still with both feet on the floor instead of walking on the spot. The skin weights are repaired from 735e30f and the floor contact is baked into the hips own curve (26/26 frames within 1 cm).",
+  "note": "probe 49: the walk now ends on a real stop - the figure walks 0.95 m at the clip's 1.32 m/s, the last step eases onto the mark at 0.72 s and cross-fades into the asset own standing pose over 350 ms, so the last 30 of 48 frames are a figure standing still with both feet on the floor instead of walking on the spot. The skin weights are repaired from 735e30f and the floor contact is baked into the hips own curve (26/26 frames within 1 cm). Render 50: the timeline's `when` branches and the float assertions are fixed; the walk, the stop and the stand are the same shot as probe 49.",
   "testClass": "com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest"
 }

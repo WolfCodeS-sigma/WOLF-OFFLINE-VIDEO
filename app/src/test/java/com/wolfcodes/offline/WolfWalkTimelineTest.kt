@@ -91,10 +91,12 @@ class WolfWalkTimelineTest {
     fun `the last step settles onto the mark instead of stopping dead`() {
         val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
         // The eased step is slower than the walk at the same moment, and still moving.
-        val lastMoment = motionAt(walkSeconds - 1e-4)
-        val constantSpeed = startX + speed * (walkSeconds - 1e-4)
+        // 20 ms before the mark: on the eased curve the figure is still short of it, and
+        // slower than the constant-speed walk would have been at the same moment.
+        val lastMoment = motionAt(walkSeconds - 0.02)
+        val constantSpeed = startX + speed * (walkSeconds - 0.02)
         assertTrue("آخر خطوة أبطأ من المشي الثابت", lastMoment.figureX < constantSpeed)
-        assertTrue("آخر خطوة لسه بتتحرك", lastMoment.figureX < stopX - 1e-6)
+        assertTrue("آخر خطوة لسه بتتحرك", lastMoment.figureX < stopX - 1e-4)
         assertEquals("وتوصل للعلامة", stopX, motionAt(walkSeconds).figureX, 1e-9)
     }
 
