@@ -28,7 +28,10 @@ class WolfWalkTimelineTest {
     @Test
     fun `the walk covers the distance to the mark at the clip's own speed`() {
         val walkSeconds = WolfWalkTimeline.walkSeconds(startX, stopX, speed)
-        assertEquals("مدة المشي = المسافة / سرعة الكليب", 0.95 / speed, walkSeconds, 1e-9)
+        // The walk leaves room for the stop: the constant part is the distance minus what the
+        // braking covers, and the stop itself is the 350 ms window.
+        val braking = speed * WolfWalkTimeline.STOP_BLEND_SECONDS / 2.0
+        assertEquals("مدة المشي = الثابت + الوقفة", (0.95 - braking) / speed + WolfWalkTimeline.STOP_BLEND_SECONDS, walkSeconds, 1e-9)
         // Before the last step the figure is exactly where a constant-speed walk puts it.
         val early = motionAt(0.2)
         assertEquals("الموقع في منتصف المشي", startX + speed * 0.2, early.figureX, 1e-9)

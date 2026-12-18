@@ -55,15 +55,32 @@ object WolfWalkTimeline {
     fun stopMark(startX: Double, wallLimit: Double, preferredMark: Double): Double =
         max(startX, min(preferredMark, wallLimit))
 
-    /** How long the constant-speed part of the walk lasts, in seconds. */
-    fun walkSeconds(startX: Double, stopX: Double, walkSpeed: Double): Double =
-        if (stopX <= startX || walkSpeed <= 0.0) 0.0 else (stopX - startX) / walkSpeed
+    /**
+     * How far the body travels while it brakes to a stop.
+     *
+     * A stop that keeps the walk's speed at its first instant and reaches zero at its last one
+     * covers half the distance the same time would cover at full speed. That distance is what
+     * the constant-speed part of the walk has to leave for the stop - braking later would need
+     * a burst of speed first, which is a hitch, not a stop.
+     */
+    fun brakingDistance(walkSpeed: Double): Double =
+        if (walkSpeed <= 0.0) 0.0 else walkSpeed * STOP_BLEND_SECONDS / 2.0
+
+    /** When the walk reaches the mark: the constant part plus the stop, in seconds. */
+    fun walkSeconds(startX: Double, stopX: Double, walkSpeed: Double): Double {
+        val distance = stopX - startX
+        if (distance <= 0.0 || walkSpeed <= 0.0) return 0.0
+        val braking = min(distance, brakingDistance(walkSpeed))
+        val constant = (distance - braking) / walkSpeed
+        val blend = if (braking >= distance) 2.0 * distance / walkSpeed else STOP_BLEND_SECONDS
+        return constant + blend
+    }
 
     /**
      * The figure's motion [seconds] into the shot.
      *
-     * The walk runs at the clip's own stance speed until the last step, then eases onto the
-     * mark over [STOP_BLEND_SECONDS] while the standing pose takes over. From the mark on, the
+     * The walk runs at the clip's own stance speed, then brakes linearly to zero so the last
+     * step settles exactly on the mark while the standing pose takes over. From the mark on the
      * clip time is frozen: the legs stop working instead of walking in place.
      */
     fun motionAt(
@@ -73,27 +90,30 @@ object WolfWalkTimeline {
         walkSpeed: Double,
         clipDuration: Float
     ): Motion {
-        val walk = walkSeconds(startX, stopX, walkSpeed)
+        val distance = stopX - startX
         val clip = if (clipDuration > 0f) clipDuration.toDouble() else 0.0
         fun clipAt(time: Double): Float =
             if (clip > 0.0) (time % clip).toFloat() else 0f
 
-        if (walk <= 0.0) {
+        if (distance <= 0.0 || walkSpeed <= 0.0) {
             return Motion(stopX, 0f, 1f, Phase.STAND)
         }
-        val blendStart = max(0.0, walk - STOP_BLEND_SECONDS)
+        val braking = min(distance, brakingDistance(walkSpeed))
+        val constantTime = (distance - braking) / walkSpeed
+        val blendTime = if (braking >= distance) 2.0 * distance / walkSpeed else STOP_BLEND_SECONDS
+        val arrival = constantTime + blendTime
         return when {
-            seconds <= blendStart -> {
+            seconds <= constantTime -> {
                 Motion(startX + walkSpeed * seconds, clipAt(seconds), 0f, Phase.WALK)
             }
 
-            seconds < walk -> {
-                // Ease out: the last step keeps its momentum and settles exactly on the mark,
-                // where the constant-speed walk would have arrived.
-                val u = ((seconds - blendStart) / STOP_BLEND_SECONDS).coerceIn(0.0, 1.0)
-                val eased = 1.0 - (1.0 - u) * (1.0 - u)
+            seconds < arrival -> {
+                // Speed falls linearly from the walk's to zero, so the distance fraction is
+                // 2u - u^2: no step change in speed at either end of the stop.
+                val u = ((seconds - constantTime) / blendTime).coerceIn(0.0, 1.0)
+                val eased = 2.0 * u - u * u
                 Motion(
-                    startX + walkSpeed * (blendStart + STOP_BLEND_SECONDS * eased),
+                    startX + walkSpeed * constantTime + braking * eased,
                     clipAt(seconds),
                     smoothstep(u),
                     Phase.STOP
@@ -101,7 +121,7 @@ object WolfWalkTimeline {
             }
 
             else -> {
-                Motion(stopX, clipAt(walk), 1f, Phase.STAND)
+                Motion(stopX, clipAt(arrival), 1f, Phase.STAND)
             }
         }
     }
