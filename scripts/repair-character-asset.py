@@ -278,12 +278,16 @@ def write(path, gltf, binary):
 # mesh rather than by eye, and weighted entirely to the head joint so they follow the walk.
 FACE_PARTS = (
     # name, x, y, half-width, half-height, half-depth, colour, roughness
-    ('wolf_eye', -0.031, 0.603, 0.015, 0.0070, 0.006, (0.008, 0.008, 0.009), 0.15),
-    ('wolf_eye', 0.031, 0.603, 0.015, 0.0070, 0.006, (0.008, 0.008, 0.009), 0.15),
-    ('wolf_brow', -0.031, 0.620, 0.018, 0.0038, 0.005, (0.014, 0.011, 0.009), 0.95),
-    ('wolf_brow', 0.031, 0.620, 0.018, 0.0038, 0.005, (0.014, 0.011, 0.009), 0.95),
-    ('wolf_nose', 0.0, 0.583, 0.011, 0.022, 0.012, (0.40, 0.27, 0.21), 0.90),
-    ('wolf_mouth', 0.0, 0.552, 0.021, 0.0050, 0.005, (0.030, 0.012, 0.011), 0.90),
+    #
+    # The shot looks at the figure in profile, so a feature has to stand proud of the skin to
+    # read at all: an eye set flush disappears into the cheek. These sit 10-12 mm proud of the
+    # surface, wide enough to catch the light on their outer corner.
+    ('wolf_eye', -0.034, 0.604, 0.019, 0.0090, 0.010, (0.006, 0.006, 0.007), 0.12),
+    ('wolf_eye', 0.034, 0.604, 0.019, 0.0090, 0.010, (0.006, 0.006, 0.007), 0.12),
+    ('wolf_brow', -0.034, 0.626, 0.021, 0.0050, 0.009, (0.012, 0.009, 0.007), 0.95),
+    ('wolf_brow', 0.034, 0.626, 0.021, 0.0050, 0.009, (0.012, 0.009, 0.007), 0.95),
+    ('wolf_nose', 0.0, 0.583, 0.012, 0.024, 0.014, (0.36, 0.24, 0.19), 0.90),
+    ('wolf_mouth', 0.0, 0.550, 0.023, 0.0060, 0.008, (0.026, 0.010, 0.009), 0.90),
 )
 
 BOX_FACES = (
@@ -331,7 +335,7 @@ def add_face(gltf, binary, writer):
     grouped = {}
     for name, x, y, hw, hh, hd, colour, roughness in FACE_PARTS:
         surface = face_surface_z(head, x, y)
-        centre = np.array([x, y, surface + hd * 0.35])
+        centre = np.array([x, y, surface + hd * 0.55])
         corners = np.array([
             [centre[0] - hw, centre[1] - hh, centre[2] - hd],
             [centre[0] + hw, centre[1] - hh, centre[2] - hd],
