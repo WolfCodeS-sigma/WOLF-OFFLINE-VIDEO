@@ -67,6 +67,15 @@ object WolfPlaceFraming {
     const val FIGURE_FEET_FRACTION = 0.82
 
     /**
+     * Where the walk ends, in the room's own coordinates.
+     *
+     * The figure stops short of the entity instead of walking through it (the staging note on
+     * the first frames), and it is the mark the timeline brakes onto. It lives here as well as
+     * in the renderer so the shot's travel can be computed - and reported - without a render.
+     */
+    const val FIGURE_STOP_METRES = -0.85
+
+    /**
      * How far the look-at sits to the left of the figure, as a fraction of the frame's half
      * width. It is what puts the figure on the right third with its cast shadow running into
      * frame.

@@ -590,7 +590,7 @@ internal class WolfFilamentShotRenderer(
         val stopX = WolfWalkTimeline.stopMark(
             startX = startX,
             wallLimit = WolfPlaceFraming.maxTravelFor(place),
-            preferredMark = FIGURE_STOP_X.toDouble()
+            preferredMark = WolfPlaceFraming.FIGURE_STOP_METRES
         )
         val motion = WolfWalkTimeline.motionAt(
             seconds = seconds,
@@ -797,10 +797,25 @@ internal class WolfFilamentShotRenderer(
         addRenderable(boxMesh(0f, ceiling / 2f, halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
         addRenderable(boxMesh(-halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
         addRenderable(boxMesh(halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
-        addRenderable(boxMesh(0f, ceiling, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f), wallColor, 0.9f, 0f, ROOM_CHANNEL)
+        // R-3.23: a place the catalog marks `open` has no ceiling at all. The lid used to be
+        // built for every place, which is why a roof and a cellar rendered as the same box -
+        // the night sky above the wall is half of what makes an open place read as outdoors.
+        if (place.ceiling != PlaceCeiling.OPEN) {
+            addRenderable(boxMesh(0f, ceiling, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f), wallColor, 0.9f, 0f, ROOM_CHANNEL)
+        } else {
+            // The parapet: a darker cap along the top of each wall, so the wall's edge reads
+            // against the sky instead of dissolving into it.
+            val capColor = floatArrayOf(wallColor[0] * 0.6f, wallColor[1] * 0.6f, wallColor[2] * 0.6f, 1f)
+            addRenderable(boxMesh(0f, ceiling + 0.06f, -halfDepth, halfWidth * 2f, 0.12f, 0.22f), capColor, 0.95f, 0f, ROOM_CHANNEL)
+            addRenderable(boxMesh(0f, ceiling + 0.06f, halfDepth, halfWidth * 2f, 0.12f, 0.22f), capColor, 0.95f, 0f, ROOM_CHANNEL)
+            addRenderable(boxMesh(-halfWidth, ceiling + 0.06f, 0f, 0.22f, 0.12f, halfDepth * 2f), capColor, 0.95f, 0f, ROOM_CHANNEL)
+            addRenderable(boxMesh(halfWidth, ceiling + 0.06f, 0f, 0.22f, 0.12f, halfDepth * 2f), capColor, 0.95f, 0f, ROOM_CHANNEL)
+        }
         // Furniture as visual obstacles (R-3.14): plain blocks low enough to hide behind,
-        // placed toward the camera side so they break the sightline to the figure.
-        for (index in 0 until framing.furnitureCount) {
+        // placed toward the camera side so they break the sightline to the figure. An open
+        // place has no furniture; what stands in it comes from buildOpenProps.
+        val furnitureBlocks = if (place.ceiling == PlaceCeiling.OPEN) 0 else framing.furnitureCount
+        for (index in 0 until furnitureBlocks) {
             val fraction = (index + 1).toFloat() / (framing.furnitureCount + 1)
             val x = -halfWidth * 0.55f + fraction * halfWidth * 1.1f
             val z = framing.figureZ.toFloat() + 1.6f + index * 0.5f
@@ -825,26 +840,41 @@ internal class WolfFilamentShotRenderer(
      * bright wall reads as a backdrop. Without them the room is a black box with a figure in
      * it, which is exactly what the first cut looked like.
      */
+    /**
+     * What stands in the room, from the catalog's own elements (R-3.19), chosen by the kind
+     * of place the shot is in.
+     *
+     * Every place used to get the same props - a door, a window, a cupboard, a mirror, a bulb,
+     * a table, a chair, papers, a sheet and a damp stain - so a house, a roof, a cellar and a
+     * street all rendered as the same dark room with the same furniture in the same places.
+     * The environment is a parameter of the shot (R-3.7), so the props are chosen from the
+     * place's own category: an interior gets the room's furniture, an abandoned place gets the
+     * same room after years of nobody living in it, and an open place gets what is outdoors -
+     * stones, straw, a trunk - with no door, no window, no bulb and no skirting board.
+     *
+     * Every prop is a block: none of them stands in for a character or an entity (R-3.3).
+     */
     private fun buildProps(halfWidth: Float, halfDepth: Float, ceiling: Float) {
+        when (place.category) {
+            PlaceCategory.OPEN_AGRICULTURAL_OR_WATER -> buildOpenProps(halfWidth, halfDepth)
+            PlaceCategory.ABANDONED_OR_DARK -> buildAbandonedProps(halfWidth, halfDepth)
+            else -> buildInteriorProps(halfWidth, halfDepth, ceiling)
+        }
+        // Every box is declared by now, so the merged meshes are built here - once, before
+        // the glTF assets load, so the room's renderables are the first ones in the store.
+        flushBoxes()
+    }
+
+    /** An interior: the room's furniture, the window, the door and the bulb. */
+    private fun buildInteriorProps(halfWidth: Float, halfDepth: Float, ceiling: Float) {
         val doorColor = floatArrayOf(0.016f, 0.013f, 0.010f, 1f)
         val frameColor = floatArrayOf(0.024f, 0.021f, 0.017f, 1f)
         val boardColor = floatArrayOf(0.013f, 0.011f, 0.009f, 1f)
         // A cold shaft from the window: bright enough to read as the one lit thing in the room.
         val moonlight = floatArrayOf(0.045f, 0.058f, 0.085f, 1f)
 
-        // Skirting board: it draws the floor line, which is what makes the wall read as a wall.
-        val skirt = 0.09f
-        addRenderable(boxMesh(0f, skirt / 2f, -halfDepth + 0.03f, halfWidth * 2f, skirt, 0.06f), frameColor, 0.9f, 0f)
-        addRenderable(boxMesh(0f, skirt / 2f, halfDepth - 0.03f, halfWidth * 2f, skirt, 0.06f), frameColor, 0.9f, 0f)
-        addRenderable(boxMesh(-halfWidth + 0.03f, skirt / 2f, 0f, 0.06f, skirt, halfDepth * 2f), frameColor, 0.9f, 0f)
-        addRenderable(boxMesh(halfWidth - 0.03f, skirt / 2f, 0f, 0.06f, skirt, halfDepth * 2f), frameColor, 0.9f, 0f)
-
-        // Boards on the floor: long thin strips a shade darker, so the floor has a direction.
-        val boardCount = 5
-        for (index in 1 until boardCount) {
-            val z = -halfDepth + (halfDepth * 2f) * index / boardCount
-            addRenderable(boxMesh(0f, 0.005f, z, halfWidth * 2f, 0.01f, 0.04f), boardColor, 0.95f, 0f)
-        }
+        addSkirting(halfWidth, halfDepth, frameColor)
+        addFloorBoards(halfWidth, halfDepth, boardColor)
 
         // The door: jambs, a lintel and the leaf, set into the back wall.
         val doorWidth = 0.95f
@@ -884,16 +914,18 @@ internal class WolfFilamentShotRenderer(
         val stainColor = floatArrayOf(0.010f, 0.009f, 0.008f, 1f)
 
         // A bare bulb on a flex, hanging into the top of the frame: the one thing in the room
-        // that is a source rather than a surface.
-        val bulbX = -1.2f
-        val bulbZ = framing.figureZ.toFloat() + 0.9f
-        addRenderable(
-            boxMesh(bulbX, (ceiling + 2.42f) / 2f, bulbZ, 0.018f, ceiling - 2.42f, 0.018f),
-            dustColor,
-            0.9f,
-            0f
-        )
-        addRenderable(boxMesh(bulbX, 2.38f, bulbZ, 0.09f, 0.11f, 0.09f), bulbColor, 0.55f, 0f)
+        // that is a source rather than a surface. An open place has nothing to hang it from.
+        if (place.ceiling != PlaceCeiling.OPEN) {
+            val bulbX = -1.2f
+            val bulbZ = framing.figureZ.toFloat() + 0.9f
+            addRenderable(
+                boxMesh(bulbX, (ceiling + 2.42f) / 2f, bulbZ, 0.018f, ceiling - 2.42f, 0.018f),
+                dustColor,
+                0.9f,
+                0f
+            )
+            addRenderable(boxMesh(bulbX, 2.38f, bulbZ, 0.09f, 0.11f, 0.09f), bulbColor, 0.55f, 0f)
+        }
 
         // A chair pulled out from a table that is not there, and the table itself: two shapes
         // that say somebody was in this room and left in a hurry.
@@ -929,9 +961,147 @@ internal class WolfFilamentShotRenderer(
             0.98f,
             0f
         )
-        // Every box is declared by now, so the merged meshes are built here - once, before
-        // the glTF assets load, so the room's renderables are the first ones in the store.
-        flushBoxes()
+    }
+
+    /**
+     * An abandoned or dark place: the same room after years with nobody in it.
+     *
+     * The window is boarded from the inside, the door stands ajar, the bulb is gone from its
+     * flex, the chair has fallen over and the damp has taken most of the back wall. It is the
+     * same catalogue elements, arranged the way a place looks when it has been left.
+     */
+    private fun buildAbandonedProps(halfWidth: Float, halfDepth: Float) {
+        val doorColor = floatArrayOf(0.014f, 0.011f, 0.009f, 1f)
+        val frameColor = floatArrayOf(0.020f, 0.017f, 0.014f, 1f)
+        val boardColor = floatArrayOf(0.011f, 0.009f, 0.007f, 1f)
+        val woodColor = floatArrayOf(0.017f, 0.013f, 0.009f, 1f)
+        val stainColor = floatArrayOf(0.008f, 0.007f, 0.006f, 1f)
+        val plasterColor = floatArrayOf(0.052f, 0.048f, 0.042f, 1f)
+
+        addSkirting(halfWidth, halfDepth, frameColor)
+        addFloorBoards(halfWidth, halfDepth, boardColor)
+
+        // The door, standing open: the leaf is swung into the room instead of shut in its
+        // frame, so the doorway reads as a hole in the wall.
+        val doorWidth = 0.95f
+        val doorHeight = 2.05f
+        val doorZ = -halfDepth + 0.05f
+        addRenderable(boxMesh(-doorWidth / 2f, doorHeight / 2f, doorZ, 0.08f, doorHeight, 0.08f), frameColor, 0.85f, 0f)
+        addRenderable(boxMesh(doorWidth / 2f, doorHeight / 2f, doorZ, 0.08f, doorHeight, 0.08f), frameColor, 0.85f, 0f)
+        addRenderable(boxMesh(0f, doorHeight + 0.04f, doorZ, doorWidth + 0.16f, 0.08f, 0.08f), frameColor, 0.85f, 0f)
+        addRenderable(boxMesh(-doorWidth / 2f + 0.06f, doorHeight / 2f, doorZ + 0.5f, 0.04f, doorHeight, 0.95f), doorColor, 0.95f, 0f)
+        addRenderable(boxMesh(0f, 0.02f, doorZ + 0.12f, doorWidth + 0.2f, 0.04f, 0.26f), frameColor, 0.9f, 0f)
+
+        // The window, boarded from the inside: three planks across the opening.
+        val windowWidth = 1.1f
+        val windowHeight = 1.0f
+        val windowY = 1.55f
+        val windowX = -halfWidth + 0.05f
+        addRenderable(boxMesh(windowX + 0.03f, windowY, 0f, 0.05f, windowHeight, windowWidth), floatArrayOf(0.006f, 0.006f, 0.007f, 1f), 0.9f, 0f)
+        for (index in 0 until 3) {
+            val y = windowY - windowHeight / 2f + 0.18f + index * 0.32f
+            addRenderable(boxMesh(windowX + 0.09f, y, 0f, 0.05f, 0.16f, windowWidth + 0.2f), woodColor, 0.95f, 0f)
+        }
+
+        // The cupboard has fallen away from the wall and leans into the room.
+        addRenderable(boxMesh(halfWidth - 0.62f, 0.62f, -halfDepth + 0.55f, 0.9f, 1.24f, 0.55f), doorColor, 0.95f, 0f)
+
+        // The chair is on its side, the table is missing a leg.
+        val chairX = 1.95f
+        val chairZ = framing.figureZ.toFloat() + 1.2f
+        addRenderable(boxMesh(chairX, 0.22f, chairZ, 0.44f, 0.44f, 0.05f), woodColor, 0.95f, 0f)
+        addRenderable(boxMesh(chairX + 0.19f, 0.22f, chairZ + 0.2f, 0.05f, 0.44f, 0.44f), woodColor, 0.95f, 0f)
+
+        // Rubble from the ceiling and the plaster: small pale blocks on the floor.
+        val rubble = listOf(
+            floatArrayOf(-1.9f, 0.06f, framing.figureZ.toFloat() + 1.4f),
+            floatArrayOf(-1.45f, 0.04f, framing.figureZ.toFloat() + 2.0f),
+            floatArrayOf(0.9f, 0.05f, framing.figureZ.toFloat() + 1.9f),
+            floatArrayOf(1.6f, 0.04f, framing.figureZ.toFloat() + 2.4f)
+        )
+        for ((index, at) in rubble.withIndex()) {
+            addRenderable(
+                boxMesh(at[0], at[1], at[2], 0.28f + index * 0.04f, at[1] * 2f, 0.24f + index * 0.03f),
+                plasterColor,
+                0.98f,
+                0f
+            )
+        }
+
+        // Damp that has taken the whole back wall, and a torn sheet in the near field.
+        addRenderable(boxMesh(-1.1f, 1.55f, -halfDepth + 0.06f, 2.6f, 1.9f, 0.02f), stainColor, 0.98f, 0f)
+        addRenderable(boxMesh(halfWidth - 0.16f, 1.05f, framing.figureZ.toFloat() + 2.1f, 0.05f, 1.4f, 0.8f), floatArrayOf(0.022f, 0.019f, 0.017f, 1f), 0.98f, 0f)
+    }
+
+    /**
+     * An open place: no lid, no door, no window and no furniture.
+     *
+     * What is outdoors is what is in frame - stones, dry straw, a trunk and a low rubble wall
+     * (R-3.27 gives the threshing floor its straw, dust and stones). The ceiling is not built
+     * at all for these places (R-3.23), so the black night sky is what shows above the walls.
+     */
+    private fun buildOpenProps(halfWidth: Float, halfDepth: Float) {
+        val stoneColor = floatArrayOf(0.030f, 0.028f, 0.025f, 1f)
+        val strawColor = floatArrayOf(0.070f, 0.060f, 0.038f, 1f)
+        val trunkColor = floatArrayOf(0.014f, 0.011f, 0.008f, 1f)
+        val wallColor = floatArrayOf(0.026f, 0.024f, 0.021f, 1f)
+
+        // A low rubble wall across the back, so the place has a horizon of its own.
+        addRenderable(boxMesh(0f, 0.42f, -halfDepth + 0.35f, halfWidth * 1.7f, 0.84f, 0.35f), wallColor, 0.95f, 0f)
+
+        // Stones, scattered at a fixed set of positions so the shot stays deterministic (R-2.6).
+        val stones = listOf(
+            floatArrayOf(-1.9f, 0.16f, -0.4f, 0.34f),
+            floatArrayOf(-1.2f, 0.11f, 1.1f, 0.24f),
+            floatArrayOf(1.5f, 0.14f, 0.6f, 0.30f),
+            floatArrayOf(2.1f, 0.09f, 1.9f, 0.20f),
+            floatArrayOf(0.4f, 0.12f, 2.4f, 0.26f),
+            floatArrayOf(-2.4f, 0.10f, 2.0f, 0.22f)
+        )
+        for (stone in stones) {
+            addRenderable(
+                boxMesh(stone[0], stone[1], stone[2], stone[3], stone[1] * 2f, stone[3] * 0.8f),
+                stoneColor,
+                0.98f,
+                0f
+            )
+        }
+
+        // Dry straw: flat pale patches, the one thing in the frame that catches light.
+        val straw = listOf(
+            floatArrayOf(-1.4f, framing.figureZ.toFloat() + 1.5f),
+            floatArrayOf(0.7f, framing.figureZ.toFloat() + 2.1f),
+            floatArrayOf(1.9f, framing.figureZ.toFloat() + 1.2f)
+        )
+        for ((index, at) in straw.withIndex()) {
+            addRenderable(
+                boxMesh(at[0], 0.004f, at[1], 0.55f - index * 0.08f, 0.008f, 0.38f),
+                strawColor,
+                0.98f,
+                0f
+            )
+        }
+
+        // A trunk standing in the near field, so something has a vertical edge against the sky.
+        addRenderable(boxMesh(halfWidth - 0.9f, 1.25f, framing.figureZ.toFloat() + 2.3f, 0.22f, 2.5f, 0.22f), trunkColor, 0.95f, 0f)
+    }
+
+    /** The skirting board along the four walls: it draws the floor line of an interior. */
+    private fun addSkirting(halfWidth: Float, halfDepth: Float, frameColor: FloatArray) {
+        val skirt = 0.09f
+        addRenderable(boxMesh(0f, skirt / 2f, -halfDepth + 0.03f, halfWidth * 2f, skirt, 0.06f), frameColor, 0.9f, 0f)
+        addRenderable(boxMesh(0f, skirt / 2f, halfDepth - 0.03f, halfWidth * 2f, skirt, 0.06f), frameColor, 0.9f, 0f)
+        addRenderable(boxMesh(-halfWidth + 0.03f, skirt / 2f, 0f, 0.06f, skirt, halfDepth * 2f), frameColor, 0.9f, 0f)
+        addRenderable(boxMesh(halfWidth - 0.03f, skirt / 2f, 0f, 0.06f, skirt, halfDepth * 2f), frameColor, 0.9f, 0f)
+    }
+
+    /** Long thin strips a shade darker than the floor, so the floor has a direction. */
+    private fun addFloorBoards(halfWidth: Float, halfDepth: Float, boardColor: FloatArray) {
+        val boardCount = 5
+        for (index in 1 until boardCount) {
+            val z = -halfDepth + (halfDepth * 2f) * index / boardCount
+            addRenderable(boxMesh(0f, 0.005f, z, halfWidth * 2f, 0.01f, 0.04f), boardColor, 0.95f, 0f)
+        }
     }
 
     /**
@@ -2218,7 +2388,8 @@ internal class WolfFilamentShotRenderer(
          * approaches, turns its face to the animal and the shot ends there - the entity's
          * presence changes where the walk ends instead of being scenery it walks past.
          */
-        const val FIGURE_STOP_X = -0.85
+        /** Kept for the tests that name the renderer's own mark; the value is shared. */
+        const val FIGURE_STOP_X = WolfPlaceFraming.FIGURE_STOP_METRES
         /** The animal's turn toward the approach, in radians (negative turns it left). */
         const val ENTITY_YAW_RADIANS = -0.9f
         const val ENTITY_Z_OFFSET = -0.25f

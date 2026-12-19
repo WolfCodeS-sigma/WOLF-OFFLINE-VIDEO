@@ -6,6 +6,6 @@
     4
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence: four real shots from the story in four different places (house, roof with an open ceiling, abandoned wooden-floored house, stone cellar), 72 frames each. Narrow places were dropped from the sequence: at a 2 m radius the figure has no room to walk, so the shot is a standing figure and the stop gate has no walking frames to test itself against. The entity comes from the shot's own data - absent in shot 1, the wolf in shots 2-4. The plan declares narration: false, so the assembly adds the app's silent AAC track instead of the film's voice (run 5 laid the opening lines over shots from four different scenes). Framing gate: projected bounds of the character's own vertices, per segment.",
-  "run": 6
+  "note": "test sequence: four shots in four kinds of place - an open street, a tiled house, a roof with no ceiling and an abandoned stone cellar - 72 frames each, the walk easing onto its mark and stopping. The entity comes from the shot's own data (absent in shot 1, the wolf in 2-4). The environment is now chosen by the place's category: interiors get the room's furniture and window, abandoned places get the same room left to rot, and open places have no ceiling, no door, no bulb and get stones and straw instead. No narration; the assembly adds the silent AAC track.",
+  "run": 7
 }
