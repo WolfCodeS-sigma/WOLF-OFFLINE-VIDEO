@@ -193,8 +193,11 @@ def add_hair(gltf, binary, writer):
     centre_z = (low[2] + high[2]) / 2.0
     depth = high[2] - low[2]
     scalp_limit = low[1] + 0.30 * height
-    face_limit = centre_z + 0.30 * depth
-    eye_level = low[1] + 0.72 * height
+    # The hairline, not the eye line. At 0.30 of the depth the shell kept the temples and the
+    # cheeks, so the face came out as a narrow strip with the eyes on its top edge; the front
+    # of the head has to be left open down to the brow for a face to read at all.
+    face_limit = centre_z + 0.02 * depth
+    eye_level = low[1] + 0.80 * height
 
     triangles = indices.reshape(-1, 3)
     keep = []

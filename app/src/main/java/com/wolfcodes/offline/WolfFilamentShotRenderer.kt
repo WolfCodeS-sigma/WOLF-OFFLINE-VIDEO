@@ -143,7 +143,20 @@ internal class WolfFilamentShotRenderer(
         // Where the key is aimed: the vector from the lamp to the figure's chest. The key moves
         // with the figure and the figure keeps the same offset from it, so this vector is the
         // same on every frame and the spot only has to be aimed once.
-        keyAimX = -keyX
+        // The aim is at the middle of the figure's travel, not at the middle of the room. The
+        // lamp itself cannot move (a moving key lifted the whole room), and a direction sent
+        // every frame does not take on this backend - the room light's own setPosition is the
+        // proof of that - so the one place the aim can be set is here, in the builder. Aiming
+        // at the room's centre walks a seven-metre place out of the beam: at 1.5 s of the
+        // street shot the figure stands 3.25 m off the axis and comes back a silhouette.
+        val travelStart = WolfPlaceFraming.figureXFor(place, 0.0)
+        val travelStop = WolfWalkTimeline.stopMark(
+            startX = travelStart,
+            wallLimit = WolfPlaceFraming.maxTravelFor(place),
+            preferredMark = WolfPlaceFraming.FIGURE_STOP_METRES
+        )
+        val aimFigureX = ((travelStart + travelStop) / 2.0).toFloat()
+        keyAimX = aimFigureX - keyX
         keyAimY = (figureY - keyY).toFloat()
         keyAimZ = framing.figureZ.toFloat() - keyZ
         keyAimLength = kotlin.math.sqrt(
@@ -2668,17 +2681,16 @@ internal class WolfFilamentShotRenderer(
         const val MOONLIGHT_B = 1.0f
         const val MOONLIGHT_LUX = 140f
         /**
-         * Down, and from the camera's side of the figure.
+         * Straight down and a little forward: the direction the rim light shares (R-3.24).
          *
-         * R-3.24 fixes the moon as "a fixed direction from above" and says nothing about its
-         * azimuth, and the azimuth is what decides whether the figure reads at all: with the
-         * light travelling away from the camera the shot looks at the figure's unlit side, so
-         * the narrator came back a silhouette beside an entity that was showing its lit top.
-         * Travelling towards the camera puts the moon on the side the lens sees.
+         * It was flipped to travel towards the camera for one run, to put the moon on the side
+         * the lens sees. It made the street darker, not the figure brighter - the wall behind
+         * the figure faces the camera, so the flip took the moon off it: mean 30.2 to 21.8 on
+         * the same frame. Reverted.
          */
         const val MOONLIGHT_DIRECTION_X = 0.22f
         const val MOONLIGHT_DIRECTION_Y = -1.0f
-        const val MOONLIGHT_DIRECTION_Z = -0.30f
+        const val MOONLIGHT_DIRECTION_Z = 0.30f
 
         const val ROOM_LIGHT_LUMENS = 120000f
         const val ROOM_LIGHT_X = -2.1f
