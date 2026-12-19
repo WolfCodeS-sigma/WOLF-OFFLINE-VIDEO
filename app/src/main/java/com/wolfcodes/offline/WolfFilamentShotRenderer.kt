@@ -855,9 +855,16 @@ internal class WolfFilamentShotRenderer(
      * Every prop is a block: none of them stands in for a character or an entity (R-3.3).
      */
     private fun buildProps(halfWidth: Float, halfDepth: Float, ceiling: Float) {
-        when (place.category) {
-            PlaceCategory.OPEN_AGRICULTURAL_OR_WATER -> buildOpenProps(halfWidth, halfDepth)
-            PlaceCategory.ABANDONED_OR_DARK -> buildAbandonedProps(halfWidth, halfDepth)
+        // The lid decides first: a place with no ceiling is outdoors whatever the catalogue
+        // calls it - the roof is filed under "wide-closed" because it is hemmed in, and it was
+        // still getting a front door and a dining table. Then the floor: an earth floor is a
+        // barn or a yard, not a room with a mirror in it. Then the place's condition.
+        when {
+            place.ceiling == PlaceCeiling.OPEN -> buildOpenProps(halfWidth, halfDepth)
+            place.floorKind == PlaceFloorKind.EARTH ||
+                place.floorKind == PlaceFloorKind.CLAY ||
+                place.floorKind == PlaceFloorKind.GRAVEL -> buildRuralProps(halfWidth, halfDepth, ceiling)
+            place.category == PlaceCategory.ABANDONED_OR_DARK -> buildAbandonedProps(halfWidth, halfDepth)
             else -> buildInteriorProps(halfWidth, halfDepth, ceiling)
         }
         // Every box is declared by now, so the merged meshes are built here - once, before
@@ -1084,6 +1091,54 @@ internal class WolfFilamentShotRenderer(
 
         // A trunk standing in the near field, so something has a vertical edge against the sky.
         addRenderable(boxMesh(halfWidth - 0.9f, 1.25f, framing.figureZ.toFloat() + 2.3f, 0.22f, 2.5f, 0.22f), trunkColor, 0.95f, 0f)
+    }
+
+    /**
+     * A barn, a yard or a granary: an earth floor under a roof.
+     *
+     * No mirror, no table, no papers and no hanging sheet - what is in a place like this is
+     * straw, a feeding trough, a stall rail and a post. The floor is earth, so the skirting
+     * board is replaced by a single dark line where the wall meets the ground.
+     */
+    private fun buildRuralProps(halfWidth: Float, halfDepth: Float, ceiling: Float) {
+        val postColor = floatArrayOf(0.016f, 0.012f, 0.008f, 1f)
+        val strawColor = floatArrayOf(0.062f, 0.052f, 0.030f, 1f)
+        val troughColor = floatArrayOf(0.020f, 0.018f, 0.015f, 1f)
+        val bulbColor = floatArrayOf(0.55f, 0.44f, 0.28f, 1f)
+
+        // The stall rail along the back wall, and the posts that hold it.
+        addRenderable(boxMesh(0f, 1.15f, -halfDepth + 0.25f, halfWidth * 1.6f, 0.10f, 0.10f), postColor, 0.95f, 0f)
+        for (index in 0 until 3) {
+            val x = -halfWidth * 0.7f + index * halfWidth * 0.7f
+            addRenderable(boxMesh(x, 0.85f, -halfDepth + 0.25f, 0.12f, 1.7f, 0.12f), postColor, 0.95f, 0f)
+        }
+
+        // The feeding trough, standing in the near field where the camera can see into it.
+        val troughX = -halfWidth * 0.45f
+        val troughZ = framing.figureZ.toFloat() + 1.9f
+        addRenderable(boxMesh(troughX, 0.30f, troughZ, 1.4f, 0.60f, 0.45f), troughColor, 0.95f, 0f)
+
+        // Straw: flat pale patches on the floor, and one bale against the side wall.
+        val straw = listOf(
+            floatArrayOf(-1.6f, framing.figureZ.toFloat() + 1.2f, 0.9f, 0.55f),
+            floatArrayOf(0.9f, framing.figureZ.toFloat() + 1.8f, 0.7f, 0.45f),
+            floatArrayOf(1.8f, framing.figureZ.toFloat() + 0.9f, 0.6f, 0.40f)
+        )
+        for (patch in straw) {
+            addRenderable(boxMesh(patch[0], 0.004f, patch[1], patch[2], 0.008f, patch[3]), strawColor, 0.98f, 0f)
+        }
+        addRenderable(
+            boxMesh(halfWidth - 0.75f, 0.45f, -halfDepth + 1.1f, 1.1f, 0.9f, 0.7f),
+            strawColor,
+            0.98f,
+            0f
+        )
+
+        // One bare bulb, because a barn has one, and nothing else in the room.
+        if (ceiling > 2.6f) {
+            addRenderable(boxMesh(-0.9f, (ceiling + 2.35f) / 2f, framing.figureZ.toFloat() + 0.7f, 0.016f, ceiling - 2.35f, 0.016f), postColor, 0.9f, 0f)
+            addRenderable(boxMesh(-0.9f, 2.31f, framing.figureZ.toFloat() + 0.7f, 0.08f, 0.10f, 0.08f), bulbColor, 0.55f, 0f)
+        }
     }
 
     /** The skirting board along the four walls: it draws the floor line of an interior. */
