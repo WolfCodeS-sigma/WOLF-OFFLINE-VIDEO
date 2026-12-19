@@ -125,6 +125,32 @@ def write_glb(path, document, rest):
         handle.write(struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body)
 
 
+# The character is a set of open shells, not closed volumes: the shirt has a neck opening, two
+# sleeve openings, two armholes and a hem, and the body has its own openings at the neck and
+# the wrists. Rendered single-sided, a hole in a shell shows whatever is behind it, and behind
+# the armhole is the dark room - which is what reads as "a gap at the collar and the shoulder"
+# in the frames. Rendering the cloth from both sides puts the inside of the shirt behind the
+# opening instead of the room. This is a material flag, not geometry: nothing about the fit
+# changes, the hole stops showing the room through it.
+DOUBLE_SIDED = {
+    WALK_GLB: ("wolf_skin", "wolf_garment", "wolf_garment.001", "wolf_hair"),
+}
+
+
+def apply_double_sided(path, names):
+    document, rest = read_glb(path)
+    changed = False
+    for material in document.get("materials", []):
+        if material.get("name") in names and not material.get("doubleSided", False):
+            material["doubleSided"] = True
+            print(f"{path}: {material.get('name')} is double sided now")
+            changed = True
+    if not changed:
+        print(f"nothing to do in {path}: the shells already render from both sides")
+        return
+    write_glb(path, document, rest)
+
+
 def apply(path, recipe):
     document, rest = read_glb(path)
     changed = False
@@ -165,6 +191,8 @@ def apply(path, recipe):
 def main():
     for path, recipe in RECIPES:
         apply(path, recipe)
+    for path, names in DOUBLE_SIDED.items():
+        apply_double_sided(path, names)
 
 
 if __name__ == "__main__":
