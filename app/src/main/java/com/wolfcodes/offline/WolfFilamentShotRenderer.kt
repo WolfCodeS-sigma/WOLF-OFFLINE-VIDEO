@@ -1228,8 +1228,11 @@ internal class WolfFilamentShotRenderer(
         val trunkColor = floatArrayOf(0.014f, 0.011f, 0.008f, 1f)
         val wallColor = floatArrayOf(0.026f, 0.024f, 0.021f, 1f)
 
-        // A low rubble wall across the back, so the place has a horizon of its own.
-        addRenderable(boxMesh(0f, 0.42f, -halfDepth + 0.35f, halfWidth * 1.7f, 0.84f, 0.35f), wallColor, 0.95f, 0f)
+        // A low rubble wall across the back, so the place has a horizon of its own. It is
+        // knee height, not waist height, and it stays on the back wall: at 0.84 m its top edge
+        // crossed the frame at the figure's waist and read as the wall cutting the character
+        // in half, which is what the street frame was rejected for.
+        addRenderable(boxMesh(0f, 0.23f, -halfDepth + 0.22f, halfWidth * 1.25f, 0.46f, 0.3f), wallColor, 0.95f, 0f)
 
         // Stones, scattered at a fixed set of positions so the shot stays deterministic (R-2.6).
         val stones = listOf(
@@ -2642,7 +2645,7 @@ internal class WolfFilamentShotRenderer(
         const val MOONLIGHT_R = 0.72f
         const val MOONLIGHT_G = 0.80f
         const val MOONLIGHT_B = 1.0f
-        const val MOONLIGHT_LUX = 500f
+        const val MOONLIGHT_LUX = 140f
         /** Straight down, a little forward: the direction the rim light shares (R-3.24). */
         const val MOONLIGHT_DIRECTION_X = 0.22f
         const val MOONLIGHT_DIRECTION_Y = -1.0f

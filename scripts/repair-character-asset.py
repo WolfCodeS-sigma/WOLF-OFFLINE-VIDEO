@@ -264,6 +264,7 @@ def write(path, gltf, binary):
     print('   wrote %s (%d bytes)' % (path, total))
 
 
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'app/src/main/assets/character/wolf-character-walk.glb'
     gltf, binary = load(path)

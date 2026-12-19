@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 13: the same five places with the key's shadow bias raised (constant 0.02, normal 0.06) so the shirt's own split seams stop shadowing themselves - the dark line at the collar and the shoulder traced to wolf_garment.001, not to an opening. Everything from run 12 is unchanged: approved cloth colour, generated hair, matte hide, place signatures, R-3.24. 72 frames each.",
-  "run": 13
+  "note": "test sequence, run 14: MOONLIGHT_COLD down to 140 lux (500 measured too bright for a street the catalogue calls a very faint moon), the open places' rubble wall dropped to knee height and pulled back so its top edge stops crossing the figure at the waist, and the garment's coincident seam vertices re-normalled so the collar and shoulder strip is no longer shaded as if it faced away. 72 frames each, five places.",
+  "run": 14
 }
