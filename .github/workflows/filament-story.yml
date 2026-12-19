@@ -132,6 +132,33 @@ jobs:
           # the segment job died with "Task '\\' not found" before the test started.
           script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-story-segment.sh" ${{ matrix.segment }}
 
+      - name: Measure the character's framing from its own vertices
+        # The same gate the single-shot job runs, and the instrument Mostafa approved on 17/12:
+        # the projected bounds of the character's own vertices, recomputed from the matrices the
+        # shot recorded. It replaces the brightness mask this test used to assert on, which
+        # rejected three shots the camera had framed at 0.447-0.720 because a figure in the
+        # approved dark garment leaves too few warm pixels in a dark room.
+        if: always()
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          manifests=(evidence/story/*.render_manifest.json)
+          if [[ ${#manifests[@]} -eq 0 ]]; then
+            echo "no render manifest for segment ${{ matrix.segment }}" >&2
+            exit 1
+          fi
+          python3 -m pip install --quiet numpy
+          # Which baked clip this segment renders is the plan's data, not a constant here.
+          character=$(python3 -c "import json;p=json.load(open('app/src/main/assets/${WOLF_STORY_PLAN}'));print('app/src/main/assets/'+p['segments'][${{ matrix.segment }}-1]['characterAsset'])")
+          echo "character: ${character}"
+          status=0
+          for manifest in "${manifests[@]}"; do
+            echo "== ${manifest}"
+            python3 scripts/verify-projected-bounds.py "${character}" "${manifest}" --self-test || status=1
+            python3 scripts/verify-projected-bounds.py "${character}" "${manifest}" --assert || status=1
+          done
+          exit $status
+
       - name: Upload the segment as an artifact
         if: always()
         continue-on-error: true
@@ -145,6 +172,7 @@ jobs:
           path: |
             evidence/story/segment-*.mp4
             evidence/story/segment-*-report.txt
+            evidence/story/*.render_manifest.json
             evidence/story/logcat-segment-${{ matrix.segment }}.txt
           if-no-files-found: warn
           retention-days: 7

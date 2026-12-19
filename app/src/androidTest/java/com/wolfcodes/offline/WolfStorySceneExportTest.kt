@@ -155,11 +155,6 @@ class WolfStorySceneExportTest {
                 report.appendLine(
                     "frame@${atMs}ms: mean=${stats.first} spread=${stats.second}"
                 )
-                // Not black is not the same as not empty: the run clip shipped sixty
-                // frames of bare lit floor. The figure has to be found in the frame, and
-                // that check is what decides emptiness now.
-                val box = measureCharacter(bitmap)
-                report.appendLine("frame@${atMs}ms character: $box")
                 // The floor mean is only a guard against a completely dead frame. It used
                 // to be 8.0, which the end of the push-in failed: as the camera closes on
                 // the figure less lit floor is in frame and the mean drops to ~6.8 while
@@ -168,7 +163,15 @@ class WolfStorySceneExportTest {
                     "فريم المقطع عند $atMs مللي فاضي أو أسود (mean=${stats.first}, spread=${stats.second})",
                     stats.second > 25.0 && stats.first > 3.0
                 )
-                assertCharacterInFrame(box, "فريم المقطع عند $atMs مللي")
+                // The warm mask is written down, not asserted on. It was the framing gate
+                // here, and on the first sequence run it rejected three shots the camera had
+                // framed at 0.447-0.720 of the frame: a figure in the approved dark garment
+                // leaves too little warm pixels in a dark room, so the box it found ended at
+                // 0.64-0.70 and the wide house came back empty at 0.0018 coverage. The
+                // approved instrument is the projected bounds of the character's own
+                // vertices (Mostafa, 17/12 6:00 PM), which the workflow measures from the
+                // manifest this export writes - the same gate the single-shot job runs.
+                report.appendLine("frame@${atMs}ms warm mask: ${measureCharacter(bitmap)}")
                 bitmap.recycle()
             }
         } finally {
