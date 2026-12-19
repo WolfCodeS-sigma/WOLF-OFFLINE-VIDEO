@@ -107,6 +107,16 @@ class WolfStorySceneExportTest {
             executor.shutdownNow()
         }
 
+        // The manifest carries the per-frame projected boxes and the matrices behind them, and
+        // the framing gate reads it. connectedAndroidTest deletes the app's own directory when
+        // the run ends, so it is published through MediaStore with the segment - the first
+        // sequence run wrote it to the app directory and the gate found nothing to measure.
+        val manifestFile = File(
+            outputDir,
+            result.file.name.removeSuffix(".mp4") + ".render_manifest.json"
+        )
+        publishToDownloads(context, manifestFile)
+
         val report = StringBuilder()
         report.appendLine("segment: $sceneIndex")
         report.appendLine("frames requested: $frames")
