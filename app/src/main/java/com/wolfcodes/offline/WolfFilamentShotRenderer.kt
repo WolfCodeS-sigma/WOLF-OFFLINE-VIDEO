@@ -329,6 +329,7 @@ internal class WolfFilamentShotRenderer(
     private var fillLightEntity: Int = 0
     private var roomLightEntity: Int = 0
     private var rimLightEntity: Int = 0
+    private var moonlightEntity: Int = 0
     private var currentKeyLux: Float = 0f
     private var characterRoot: Int = 0
     private var entityAsset: com.google.android.filament.gltfio.FilamentAsset? = null
@@ -384,6 +385,18 @@ internal class WolfFilamentShotRenderer(
     private val dummySurface: Surface = Surface(dummyTexture)
     private val swapChain: SwapChain = engine.createSwapChain(dummySurface)
 
+    /**
+     * The colour the frame is cleared to, which is the sky.
+     *
+     * R-3.24: a place whose lid is open has a black sky - black, with no stars and no
+     * gradient - so the top of the wall reads as an edge against nothing. A covered place
+     * keeps the near-black navy, which is the diagnostic that tells "nothing was drawn" from
+     * "the scene is black" when a frame comes back empty.
+     */
+    private val clearColour: FloatArray =
+        if (place.ceiling == PlaceCeiling.OPEN) floatArrayOf(0f, 0f, 0f, 1f)
+        else floatArrayOf(0.020f, 0.024f, 0.032f, 1f)
+
     init {
         Log.i(TAG, "stage: engine ready on thread ${Thread.currentThread().name}")
         view.setScene(scene)
@@ -402,7 +415,7 @@ internal class WolfFilamentShotRenderer(
         // "something was drawn but the scene is black" in the exported frames.
         renderer.setClearOptions(
             Renderer.ClearOptions().apply {
-                clearColor = floatArrayOf(0.020f, 0.024f, 0.032f, 1f)
+                clearColor = clearColour
                 clear = true
             }
         )
@@ -867,9 +880,171 @@ internal class WolfFilamentShotRenderer(
             place.category == PlaceCategory.ABANDONED_OR_DARK -> buildAbandonedProps(halfWidth, halfDepth)
             else -> buildInteriorProps(halfWidth, halfDepth, ceiling)
         }
+        buildSignatureProps(halfWidth, halfDepth)
         // Every box is declared by now, so the merged meshes are built here - once, before
         // the glTF assets load, so the room's renderables are the first ones in the store.
         flushBoxes()
+    }
+
+    /**
+     * The element that makes this place itself rather than "an interior".
+     *
+     * The catalogue names every place in one word (R-3.1): a house, a roof, a barn, a cellar.
+     * The category props give the room its condition - furnished, abandoned, rural - and they
+     * are the same for every place in that category, which is why a roof, a barn and a cellar
+     * came back looking like the same box. This adds the thing the place is named after, and
+     * it is driven by the catalogue's own `ar` field, so a place not in this list renders
+     * exactly as it did before.
+     *
+     * Everything here stays under 2.5 m and on the left of the room on purpose. The shot
+     * frames the figure from its feet (0.82 of the frame height) to just above its head
+     * (0.10), so the top of a four-metre wall is outside the lens - a parapet or a vault rib
+     * up there would be built and never seen - and the figure walks the whole right side of
+     * the room, so anything standing there would be walked through.
+     */
+    private fun buildSignatureProps(halfWidth: Float, halfDepth: Float) {
+        when (place.displayName) {
+            "سطح" -> buildRoofSignature(halfWidth, halfDepth)
+            "حظيرة" -> buildBarnSignature(halfWidth, halfDepth)
+            "قبو" -> buildCellarSignature(halfWidth, halfDepth)
+            else -> Unit
+        }
+    }
+
+    /**
+     * A roof: the stair hut that comes up onto it, the water tank on its stand, and a line
+     * strung between two posts. Three shapes no room has, all of them under two metres.
+     */
+    private fun buildRoofSignature(halfWidth: Float, halfDepth: Float) {
+        val hutColor = floatArrayOf(0.030f, 0.028f, 0.026f, 1f)
+        val openingColor = floatArrayOf(0.004f, 0.004f, 0.005f, 1f)
+        val tankColor = floatArrayOf(0.034f, 0.035f, 0.037f, 1f)
+        val standColor = floatArrayOf(0.014f, 0.013f, 0.012f, 1f)
+        val lineColor = floatArrayOf(0.045f, 0.044f, 0.041f, 1f)
+
+        // The stair hut: the way onto the roof, so the roof is a place you arrive at.
+        val hutX = -halfWidth + 0.85f
+        val hutZ = framing.figureZ.toFloat() + 0.55f
+        addRenderable(boxMesh(hutX, 1.10f, hutZ, 1.30f, 2.20f, 1.40f), hutColor, 0.95f, 0f)
+        // The doorway is a hole, not a panel: a near-black recess in the face turned to the
+        // camera, with a lintel over it.
+        addRenderable(
+            boxMesh(hutX, 0.92f, hutZ + 0.71f, 0.72f, 1.84f, 0.05f),
+            openingColor,
+            0.98f,
+            0f
+        )
+
+        // The water tank on its stand, in the near left: a roof's water supply, and the one
+        // vertical mass in the frame that is not a wall.
+        val tankX = -halfWidth + 0.75f
+        val tankZ = framing.figureZ.toFloat() + 2.15f
+        addRenderable(boxMesh(tankX, 0.32f, tankZ, 0.46f, 0.64f, 0.46f), standColor, 0.9f, 0f)
+        addRenderable(boxMesh(tankX, 1.06f, tankZ, 0.84f, 0.84f, 0.84f), tankColor, 0.62f, 0.15f)
+
+        // The line between two posts, with washing hanging from it: thin, pale, and the only
+        // thing in the frame that is not part of the architecture.
+        val lineX = -halfWidth + 1.35f
+        val postNear = framing.figureZ.toFloat() + 1.15f
+        val postFar = framing.figureZ.toFloat() + 2.55f
+        addRenderable(boxMesh(lineX, 0.92f, postNear, 0.05f, 1.84f, 0.05f), standColor, 0.9f, 0f)
+        addRenderable(boxMesh(lineX, 0.92f, postFar, 0.05f, 1.84f, 0.05f), standColor, 0.9f, 0f)
+        addRenderable(
+            boxMesh(lineX, 1.80f, (postNear + postFar) / 2f, 0.02f, 0.02f, postFar - postNear),
+            standColor,
+            0.9f,
+            0f
+        )
+        addRenderable(
+            boxMesh(lineX, 1.50f, postNear + 0.45f, 0.03f, 0.56f, 0.42f),
+            lineColor,
+            0.98f,
+            0f
+        )
+        addRenderable(
+            boxMesh(lineX, 1.56f, postNear + 1.00f, 0.03f, 0.44f, 0.34f),
+            lineColor,
+            0.98f,
+            0f
+        )
+    }
+
+    /**
+     * A barn: the stall partitions that divide it, and the hay stacked against the wall.
+     */
+    private fun buildBarnSignature(halfWidth: Float, halfDepth: Float) {
+        val timberColor = floatArrayOf(0.015f, 0.012f, 0.008f, 1f)
+        val hayColor = floatArrayOf(0.066f, 0.055f, 0.032f, 1f)
+
+        // Two partitions running out from the back wall: a barn is divided into stalls, and
+        // the dividers are what the eye reads first.
+        val stallX = -halfWidth + 0.95f
+        for (index in 0 until 2) {
+            val z = framing.figureZ.toFloat() - 0.15f + index * 1.15f
+            addRenderable(
+                boxMesh(stallX, 0.70f, z, 0.09f, 1.40f, 1.05f),
+                timberColor,
+                0.95f,
+                0f
+            )
+            // A top rail on each partition, so the divider reads as built and not as a slab.
+            addRenderable(
+                boxMesh(stallX, 1.44f, z, 0.14f, 0.09f, 1.15f),
+                timberColor,
+                0.95f,
+                0f
+            )
+        }
+
+        // The hay: a stack against the wall, taller than the rail, so the top of the frame has
+        // something in it that is not wall.
+        val hayX = -halfWidth + 0.70f
+        val hayZ = framing.figureZ.toFloat() + 1.95f
+        addRenderable(boxMesh(hayX, 0.45f, hayZ, 1.10f, 0.90f, 1.30f), hayColor, 0.98f, 0f)
+        addRenderable(boxMesh(hayX + 0.10f, 1.05f, hayZ - 0.15f, 0.80f, 0.30f, 0.95f), hayColor, 0.98f, 0f)
+    }
+
+    /**
+     * A cellar: the barrels in it, the stone stair coming down into it, and the arched niche
+     * in its back wall. All of it stone-dark except the barrels, which are the only turned
+     * shapes under the ground.
+     */
+    private fun buildCellarSignature(halfWidth: Float, halfDepth: Float) {
+        val stoneColor = floatArrayOf(0.034f, 0.032f, 0.030f, 1f)
+        val barrelColor = floatArrayOf(0.024f, 0.017f, 0.011f, 1f)
+        val hoopsColor = floatArrayOf(0.030f, 0.030f, 0.031f, 1f)
+        val nicheColor = floatArrayOf(0.005f, 0.005f, 0.006f, 1f)
+
+        // The barrels, standing in a row along the wall, each with two hoops so it reads as a
+        // barrel and not as a box.
+        val barrelX = -halfWidth + 0.62f
+        for (index in 0 until 3) {
+            val z = framing.figureZ.toFloat() - 0.05f + index * 0.85f
+            addRenderable(boxMesh(barrelX, 0.43f, z, 0.56f, 0.86f, 0.56f), barrelColor, 0.9f, 0f)
+            addRenderable(boxMesh(barrelX, 0.20f, z, 0.60f, 0.05f, 0.60f), hoopsColor, 0.7f, 0.2f)
+            addRenderable(boxMesh(barrelX, 0.66f, z, 0.60f, 0.05f, 0.60f), hoopsColor, 0.7f, 0.2f)
+        }
+
+        // The stair down: four stone steps climbing the left wall out of frame.
+        val stairX = -halfWidth + 1.55f
+        val stairZ = framing.figureZ.toFloat() + 1.20f
+        for (index in 0 until 4) {
+            val height = 0.17f * (index + 1)
+            addRenderable(
+                boxMesh(stairX, height / 2f, stairZ - index * 0.32f, 0.90f, height, 0.32f),
+                stoneColor,
+                0.95f,
+                0f
+            )
+        }
+
+        // The niche: a low arch of stone set into the back wall, black inside. A cellar wall
+        // is not flat, and this is the cheapest way to say so.
+        val nicheZ = -halfDepth + 0.10f
+        addRenderable(boxMesh(-0.55f, 0.95f, nicheZ, 1.10f, 1.60f, 0.10f), nicheColor, 0.98f, 0f)
+        addRenderable(boxMesh(-0.55f, 1.82f, nicheZ + 0.02f, 1.30f, 0.16f, 0.16f), stoneColor, 0.95f, 0f)
+        addRenderable(boxMesh(-1.13f, 0.95f, nicheZ + 0.02f, 0.16f, 1.90f, 0.16f), stoneColor, 0.95f, 0f)
+        addRenderable(boxMesh(0.03f, 0.95f, nicheZ + 0.02f, 0.16f, 1.90f, 0.16f), stoneColor, 0.95f, 0f)
     }
 
     /** An interior: the room's furniture, the window, the door and the bulb. */
@@ -1576,11 +1751,18 @@ internal class WolfFilamentShotRenderer(
         // The rim is a static accent, not a second moving source: it never moves, never casts
         // a shadow, and only separates the figure's edge from the wall. The key stays the one
         // dynamic light in the shot (Mostafa, 16/12, rule R-9.2).
+        // R-3.24: in an open place the rim comes from the moon's own direction - straight
+        // down and a little forward - so the top edges of the figure and of the wall catch it
+        // and no second light is needed to separate them from the black sky. A covered place
+        // keeps the graded rim from behind the figure.
+        val rimDirectionX = if (place.ceiling == PlaceCeiling.OPEN) MOONLIGHT_DIRECTION_X else 0.0f
+        val rimDirectionY = if (place.ceiling == PlaceCeiling.OPEN) MOONLIGHT_DIRECTION_Y else 0.08f
+        val rimDirectionZ = if (place.ceiling == PlaceCeiling.OPEN) MOONLIGHT_DIRECTION_Z else 1.0f
         val rim = entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .color(0.55f, 0.68f, 1.0f)
             .intensity(120f)
-            .direction(0.0f, 0.08f, 1.0f)
+            .direction(rimDirectionX, rimDirectionY, rimDirectionZ)
             .castShadows(false)
             .build(engine, rim)
         scene.addEntity(rim)
@@ -1675,6 +1857,42 @@ internal class WolfFilamentShotRenderer(
             "stage: fill light built (point, static, no shadows) at ($fillX, $fillY, $fillZ) " +
                 "intensity=$fillIntensity"
         )
+
+        // R-3.24: MOONLIGHT_COLD is the light of an open place.
+        //
+        // A covered place is lit by its key and its room light, and both are built to fall
+        // off with distance: that is what makes a room read as a room, and it is also why a
+        // place seven metres wide came back flat (measured on place-30: mean 20.4, spread
+        // 23.1, against a floor of 25 - the key does not reach the walls and the room light
+        // is a spot two metres off the floor). Moonlight does not fall off: it is a
+        // directional light from above, cold, at the low end of R-9.1's intensity band, so it
+        // reaches every wall of the widest place at the same illuminance and the gradient
+        // comes from the angle instead of the distance.
+        //
+        // It is static - fixed direction, fixed intensity - so the one moving light in the
+        // shot is still the key (R-9.2), and it casts nothing, so the shadow pass is
+        // unchanged. The intensity is the low end of the 0.3-0.5 band read against the key's
+        // own illuminance at the figure (about 1,700 lux): 0.3 of that is 500 lux.
+        if (place.ceiling == PlaceCeiling.OPEN) {
+            val moon = entityManager.create()
+            LightManager.Builder(LightManager.Type.DIRECTIONAL)
+                .color(MOONLIGHT_R, MOONLIGHT_G, MOONLIGHT_B)
+                .intensity(MOONLIGHT_LUX)
+                .direction(MOONLIGHT_DIRECTION_X, MOONLIGHT_DIRECTION_Y, MOONLIGHT_DIRECTION_Z)
+                .castShadows(false)
+                .build(engine, moon)
+            scene.addEntity(moon)
+            setLightChannel(moon, SUBJECT_CHANNEL, true)
+            setLightChannel(moon, ROOM_CHANNEL, true)
+            lights += moon
+            moonlightEntity = moon
+            Log.i(
+                TAG,
+                "stage: MOONLIGHT_COLD built (directional, static, no shadows) " +
+                    "colour=$MOONLIGHT_R/$MOONLIGHT_G/$MOONLIGHT_B intensity=$MOONLIGHT_LUX lux " +
+                    "direction=$MOONLIGHT_DIRECTION_X/$MOONLIGHT_DIRECTION_Y/$MOONLIGHT_DIRECTION_Z"
+            )
+        }
 
         // The environment is split from its reflections on purpose. Intensity scales both
         // the diffuse irradiance and the specular reflection, and the reflections come from
@@ -2397,6 +2615,20 @@ internal class WolfFilamentShotRenderer(
          * mean 1.5 - black. 14,000 lm puts the light back where the frame can be read while
          * still falling away into the corners.
          */
+        /**
+         * R-3.24's moon: 6,500 K - the cold end of R-9.1's 6,500-8,000 K band - and the low
+         * end of the 0.3-0.5 intensity band. The colour is the linear tint of that
+         * temperature, not a blue chosen by eye.
+         */
+        const val MOONLIGHT_R = 0.72f
+        const val MOONLIGHT_G = 0.80f
+        const val MOONLIGHT_B = 1.0f
+        const val MOONLIGHT_LUX = 500f
+        /** Straight down, a little forward: the direction the rim light shares (R-3.24). */
+        const val MOONLIGHT_DIRECTION_X = 0.22f
+        const val MOONLIGHT_DIRECTION_Y = -1.0f
+        const val MOONLIGHT_DIRECTION_Z = 0.30f
+
         const val ROOM_LIGHT_LUMENS = 120000f
         const val ROOM_LIGHT_X = -2.1f
         const val ROOM_LIGHT_Y = 2.25f

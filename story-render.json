@@ -3,9 +3,10 @@
     1,
     2,
     3,
-    4
+    4,
+    5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 11: same four places, with the character asset repaired - the garment material set to the approved 0.075/0.070/0.064 (it shipped at 0.115/0.108/0.098), the five four-vertex holes at the collar closed, and a hair shell generated from the head joint. The wolf entity's hide set to fur (metallic 0.40 -> 0, roughness 0.42 -> 0.90) instead of the polished grey block. 72 frames each.",
-  "run": 11
+  "note": "test sequence, run 12: five places, with R-3.24 implemented for open places (black sky, MOONLIGHT_COLD at the low end of the band, rim from the moon's own direction) and each place's own signature element - the roof's stair hut, water tank and washing line, the barn's stall partitions and hay, the cellar's barrels, stair and niche. place-30 (7 m street) is back in the sequence as the measurement of the flat-frame finding. 72 frames each.",
+  "run": 12
 }
