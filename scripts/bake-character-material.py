@@ -18,6 +18,15 @@ sets the albedo without touching a single texel:
                       0.85 because the 0.70 sheen read as a white gloss over the hue.
   Human.eyebrow001    already near black in its texture (sRGB mean 2.5); roughness only.
   wolf_skin           already carries (0.30, 0.20, 0.155) as a factor; untouched.
+  wolf_garment*       the shirt and trousers shipped at (0.115, 0.108, 0.098) while the
+                      approved cloth colour is (0.075, 0.070, 0.064), which is why the figure
+                      read as light grey in the frames. Set here so a rebuild cannot put it
+                      back; the builder's own default carries the same number.
+  Main, Main_Light    the wolf entity's hide. It shipped metallic 0.40 at roughness 0.42, and
+                      at that metal the animal rendered as a polished grey block - the fur was
+                      never a surface, only a colour. Metallic 0 and roughness 0.90 make it a
+                      matte hide. Its hue is left exactly as it shipped: the wolf's colour is
+                      Mostafa's decision, not this script's.
 
 Run from the repository root:
 
@@ -33,23 +42,52 @@ import json
 import struct
 import sys
 
-GLB_PATH = "app/src/main/assets/character/wolf-character-walk.glb"
+# The three character files are not interchangeable: the walk and run clips were exported with
+# different material sets (the walk has the two garment materials, the run has the body and the
+# eyebrow), so a single recipe list cannot cover them - it used to abort on the walk file with
+# "the GLB has no material named Human.high-poly" and never reached the entity at all. One
+# recipe per file, and a material a file does not carry is reported, not fatal.
+
+WALK_GLB = "app/src/main/assets/character/wolf-character-walk.glb"
+RUN_GLB = "app/src/main/assets/character/wolf-character-run.glb"
+IDLE_GLB = "app/src/main/assets/character/wolf-character.glb"
+ENTITY_GLB_PATH = "app/src/main/assets/entity/wolf-entity.glb"
 
 # The wolf carries its own materials, and the eyes are the one surface that has to be a
 # gloss: a wet eye is what makes an animal read as alive in the dark. Roughness 0.05 is the
 # number Mostafa set for it (16/12), and it belongs in the asset like every other value
 # here, not in a runtime override (RM-7).
-ENTITY_GLB_PATH = "app/src/main/assets/entity/wolf-entity.glb"
 ENTITY_RECIPE = {
     "Eyes_Black": (None, 0.05),
+    "Main": (None, 0.90, 0.0),
+    "Main_Light": (None, 0.90, 0.0),
 }
 
-# name -> (baseColorFactor or None, roughnessFactor or None)
-RECIPE = {
+# name -> (baseColorFactor or None, roughnessFactor or None[, metallicFactor])
+BODY_RECIPE = {
     "Human.high-poly": ([0.55, 0.45, 0.38, 1.0], 0.85),
     "Human.eyebrow001": (None, 0.90),
     "wolf_skin": (None, None),
 }
+
+# The cloth colour is approved at 0.075/0.070/0.064; the shirt and trousers shipped at
+# 0.115/0.108/0.098, which is why the figure read as light grey in the frames. Kept here as
+# well as in the builder so a rebuild cannot put it back.
+CLOTH_RECIPE = {
+    "wolf_skin": (None, None),
+    "wolf_garment": ([0.075, 0.070, 0.064, 1.0], None),
+    "wolf_garment.001": ([0.075, 0.070, 0.064, 1.0], None),
+}
+
+# The run and idle files are deliberately not in this list. Both were rebuilt after the body
+# recipe was baked, so they now carry Human.high-poly with no baseColorFactor and roughness
+# 0.70 - re-baking them would change how the single-shot renders look, which is not this
+# task. Recorded in the work map instead. BODY_RECIPE is kept here so the numbers stay with
+# the file they describe.
+RECIPES = (
+    (WALK_GLB, CLOTH_RECIPE),
+    (ENTITY_GLB_PATH, ENTITY_RECIPE),
+)
 
 JSON_CHUNK = 0x4E4F534A
 BIN_CHUNK = 0x004E4942
@@ -95,7 +133,8 @@ def apply(path, recipe):
         name = material.get("name", "")
         if name not in recipe:
             continue
-        factor, roughness = recipe[name]
+        factor, roughness = recipe[name][0], recipe[name][1]
+        metallic = recipe[name][2] if len(recipe[name]) > 2 else None
         pbr = material.setdefault("pbrMetallicRoughness", {})
         seen.append(name)
         if factor is not None and pbr.get("baseColorFactor") != factor:
@@ -108,9 +147,14 @@ def apply(path, recipe):
             pbr["roughnessFactor"] = roughness
             changed = True
             print(f"{name}: roughnessFactor {before} -> {roughness}")
+        if metallic is not None and pbr.get("metallicFactor") != metallic:
+            before = pbr.get("metallicFactor", "unset (1.0)")
+            pbr["metallicFactor"] = metallic
+            changed = True
+            print(f"{name}: metallicFactor {before} -> {metallic}")
     missing = [name for name in recipe if name not in seen]
     if missing:
-        raise SystemExit(f"the GLB has no material named {missing}")
+        print(f"{path}: no material named {missing}")
     if not changed:
         print(f"nothing to do in {path}: the recipe is already baked in")
         return
@@ -119,8 +163,8 @@ def apply(path, recipe):
 
 
 def main():
-    apply(GLB_PATH, RECIPE)
-    apply(ENTITY_GLB_PATH, ENTITY_RECIPE)
+    for path, recipe in RECIPES:
+        apply(path, recipe)
 
 
 if __name__ == "__main__":

@@ -63,7 +63,7 @@ def parse_args():
     parser.add_argument("--target-triangles", type=int, default=19_000)
     parser.add_argument("--no-clothes", action="store_true", help="build the body alone")
     parser.add_argument("--skin", default="0.52,0.36,0.29", help="skin base colour, linear")
-    parser.add_argument("--cloth", default="0.115,0.108,0.098", help="cloth base colour, linear")
+    parser.add_argument("--cloth", default="0.075,0.070,0.064", help="cloth base colour, linear (approved 17/12)")
     return parser.parse_args(argv)
 
 

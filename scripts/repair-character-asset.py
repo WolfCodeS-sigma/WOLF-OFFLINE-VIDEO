@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Brings the shipped character asset back onto the approved spec.
+
+Three things the rendered frames showed, each with its own cause in the file:
+
+1. The garment renders light because its base colour is 0.115/0.108/0.098 - the value the
+   build script defaulted to - while the approved garment colour is 0.075/0.070/0.064
+   (Mostafa, 17/12 4:00 AM: "اللبس نزل لدكان أدْكَن"). The material in the GLB is set to the
+   approved value here.
+2. The collar and shoulder showed small gaps: the shirt mesh carries five four-vertex holes
+   around the collar (each 2-4 cm across). They are closed here by a fan to the hole's own
+   centre, which keeps the surface continuous without moving any existing vertex.
+3. The character has no hair at all. The spec generates hair in code, with a colour that can
+   be changed in code (R-4.16), so a shell is generated from the head's own scalp triangles -
+   the same vertices and the same skin weights, pushed 12 mm out along their normals - and
+   added as its own primitive with its own material. Nothing is imported and no image is used.
+
+The BIN chunk is rewritten with the new data appended; every existing accessor keeps its
+bytes, so the animations, the skin and the inverse bind matrices are untouched.
+"""
+
+import json
+import struct
+import sys
+from collections import defaultdict
+
+import numpy as np
+
+CT = {5126: ('f', 4), 5123: ('H', 2), 5121: ('B', 1), 5125: ('I', 4)}
+NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+
+APPROVED_CLOTH = (0.075, 0.070, 0.064)
+HAIR_COLOUR = (0.020, 0.014, 0.009)
+HAIR_OFFSET_M = 0.012
+SMALL_HOLE_EDGES = 10
+
+
+def load(path):
+    data = open(path, 'rb').read()
+    length = struct.unpack('<I', data[12:16])[0]
+    gltf = json.loads(data[20:20 + length])
+    bin_start = 20 + length + 8
+    return gltf, bytearray(data[bin_start:])
+
+
+def accessor(gltf, binary, index):
+    acc = gltf['accessors'][index]
+    view = gltf['bufferViews'][acc['bufferView']]
+    fmt, size = CT[acc['componentType']]
+    count = NC[acc['type']]
+    stride = view.get('byteStride') or size * count
+    start = view.get('byteOffset', 0) + acc.get('byteOffset', 0)
+    if stride == size * count:
+        return np.frombuffer(bytes(binary), dtype=np.dtype('<' + fmt),
+                             count=acc['count'] * count, offset=start).reshape(-1, count)
+    rows = [np.frombuffer(bytes(binary), dtype=np.dtype('<' + fmt), count=count,
+                          offset=start + k * stride) for k in range(acc['count'])]
+    return np.array(rows)
+
+
+class Writer:
+    def __init__(self, gltf, binary):
+        self.gltf = gltf
+        self.bin = binary
+
+    def add(self, array, component_type, type_name, target=None):
+        array = np.ascontiguousarray(array)
+        fmt, size = CT[component_type]
+        raw = array.astype('<' + fmt).tobytes()
+        while len(self.bin) % 4:
+            self.bin.append(0)
+        offset = len(self.bin)
+        self.bin += raw
+        view = {'buffer': 0, 'byteOffset': offset, 'byteLength': len(raw)}
+        if target is not None:
+            view['target'] = target
+        self.gltf['bufferViews'].append(view)
+        acc = {
+            'bufferView': len(self.gltf['bufferViews']) - 1,
+            'componentType': component_type,
+            'count': int(array.shape[0]),
+            'type': type_name,
+        }
+        if type_name == 'VEC3' and component_type == 5126:
+            acc['min'] = [float(x) for x in array.min(axis=0)]
+            acc['max'] = [float(x) for x in array.max(axis=0)]
+        self.gltf['accessors'].append(acc)
+        return len(self.gltf['accessors']) - 1
+
+
+def boundary_loops(indices):
+    triangles = indices.reshape(-1, 3)
+    edges = np.sort(np.vstack([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]]), axis=1)
+    unique, counts = np.unique(edges, axis=0, return_counts=True)
+    boundary = [(int(a), int(b)) for a, b in unique[counts == 1]]
+    adjacency = defaultdict(list)
+    for a, b in boundary:
+        adjacency[a].append(b)
+        adjacency[b].append(a)
+    seen, loops = set(), []
+    for a, _ in boundary:
+        if a in seen:
+            continue
+        loop, previous, current = [a], None, a
+        seen.add(a)
+        while True:
+            options = [n for n in adjacency[current] if n != previous]
+            if not options:
+                break
+            nxt = options[0]
+            if nxt == a:
+                break
+            loop.append(nxt)
+            seen.add(nxt)
+            previous, current = current, nxt
+        loops.append(loop)
+    return loops
+
+
+def fill_small_holes(gltf, binary, writer, primitive_index):
+    primitive = gltf['meshes'][0]['primitives'][primitive_index]
+    attributes = primitive['attributes']
+    position = accessor(gltf, binary, attributes['POSITION'])
+    normal = accessor(gltf, binary, attributes['NORMAL'])
+    uv = accessor(gltf, binary, attributes['TEXCOORD_0'])
+    joints = accessor(gltf, binary, attributes['JOINTS_0'])
+    weights = accessor(gltf, binary, attributes['WEIGHTS_0'])
+    indices = accessor(gltf, binary, primitive['indices']).ravel().astype(np.int64)
+
+    loops = [loop for loop in boundary_loops(indices) if len(loop) < SMALL_HOLE_EDGES]
+    if not loops:
+        print('   no small holes on primitive %d' % primitive_index)
+        return 0
+    new_pos = [position]
+    new_nrm = [normal]
+    new_uv = [uv]
+    new_joints = [joints]
+    new_weights = [weights]
+    added = 0
+    extra_triangles = []
+    next_index = position.shape[0]
+    for loop in loops:
+        centre = position[loop].mean(axis=0)
+        new_pos.append(centre.reshape(1, 3))
+        n = normal[loop].mean(axis=0)
+        length = np.linalg.norm(n)
+        new_nrm.append((n / length if length > 1e-6 else np.array([0.0, 1.0, 0.0])).reshape(1, 3))
+        new_uv.append(uv[loop].mean(axis=0).reshape(1, 2))
+        j = joints[loop[0]]
+        w = weights[loop[0]]
+        new_joints.append(j.reshape(1, 4))
+        new_weights.append(w.reshape(1, 4))
+        centre_index = next_index
+        next_index += 1
+        for k in range(len(loop)):
+            extra_triangles.append([loop[k], loop[(k + 1) % len(loop)], centre_index])
+        added += 1
+    position = np.vstack(new_pos)
+    normal = np.vstack(new_nrm)
+    uv = np.vstack(new_uv)
+    joints = np.vstack(new_joints)
+    weights = np.vstack(new_weights)
+    indices = np.concatenate([indices, np.array(extra_triangles, dtype=np.int64).ravel()])
+
+    attributes['POSITION'] = writer.add(position, 5126, 'VEC3', 34962)
+    attributes['NORMAL'] = writer.add(normal, 5126, 'VEC3', 34962)
+    attributes['TEXCOORD_0'] = writer.add(uv, 5126, 'VEC2', 34962)
+    attributes['JOINTS_0'] = writer.add(joints, 5121, 'VEC4', 34962)
+    attributes['WEIGHTS_0'] = writer.add(weights, 5126, 'VEC4', 34962)
+    primitive['indices'] = writer.add(indices.reshape(-1, 1), 5123, 'SCALAR', 34963)
+    print('   filled %d small hole(s) on primitive %d' % (added, primitive_index))
+    return added
+
+
+def add_hair(gltf, binary, writer):
+    skin = gltf['skins'][0]
+    head_joint = next(i for i, node in enumerate(skin['joints'])
+                      if 'Head' in (gltf['nodes'][node].get('name') or ''))
+    primitive = gltf['meshes'][0]['primitives'][0]
+    attributes = primitive['attributes']
+    position = accessor(gltf, binary, attributes['POSITION'])
+    normal = accessor(gltf, binary, attributes['NORMAL'])
+    uv = accessor(gltf, binary, attributes['TEXCOORD_0'])
+    joints = accessor(gltf, binary, attributes['JOINTS_0'])
+    weights = accessor(gltf, binary, attributes['WEIGHTS_0'])
+    indices = accessor(gltf, binary, primitive['indices']).ravel().astype(np.int64)
+
+    on_head = (joints == head_joint).any(axis=1) & (weights[:, 0] >= 0.5)
+    head_vertices = np.where(on_head)[0]
+    head = position[head_vertices]
+    low, high = head.min(axis=0), head.max(axis=0)
+    height = high[1] - low[1]
+    centre_z = (low[2] + high[2]) / 2.0
+    depth = high[2] - low[2]
+    scalp_limit = low[1] + 0.30 * height
+    face_limit = centre_z + 0.30 * depth
+    eye_level = low[1] + 0.72 * height
+
+    triangles = indices.reshape(-1, 3)
+    keep = []
+    for triangle in triangles:
+        if not on_head[triangle].all():
+            continue
+        points = position[triangle]
+        if points[:, 1].min() < scalp_limit:
+            continue
+        # The face is not hair: skip the front of the skull below the brow.
+        if points[:, 2].mean() > face_limit and points[:, 1].mean() < eye_level:
+            continue
+        keep.append(triangle)
+    if not keep:
+        print('   no scalp triangles found; hair not added')
+        return False
+    keep = np.array(keep, dtype=np.int64)
+    used = np.unique(keep)
+    remap = {int(old): new for new, old in enumerate(used)}
+    hair_position = position[used] + normal[used] * HAIR_OFFSET_M
+    hair_normal = normal[used]
+    hair_uv = uv[used]
+    hair_joints = joints[used]
+    hair_weights = weights[used]
+    hair_indices = np.array([[remap[int(v)] for v in triangle] for triangle in keep], dtype=np.int64)
+
+    material = {
+        'name': 'wolf_hair',
+        'doubleSided': False,
+        'pbrMetallicRoughness': {
+            'baseColorFactor': [HAIR_COLOUR[0], HAIR_COLOUR[1], HAIR_COLOUR[2], 1.0],
+            'metallicFactor': 0.0,
+            'roughnessFactor': 0.95,
+        },
+    }
+    gltf['materials'].append(material)
+    hair_primitive = {
+        'attributes': {
+            'POSITION': writer.add(hair_position, 5126, 'VEC3', 34962),
+            'NORMAL': writer.add(hair_normal, 5126, 'VEC3', 34962),
+            'TEXCOORD_0': writer.add(hair_uv, 5126, 'VEC2', 34962),
+            'JOINTS_0': writer.add(hair_joints, 5121, 'VEC4', 34962),
+            'WEIGHTS_0': writer.add(hair_weights, 5126, 'VEC4', 34962),
+        },
+        'indices': writer.add(hair_indices.reshape(-1, 1), 5123, 'SCALAR', 34963),
+        'material': len(gltf['materials']) - 1,
+        'mode': 4,
+    }
+    gltf['meshes'][0]['primitives'].append(hair_primitive)
+    print('   hair: %d vertices, %d triangles, joint %d' % (len(used), len(keep), head_joint))
+    return True
+
+
+def write(path, gltf, binary):
+    while len(binary) % 4:
+        binary.append(0)
+    gltf['buffers'] = [{'byteLength': len(binary)}]
+    payload = json.dumps(gltf, separators=(',', ':')).encode('utf-8')
+    while len(payload) % 4:
+        payload += b' '
+    total = 12 + 8 + len(payload) + 8 + len(binary)
+    out = bytearray()
+    out += struct.pack('<III', 0x46546C67, 2, total)
+    out += struct.pack('<II', len(payload), 0x4E4F534A) + payload
+    out += struct.pack('<II', len(binary), 0x004E4942) + bytes(binary)
+    open(path, 'wb').write(out)
+    print('   wrote %s (%d bytes)' % (path, total))
+
+
+def main():
+    path = sys.argv[1] if len(sys.argv) > 1 else 'app/src/main/assets/character/wolf-character-walk.glb'
+    gltf, binary = load(path)
+    writer = Writer(gltf, binary)
+
+    print('garment colour:')
+    for index, material in enumerate(gltf['materials']):
+        if 'garment' in (material.get('name') or ''):
+            pbr = material.setdefault('pbrMetallicRoughness', {})
+            before = pbr.get('baseColorFactor')
+            pbr['baseColorFactor'] = [APPROVED_CLOTH[0], APPROVED_CLOTH[1], APPROVED_CLOTH[2], 1.0]
+            print('   %s: %s -> %s' % (material.get('name'), before, pbr['baseColorFactor']))
+
+    print('holes:')
+    for primitive_index in range(len(gltf['meshes'][0]['primitives'])):
+        if primitive_index == 0:
+            continue
+        fill_small_holes(gltf, binary, writer, primitive_index)
+
+    print('hair:')
+    add_hair(gltf, binary, writer)
+
+    write(path, gltf, writer.bin)
+
+
+if __name__ == '__main__':
+    main()

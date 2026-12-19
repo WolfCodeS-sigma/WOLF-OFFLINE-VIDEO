@@ -6,6 +6,6 @@
     4
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 10: the four places again with the barn's stall rail dropped to waist height (at chest height it crossed the frame at the figure's neck) and the straw bale sitting on the floor. House on tile, roof with no ceiling, barn on an earth floor, abandoned stone cellar - 72 frames each.",
-  "run": 10
+  "note": "test sequence, run 11: same four places, with the character asset repaired - the garment material set to the approved 0.075/0.070/0.064 (it shipped at 0.115/0.108/0.098), the five four-vertex holes at the collar closed, and a hair shell generated from the head joint. The wolf entity's hide set to fur (metallic 0.40 -> 0, roughness 0.42 -> 0.90) instead of the polished grey block. 72 frames each.",
+  "run": 11
 }
