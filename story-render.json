@@ -6,6 +6,6 @@
     4
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence: four shots in four kinds of place - an open street, a tiled house, a roof with no ceiling and an abandoned stone cellar - 72 frames each, the walk easing onto its mark and stopping. The entity comes from the shot's own data (absent in shot 1, the wolf in 2-4). The environment is now chosen by the place's category: interiors get the room's furniture and window, abandoned places get the same room left to rot, and open places have no ceiling, no door, no bulb and get stones and straw instead. No narration; the assembly adds the silent AAC track.",
-  "run": 7
+  "note": "test sequence, run 8: the four shots are a house (tile floor), the roof with no ceiling, a barn on an earth floor and an abandoned stone cellar - 72 frames each, the walk easing onto its mark and stopping. Run 7 put the first shot in a 7 m open street and the frame came out flat (mean 20.4, spread 23.1 against a floor of 25): the covered place's key light does not reach across a place that wide, which is the open-sky moonlight (R-3.24) that is not built yet. The sequence now stays inside the places the current lighting serves, and the wide open case is recorded.",
+  "run": 8
 }
