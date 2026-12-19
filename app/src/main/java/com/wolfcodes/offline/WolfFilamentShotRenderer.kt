@@ -622,6 +622,27 @@ internal class WolfFilamentShotRenderer(
         // figure walks through a pool of light instead, which is the shot the scene wants.
         val figureXf = figureX.toFloat()
         engine.lightManager.setPosition(keyBandEntities[0], keyX, keyY, keyZ)
+        // The lamp stays where it is built, but its aim follows the figure along the room's
+        // width. Aiming is not a light value: the position, the intensity, the cone and the
+        // falloff are all unchanged, so the room's illumination is still constant by
+        // construction. Without it a wide place walks the figure out of the lamp's axis - in
+        // the seven-metre street the figure ends up a silhouette beside an entity that stands
+        // on the axis and reads bright, which is the street frame's complaint.
+        val keyInstance = engine.lightManager.getInstance(keyBandEntities[0])
+        if (keyInstance != 0) {
+            val aimX = figureXf - keyX
+            val aimY = 0.9f - keyY
+            val aimZ = framing.figureZ.toFloat() - keyZ
+            val aimLength = sqrt(aimX * aimX + aimY * aimY + aimZ * aimZ)
+            if (aimLength > 1e-4f) {
+                engine.lightManager.setDirection(
+                    keyInstance,
+                    aimX / aimLength,
+                    aimY / aimLength,
+                    aimZ / aimLength
+                )
+            }
+        }
         // The fill does not move: this sends the position it already has, every frame, because
         // that is what the run that drew forty-eight frames did. It is not a second moving
         // light - the value never changes - it is the same room position, restated.

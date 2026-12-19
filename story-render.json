@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 14: MOONLIGHT_COLD down to 140 lux (500 measured too bright for a street the catalogue calls a very faint moon), the open places' rubble wall dropped to knee height and pulled back so its top edge stops crossing the figure at the waist, and the garment's coincident seam vertices re-normalled so the collar and shoulder strip is no longer shaded as if it faced away. 72 frames each, five places.",
-  "run": 14
+  "note": "test sequence, run 15: the character has a face generated in code (eyes, brows, nose, mouth laid on the head's own surface and weighted to the head joint, no images), and the key's aim now follows the figure along the room's width so the seven-metre street stops turning the figure into a silhouette beside a lit entity. Lamp position, intensity, cone and falloff unchanged. 72 frames each, five places.",
+  "run": 15
 }

@@ -265,6 +265,121 @@ def write(path, gltf, binary):
 
 
 
+
+# The face, generated in code from the head's own surface.
+#
+# The spec forbids every image in the character (R-4.3/R-4.13: "صفر صور في الشخصية", the eye is
+# generated and coloured in code), and the shipped asset has no face at all - a bare skull, so
+# in a half-body frame the narrator reads as a mannequin. These are boxes laid on the surface
+# the head already has: two eyes, two brows, a nose and a mouth, placed by measuring the head
+# mesh rather than by eye, and weighted entirely to the head joint so they follow the walk.
+FACE_PARTS = (
+    # name, x, y, half-width, half-height, half-depth, colour, roughness
+    ('wolf_eye', -0.031, 0.615, 0.014, 0.0065, 0.006, (0.008, 0.008, 0.009), 0.15),
+    ('wolf_eye', 0.031, 0.615, 0.014, 0.0065, 0.006, (0.008, 0.008, 0.009), 0.15),
+    ('wolf_brow', -0.031, 0.637, 0.017, 0.0035, 0.005, (0.014, 0.011, 0.009), 0.95),
+    ('wolf_brow', 0.031, 0.637, 0.017, 0.0035, 0.005, (0.014, 0.011, 0.009), 0.95),
+    ('wolf_nose', 0.0, 0.590, 0.010, 0.021, 0.011, (0.40, 0.27, 0.21), 0.90),
+    ('wolf_mouth', 0.0, 0.558, 0.020, 0.0045, 0.005, (0.030, 0.012, 0.011), 0.90),
+)
+
+BOX_FACES = (
+    (0, 1, 2, 3, (0, 0, 1)), (5, 4, 7, 6, (0, 0, -1)),
+    (4, 0, 3, 7, (-1, 0, 0)), (1, 5, 6, 2, (1, 0, 0)),
+    (3, 2, 6, 7, (0, 1, 0)), (4, 5, 1, 0, (0, -1, 0)),
+)
+
+
+def face_surface_z(head, x, y):
+    """The front of the head at (x, y): the furthest forward vertex near that point."""
+    near = (np.abs(head[:, 0] - x) < 0.014) & (np.abs(head[:, 1] - y) < 0.012)
+    if near.sum() >= 3:
+        return float(head[near][:, 2].max())
+    return float(head[:, 2].max())
+
+
+def add_face(gltf, binary, writer):
+    skin = gltf['skins'][0]
+    head_joint = next(i for i, node in enumerate(skin['joints'])
+                      if 'Head' in (gltf['nodes'][node].get('name') or ''))
+    primitive = gltf['meshes'][0]['primitives'][0]
+    attributes = primitive['attributes']
+    position = accessor(gltf, binary, attributes['POSITION'])
+    joints = accessor(gltf, binary, attributes['JOINTS_0'])
+    weights = accessor(gltf, binary, attributes['WEIGHTS_0'])
+    on_head = (joints == head_joint).any(axis=1) & (weights[:, 0] >= 0.5)
+    head = position[on_head]
+
+    materials = {}
+    for name, _, _, _, _, _, colour, roughness in FACE_PARTS:
+        if name in materials:
+            continue
+        gltf['materials'].append({
+            'name': name,
+            'doubleSided': False,
+            'pbrMetallicRoughness': {
+                'baseColorFactor': [colour[0], colour[1], colour[2], 1.0],
+                'metallicFactor': 0.0,
+                'roughnessFactor': roughness,
+            },
+        })
+        materials[name] = len(gltf['materials']) - 1
+
+    grouped = {}
+    for name, x, y, hw, hh, hd, colour, roughness in FACE_PARTS:
+        surface = face_surface_z(head, x, y)
+        centre = np.array([x, y, surface + hd * 0.35])
+        corners = np.array([
+            [centre[0] - hw, centre[1] - hh, centre[2] - hd],
+            [centre[0] + hw, centre[1] - hh, centre[2] - hd],
+            [centre[0] + hw, centre[1] + hh, centre[2] - hd],
+            [centre[0] - hw, centre[1] + hh, centre[2] - hd],
+            [centre[0] - hw, centre[1] - hh, centre[2] + hd],
+            [centre[0] + hw, centre[1] - hh, centre[2] + hd],
+            [centre[0] + hw, centre[1] + hh, centre[2] + hd],
+            [centre[0] - hw, centre[1] + hh, centre[2] + hd],
+        ])
+        vertices, normals, triangles = [], [], []
+        for a, b, c, d, normal in BOX_FACES:
+            base = len(vertices)
+            for corner in (a, b, c, d):
+                vertices.append(corners[corner])
+                normals.append(normal)
+            triangles.extend([[base, base + 1, base + 2], [base, base + 2, base + 3]])
+        grouped.setdefault(name, {'v': [], 'n': [], 't': [], 'count': 0})
+        group = grouped[name]
+        offset = group['count']
+        group['v'].extend(vertices)
+        group['n'].extend(normals)
+        group['t'].extend([[t[0] + offset, t[1] + offset, t[2] + offset] for t in triangles])
+        group['count'] += len(vertices)
+
+    for name, group in grouped.items():
+        vertices = np.array(group['v'], dtype=np.float64)
+        normals = np.array(group['n'], dtype=np.float64)
+        triangles = np.array(group['t'], dtype=np.int64).ravel()
+        uv = np.zeros((len(vertices), 2), dtype=np.float32)
+        joint_ids = np.zeros((len(vertices), 4), dtype=np.uint16)
+        joint_ids[:, 0] = head_joint
+        joint_weights = np.zeros((len(vertices), 4), dtype=np.float32)
+        joint_weights[:, 0] = 1.0
+        attributes = {
+            'POSITION': writer.add(vertices.astype(np.float32), 5126, 'VEC3', 34962),
+            'NORMAL': writer.add(normals.astype(np.float32), 5126, 'VEC3', 34962),
+            'TEXCOORD_0': writer.add(uv, 5126, 'VEC2', 34962),
+            'JOINTS_0': writer.add(joint_ids, 5123, 'VEC4', 34962),
+            'WEIGHTS_0': writer.add(joint_weights, 5126, 'VEC4', 34962),
+        }
+        indices = writer.add(triangles.astype(np.uint16), 5123, 'SCALAR', 34963)
+        gltf['meshes'][0]['primitives'].append({
+            'attributes': attributes,
+            'indices': indices,
+            'material': materials[name],
+            'mode': 4,
+        })
+        print('   %s: %d vertices, %d triangles' % (name, len(vertices), len(triangles) // 3))
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'app/src/main/assets/character/wolf-character-walk.glb'
     gltf, binary = load(path)
@@ -285,7 +400,17 @@ def main():
         fill_small_holes(gltf, binary, writer, primitive_index)
 
     print('hair:')
-    add_hair(gltf, binary, writer)
+    # Idempotent: a second run must not grow a second shell on the same scalp.
+    if any(m.get('name') == 'wolf_hair' for m in gltf['materials']):
+        print('   the asset already carries a hair shell; nothing added')
+    else:
+        add_hair(gltf, binary, writer)
+
+    print('face:')
+    if any(m.get('name') == 'wolf_eye' for m in gltf['materials']):
+        print('   the asset already carries a face; nothing added')
+    else:
+        add_face(gltf, binary, writer)
 
     write(path, gltf, writer.bin)
 
