@@ -6,6 +6,6 @@
     4
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence: four real shots from the story in four different places (wide house, narrow bedroom, open roof, tight corridor). 72 frames each, the walk eases onto its mark and stops, and the entity comes from the shot's own data - absent in shot 1, the wolf in shots 2-4. No narration yet: the audio content is phase 3, so the assembly adds the app's silent AAC track. The framing gate is now the projected bounds of the character's own vertices, run in the job on the manifest each segment writes, instead of the brightness mask that rejected three correctly framed shots on the first run. Run 4: the manifest is published with the segment so the gate can measure it (MediaStore appends a suffix to a published name, so the gate accepts both spellings).",
-  "run": 4
+  "note": "test sequence: four real shots from the story in four different places (house, roof with an open ceiling, abandoned wooden-floored house, stone cellar), 72 frames each. Narrow places were dropped from the sequence: at a 2 m radius the figure has no room to walk, so the shot is a standing figure and the stop gate has no walking frames to test itself against. The entity comes from the shot's own data - absent in shot 1, the wolf in shots 2-4. No narration yet, so the assembly adds the app's silent AAC track. Framing gate: projected bounds of the character's own vertices, per segment.",
+  "run": 5
 }
