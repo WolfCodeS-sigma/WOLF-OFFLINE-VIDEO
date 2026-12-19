@@ -543,6 +543,56 @@ def tuck_sleeve_hems(gltf, binary, writer):
     primitive['indices'] = writer.add(indices.astype(np.uint16), 5123, 'SCALAR', 34963)
 
 
+
+def drop_seam_slivers(gltf, binary, writer):
+    """Deletes the hair-thin triangles that stitch the sleeve to the torso.
+
+    The shirt carries 62 triangles under two centimetres across whose three corners are not on
+    the same bone: two corners follow the arm, one follows the spine. At rest they are a
+    millimetre-wide seam inside the armhole and nobody can see them. When the arm swings the
+    corners separate and the triangle stretches to eleven centimetres - a thin bright sliver
+    hanging in the air between the torso and the forearm, which is the mark in every frame.
+
+    They are removed. Their total area is 33 cm2, they sit inside the armhole under the sleeve,
+    and deleting them leaves nothing visible: a seam that cannot hold across two bones is worse
+    than no seam.
+    """
+    names = [gltf['nodes'][node].get('name') or '' for node in gltf['skins'][0]['joints']]
+    arm = ('Arm', 'ForeArm', 'Hand', 'Shoulder')
+
+    def is_arm(joint):
+        return any(key in names[joint] for key in arm)
+
+    removed = 0
+    for primitive in gltf['meshes'][0]['primitives']:
+        if 'garment' not in gltf['materials'][primitive['material']].get('name', ''):
+            continue
+        position = accessor(gltf, binary, primitive['attributes']['POSITION'])
+        joints = accessor(gltf, binary, primitive['attributes']['JOINTS_0']).astype(np.int64)
+        weights = accessor(gltf, binary, primitive['attributes']['WEIGHTS_0']).astype(float)
+        dominant = joints[np.arange(len(joints)), weights.argmax(axis=1)]
+        on_arm = np.array([is_arm(int(j)) for j in dominant])
+        triangles = accessor(gltf, binary, primitive['indices']).reshape(-1, 3).astype(np.int64)
+        corners = position[triangles]
+        longest = np.maximum.reduce([
+            np.linalg.norm(corners[:, 0] - corners[:, 1], axis=1),
+            np.linalg.norm(corners[:, 1] - corners[:, 2], axis=1),
+            np.linalg.norm(corners[:, 2] - corners[:, 0], axis=1),
+        ])
+        mixed = ((on_arm[triangles[:, 0]] != on_arm[triangles[:, 1]]) |
+                 (on_arm[triangles[:, 1]] != on_arm[triangles[:, 2]]))
+        keep = ~((longest < 0.02) & mixed)
+        dropped = int((~keep).sum())
+        if dropped:
+            primitive['indices'] = writer.add(
+                triangles[keep].ravel().astype(np.uint16), 5123, 'SCALAR', 34963)
+            removed += dropped
+            print('   %s: %d seam triangles removed (%d kept)'
+                  % (gltf['materials'][primitive['material']]['name'], dropped, int(keep.sum())))
+    if removed == 0:
+        print('   no seam slivers found')
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'app/src/main/assets/character/wolf-character-walk.glb'
     gltf, binary = load(path)
@@ -574,6 +624,9 @@ def main():
 
     print('sleeve:')
     fix_sleeve_weights(gltf, binary, writer)
+
+    print('seams:')
+    drop_seam_slivers(gltf, binary, writer)
 
     print('face:')
     if any(m.get('name') == 'wolf_eye' for m in gltf['materials']):

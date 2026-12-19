@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 20: each sleeve hem is rolled inwards (62 rim vertices per side) so the cloth meets the arm instead of ending in a knife edge - that edge is the pale sliver beside the forearm in every frame - and the hem follows the upper arm. Five places, 72 frames each.",
-  "run": 20
+  "note": "test sequence, run 21: 62 hair-thin triangles that stitched the sleeve to the torso (under 2 cm, corners split between the arm and the spine) are removed - when the arm swings they stretch to 11 cm and that is the pale sliver in every frame. Plus the rolled sleeve hems from run 20. Five places, 72 frames each.",
+  "run": 21
 }
