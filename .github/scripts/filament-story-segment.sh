@@ -10,6 +10,9 @@ set -uo pipefail
 
 : "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
 SEGMENT="${1:?segment index is required}"
+# Which plan the run renders. The film reads story/scene-plan.json; a test sequence pushes
+# its own plan name through WOLF_STORY_PLAN, and the same test renders both.
+PLAN="${WOLF_STORY_PLAN:-story/scene-plan.json}"
 
 PKG="com.wolfcodes.offline"
 EXT="/sdcard/Android/data/${PKG}/files"
@@ -20,7 +23,7 @@ STATUS=0
 
 mkdir -p "$EVIDENCE"
 
-echo "[segment] ${SEGMENT}"
+echo "[segment] ${SEGMENT} of ${PLAN}"
 echo "Android API: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 
 adb logcat -c || true
@@ -31,7 +34,8 @@ LOGCAT_PID=$!
 # is not enough - give the whole job's ceiling to the test itself.
 timeout --signal=KILL 6600 gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
-  -Pandroid.testInstrumentationRunnerArguments.scene="${SEGMENT}" || STATUS=$?
+  -Pandroid.testInstrumentationRunnerArguments.scene="${SEGMENT}" \
+  -Pandroid.testInstrumentationRunnerArguments.plan="${PLAN}" || STATUS=$?
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 
 kill "$LOGCAT_PID" 2>/dev/null || true

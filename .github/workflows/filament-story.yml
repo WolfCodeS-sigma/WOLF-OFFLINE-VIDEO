@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       segments: ${{ steps.read.outputs.segments }}
+      plan: ${{ steps.read.outputs.plan }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,14 +36,20 @@ jobs:
         run: |
           set -euo pipefail
           segments=$(python3 -c "import json;print(json.dumps(json.load(open('story-render.json'))['segments']))")
+          # The plan is data: the film renders assets/story/scene-plan.json, and a test
+          # sequence names its own plan here. Nothing else about the job changes.
+          plan=$(python3 -c "import json;print(json.load(open('story-render.json')).get('plan','story/scene-plan.json'))")
           echo "segments=$segments" >> "$GITHUB_OUTPUT"
-          echo "rendering $segments"
+          echo "plan=$plan" >> "$GITHUB_OUTPUT"
+          echo "rendering $segments of $plan"
 
   render-segment:
     name: Render story segment ${{ matrix.segment }}
     needs: [prepare]
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    env:
+      WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
     strategy:
       fail-fast: false
       max-parallel: 30
@@ -144,9 +151,11 @@ jobs:
 
   assemble:
     name: Assemble the film on the device
-    needs: render-segment
+    needs: [prepare, render-segment]
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -240,7 +249,9 @@ jobs:
           name: wolf-story-film
           path: |
             evidence/story/WOLF-story-16x9.mp4
+            evidence/story/WOLF-sequence-16x9.mp4
             evidence/story/assembly-report.txt
+            evidence/story/sequence-assembly-report.txt
             evidence/story/logcat-assembly.txt
           if-no-files-found: warn
           retention-days: 14

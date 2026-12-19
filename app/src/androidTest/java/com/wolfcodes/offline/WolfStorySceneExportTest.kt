@@ -34,9 +34,12 @@ class WolfStorySceneExportTest {
         val context = instrumentation.targetContext
         val arguments = InstrumentationRegistry.getArguments()
         val sceneIndex = arguments.getString("scene")?.toIntOrNull() ?: 1
+        // Which plan this run renders. The film reads `scene-plan.json`; a test sequence
+        // reads its own plan, so one test drives both without a second render path.
+        val planAsset = arguments.getString("plan") ?: "story/scene-plan.json"
 
         val plan = JSONObject(
-            context.assets.open("story/scene-plan.json").use { it.readBytes() }
+            context.assets.open(planAsset).use { it.readBytes() }
                 .toString(Charsets.UTF_8)
         )
         val fps = plan.getInt("fps")
@@ -50,8 +53,21 @@ class WolfStorySceneExportTest {
         val characterAsset = segment.getString("characterAsset")
         // The place is data: the renderer builds the room and the camera from it.
         val locationId = segment.optString("locationId", WolfFilamentShotExporter.DEFAULT_LOCATION_ID)
+        // Who shares the room with the narrator is data too. The film plan carries no
+        // entity, so its shots render the narrator alone, exactly as before; a plan entry
+        // that names an entity asset gets one, and the renderer has carried that path since
+        // the probe. The test sequence is the first caller that uses it.
+        val entityAsset = segment.optString("entityAsset", "")
+        val entityScale = segment.optDouble("entityScale", 0.35).toFloat()
+        val cameraMovement = segment.optString("cameraMovement", "PUSH_IN")
         // The lines that belong to this slice of the scene, in the segment's own frames.
-        val textCues = cuesForSegment(context, scenes, sceneIndex - 1, segment.getInt("scene"), frames)
+        // A plan without narration (the test sequence) declares `subtitles: false` and
+        // carries no lines, because there is no voice to line them up with.
+        val textCues = if (segment.optBoolean("subtitles", true)) {
+            cuesForSegment(context, scenes, sceneIndex - 1, segment.optInt("scene", 1), frames)
+        } else {
+            emptyList()
+        }
 
         val spec = WolfFilamentShotExporter.ShotSpec(
             shotId = "STORY-S%02d".format(sceneIndex),
@@ -59,14 +75,16 @@ class WolfStorySceneExportTest {
             entityId = "entity-01",
             seriesNumber = sceneIndex,
             shotRevealLevel = 1,
-            cameraMovement = "PUSH_IN",
+            cameraMovement = cameraMovement,
             durationMs = frames * 1000 / fps,
             seed = 20261214L + sceneIndex,
             aspectRatio = aspectRatio,
             characterAsset = characterAsset,
             frames = frames,
             locationId = locationId,
-            textCues = textCues
+            textCues = textCues,
+            entityAsset = entityAsset,
+            entityScale = entityScale
         )
 
         val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
@@ -92,8 +110,10 @@ class WolfStorySceneExportTest {
         val report = StringBuilder()
         report.appendLine("segment: $sceneIndex")
         report.appendLine("frames requested: $frames")
+        report.appendLine("plan: $planAsset")
         report.appendLine("character asset: $characterAsset")
         report.appendLine("location: $locationId")
+        report.appendLine("entity: " + if (entityAsset.isEmpty()) "none" else "$entityAsset at scale $entityScale")
         // The lens and the framed figure height come from the place, so a segment that had
         // to widen its lens says so in the artifact instead of only in the log.
         val catalog = WolfPlaceCatalogReader.parse(

@@ -1,0 +1,56 @@
+{
+  "kind": "test-sequence",
+  "outputName": "WOLF-sequence-16x9.mp4",
+  "storyAsset": "story/story-ar.txt",
+  "fps": 24,
+  "aspectRatio": "16:9",
+  "subtitles": false,
+  "totalFrames": 288,
+  "note": "تسلسل اختبار من أربع لقطات حقيقية من القصة، كل واحدة في بيئة مختلفة من الكتالوج: بيت واسع (place-15)، أوضة نوم ضيقة (place-03)، سطح بسقف مفتوح وضوء قمر (place-09)، وطرقة أضيق مكان في الكتالوج (place-07). كل لقطة ٧٢ فريم (٣ ثواني) بمشي كامل ووقفة على العلامة. الكيان بييجي من بيانات اللقطة: اللقطة الأولى من غير كيان (وصول لبيت فاضي)، والتلاتة اللي بعدها معاها الذئب، عشان يبان إن حضور الكيان قرار بيانات مش ثابت في الكود. مفيش ناريشن في التسلسل: محتوى الصوت هو المرحلة (٣).",
+  "segments": [
+    {
+      "index": 1,
+      "scene": 1,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-15",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "",
+      "entityScale": 0.35
+    },
+    {
+      "index": 2,
+      "scene": 2,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-03",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35
+    },
+    {
+      "index": 3,
+      "scene": 3,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-09",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35
+    },
+    {
+      "index": 4,
+      "scene": 5,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-07",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35
+    }
+  ]
+}

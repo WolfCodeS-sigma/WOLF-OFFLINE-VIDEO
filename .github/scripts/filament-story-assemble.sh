@@ -25,15 +25,23 @@ for file in "$EVIDENCE"/segment-*.mp4; do
   [ -e "$file" ] || continue
   adb push "$file" "${EXT}/$(basename "$file")" || STATUS=1
 done
-adb push "$GITHUB_WORKSPACE/app/src/main/assets/story/scene-plan.json" "${EXT}/scene-plan.json" || STATUS=1
-adb push "$GITHUB_WORKSPACE/media/narration-shakir.mp3" "${EXT}/narration-shakir.mp3" || STATUS=1
+PLAN_ASSET="${WOLF_STORY_PLAN:-story/scene-plan.json}"
+PLAN_FILE="$GITHUB_WORKSPACE/app/src/main/assets/${PLAN_ASSET}"
+OUTPUT_NAME=$(python3 -c "import json;print(json.load(open('${PLAN_FILE}')).get('outputName','WOLF-story-16x9.mp4'))")
+echo "plan: ${PLAN_ASSET} -> ${OUTPUT_NAME}"
+adb push "$PLAN_FILE" "${EXT}/plan.json" || STATUS=1
+# The narration is optional: the film has a voice, the test sequence has none yet.
+if [ -f "$GITHUB_WORKSPACE/media/narration-shakir.mp3" ]; then
+  adb push "$GITHUB_WORKSPACE/media/narration-shakir.mp3" "${EXT}/narration-shakir.mp3" || STATUS=1
+fi
 
 adb logcat -c || true
 adb logcat -v threadtime > "${EVIDENCE}/logcat-assembly.txt" 2>/dev/null &
 LOGCAT_PID=$!
 
 timeout --signal=KILL 2400 gradle --no-daemon :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest || STATUS=$?
+  -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest \
+  -Pandroid.testInstrumentationRunnerArguments.plan=plan.json || STATUS=$?
 echo "assembly test exit status: ${STATUS}"
 
 kill "$LOGCAT_PID" 2>/dev/null || true
@@ -42,7 +50,7 @@ timeout 60 adb logcat -d -v threadtime > "${EVIDENCE}/logcat-assembly-tail.txt" 
 
 echo "--- published film ---"
 timeout 60 adb shell ls -la "$PUBLIC" || true
-for name in WOLF-story-16x9.mp4 assembly-report.txt; do
+for name in "$OUTPUT_NAME" assembly-report.txt sequence-assembly-report.txt; do
   timeout 300 adb pull "${PUBLIC}/${name}" "${EVIDENCE}/${name}" || true
 done
 echo "--- collected ---"

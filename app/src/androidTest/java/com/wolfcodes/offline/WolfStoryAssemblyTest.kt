@@ -37,8 +37,11 @@ class WolfStoryAssemblyTest {
     fun assembleTheFilmOnTheDevice() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = context.getExternalFilesDir(null) ?: context.filesDir
+        // The film's plan arrives as `scene-plan.json`; a test sequence pushes its own plan
+        // and names it here, so the same assembly serves both.
+        val planName = InstrumentationRegistry.getArguments().getString("plan") ?: "scene-plan.json"
         val plan = JSONObject(
-            File(dir, "scene-plan.json").readText(Charsets.UTF_8)
+            File(dir, planName).readText(Charsets.UTF_8)
         )
         val fps = plan.getInt("fps")
         val totalFrames = plan.getInt("totalFrames")
@@ -52,8 +55,18 @@ class WolfStoryAssemblyTest {
             segmentFiles += file
         }
 
+        val output = File(dir, plan.optString("outputName", "WOLF-story-16x9.mp4"))
+
         // 1) The audio: the project's own mixer turns the narration into one AAC track.
         val narration = File(dir, "narration-shakir.mp3")
+        if (!narration.exists()) {
+            // A plan with no narration is the test sequence: there is no voice to mux yet
+            // (the audio content is phase 3), so the pictures are joined first and the app's
+            // own silent-track writer puts the AAC-LC track on the result. The delivered file
+            // still carries both tracks, exactly as R-11.1 asks.
+            assembleWithoutNarration(context, dir, segmentFiles, fps, totalFrames, output)
+            return
+        }
         assertTrue("the narration is missing at ${narration.absolutePath}", narration.exists())
         val mixedAudio = File(dir, "assembly-audio.m4a")
         WolfAudioMixer.mix(
@@ -66,7 +79,6 @@ class WolfStoryAssemblyTest {
         assertTrue("the mixer produced no audio", mixedAudio.exists() && mixedAudio.length() > 0)
 
         // 2) The film: one video track from every segment, plus the mixed audio track.
-        val output = File(dir, "WOLF-story-16x9.mp4")
         if (output.exists()) output.delete()
         val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         var videoTrack = -1
@@ -174,6 +186,108 @@ class WolfStoryAssemblyTest {
                 "expected frames: $totalFrames\n" +
                 "duration: ${durationMs}ms\n" +
                 "fps: $fps\n" +
+                "output: ${output.absolutePath}\n",
+            Charsets.UTF_8
+        )
+        publishToDownloads(context, report)
+    }
+
+    /**
+     * Joins the pictures of a plan that has no narration, then adds the silent AAC track.
+     *
+     * The join is the same container job the film uses - MediaMuxer on the device, no
+     * outside tool - and the silence comes from the app's own writer, so a sequence file
+     * opens with two tracks exactly like a shot exported by the front-end service.
+     */
+    private fun assembleWithoutNarration(
+        context: Context,
+        dir: File,
+        segmentFiles: List<File>,
+        fps: Int,
+        totalFrames: Int,
+        output: File
+    ) {
+        val videoOnly = File(dir, "sequence-video-only.mp4")
+        if (videoOnly.exists()) videoOnly.delete()
+        val muxer = MediaMuxer(videoOnly.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        val buffer = ByteBuffer.allocateDirect(2 * 1024 * 1024)
+        val info = MediaCodec.BufferInfo()
+        var writtenFrames = 0L
+        try {
+            val firstExtractor = MediaExtractor()
+            firstExtractor.setDataSource(segmentFiles.first().absolutePath)
+            val firstTrack = firstVideoTrack(firstExtractor)
+            assertNotNull("the first segment has no video track", firstTrack)
+            val videoFormat = firstExtractor.getTrackFormat(firstTrack!!)
+            firstExtractor.release()
+            val videoTrack = muxer.addTrack(videoFormat)
+            muxer.start()
+
+            var startUs = 0L
+            for (file in segmentFiles) {
+                val extractor = MediaExtractor()
+                extractor.setDataSource(file.absolutePath)
+                val track = firstVideoTrack(extractor)
+                assertNotNull("${file.name} has no video track", track)
+                extractor.selectTrack(track!!)
+                var lastUs = startUs
+                while (true) {
+                    buffer.clear()
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    info.offset = 0
+                    info.size = size
+                    info.presentationTimeUs = startUs + extractor.sampleTime
+                    info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    muxer.writeSampleData(videoTrack, buffer, info)
+                    lastUs = info.presentationTimeUs
+                    writtenFrames++
+                    extractor.advance()
+                }
+                // The next shot starts one frame after this one's last sample.
+                startUs = lastUs + 1_000_000L / fps
+                extractor.release()
+            }
+        } finally {
+            runCatching { muxer.stop() }
+            runCatching { muxer.release() }
+        }
+
+        val expectedMs = totalFrames * 1000L / fps
+        WolfSilentAudioTrack.addSilence(videoOnly, output, expectedMs.toInt())
+        videoOnly.delete()
+
+        // The sequence has to be what the plan asked for: every frame of every shot, in
+        // order, and a file the platform can open with both tracks.
+        assertEquals("assembled video frames", totalFrames.toLong(), writtenFrames)
+        assertTrue("the assembled file is empty", output.exists() && output.length() > 0L)
+        val retriever = MediaMetadataRetriever()
+        retriever.setDataSource(output.absolutePath)
+        val durationMs = retriever
+            .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            ?.toLongOrNull() ?: 0L
+        val hasAudio = retriever
+            .extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
+        retriever.release()
+        assertTrue(
+            "the sequence is ${durationMs}ms, expected about ${expectedMs}ms",
+            kotlin.math.abs(durationMs - expectedMs) <= 500L
+        )
+        assertTrue("the sequence carries no audio track", hasAudio)
+
+        publishToDownloads(context, output)
+        val report = File(dir, "sequence-assembly-report.txt")
+        report.writeText(
+            "segments: ${segmentFiles.size}\n" +
+                "frames: $writtenFrames\n" +
+                "expected frames: $totalFrames\n" +
+                "duration: ${durationMs}ms\n" +
+                "fps: $fps\n" +
+                "audio track: $hasAudio\n" +
                 "output: ${output.absolutePath}\n",
             Charsets.UTF_8
         )

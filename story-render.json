@@ -1,1 +1,10 @@
-{"segments": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30], "note": "full film retry: 30 segments with the per-place lens (corridor head crop fixed) and on-screen text, assembled on the device with MediaMuxer"}
+{
+  "segments": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "plan": "story/sequence-plan.json",
+  "note": "test sequence: four real shots from the story in four different places (wide house, narrow bedroom, open roof, tight corridor). 72 frames each, the walk eases onto its mark and stops, and the entity comes from the shot's own data - absent in shot 1, the wolf in shots 2-4. No narration yet: the audio content is phase 3, so the assembly adds the app's silent AAC track."
+}
