@@ -387,6 +387,71 @@ def add_face(gltf, binary, writer):
         print('   %s: %d vertices, %d triangles' % (name, len(vertices), len(triangles) // 3))
 
 
+
+def write_accessor(gltf, binary, index, array):
+    """Write an array back over its own accessor, honouring the view's stride."""
+    acc = gltf['accessors'][index]
+    view = gltf['bufferViews'][acc['bufferView']]
+    fmt, size = CT[acc['componentType']]
+    count = NC[acc['type']]
+    stride = view.get('byteStride') or size * count
+    start = view.get('byteOffset', 0) + acc.get('byteOffset', 0)
+    array = np.ascontiguousarray(array).astype('<' + fmt)
+    if stride == size * count:
+        binary[start:start + array.nbytes] = array.tobytes()
+        return
+    for row in range(acc['count']):
+        offset = start + row * stride
+        binary[offset:offset + array[row].nbytes] = array[row].tobytes()
+
+
+def fix_sleeve_weights(gltf, binary, writer):
+    """A short sleeve must not hang off the forearm.
+
+    The shirt's right sleeve hem carries vertices weighted 100% to mixamorig:RightForeArm
+    while the rest of the sleeve is on mixamorig:RightArm. When the arm swings, the hem goes
+    with the forearm and the sleeve tears: a pale flap of cloth is left hanging in the air
+    beside the wrist, which is the sliver in every shot. The hem is put back on the upper arm,
+    which is what a sleeve that ends above the elbow does.
+    """
+    names = [gltf['nodes'][node].get('name') or '' for node in gltf['skins'][0]['joints']]
+    arm_of_forearm = {}
+    for index, name in enumerate(names):
+        if 'ForeArm' not in name:
+            continue
+        side = 'Left' if 'Left' in name else 'Right'
+        parent = next((i for i, other in enumerate(names)
+                       if other.endswith(side + 'Arm')), None)
+        if parent is not None:
+            arm_of_forearm[index] = parent
+    if not arm_of_forearm:
+        print('   no forearm joints found')
+        return
+    moved = 0
+    for primitive in gltf['meshes'][0]['primitives']:
+        material = gltf['materials'][primitive['material']].get('name', '')
+        if 'garment' not in material:
+            continue
+        joints = accessor(gltf, binary, primitive['attributes']['JOINTS_0']).astype(np.int64)
+        weights = accessor(gltf, binary, primitive['attributes']['WEIGHTS_0']).astype(np.float64)
+        dominant = joints[np.arange(len(joints)), weights.argmax(axis=1)]
+        changed = 0
+        for vertex, joint in enumerate(dominant):
+            if int(joint) not in arm_of_forearm:
+                continue
+            joints[vertex] = [arm_of_forearm[int(joint)], 0, 0, 0]
+            weights[vertex] = [1.0, 0.0, 0.0, 0.0]
+            changed += 1
+        if changed:
+            write_accessor(gltf, binary, primitive['attributes']['JOINTS_0'], joints)
+            write_accessor(gltf, binary, primitive['attributes']['WEIGHTS_0'], weights)
+            print('   %s: %d sleeve vertices moved from the forearm to the upper arm'
+                  % (material, changed))
+            moved += changed
+    if moved == 0:
+        print('   no sleeve vertices on a forearm')
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'app/src/main/assets/character/wolf-character-walk.glb'
     gltf, binary = load(path)
@@ -412,6 +477,9 @@ def main():
         print('   the asset already carries a hair shell; nothing added')
     else:
         add_hair(gltf, binary, writer)
+
+    print('sleeve:')
+    fix_sleeve_weights(gltf, binary, writer)
 
     print('face:')
     if any(m.get('name') == 'wolf_eye' for m in gltf['materials']):

@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 18: the face features stand proud of the skin and are wider, because the shot sees the figure in profile and a flush eye disappears into the cheek. Hairline at the brow, five places, 72 frames each.",
-  "run": 18
+  "note": "test sequence, run 19: the shirt's sleeve hem was weighted to the forearm joints (158 vertices on both sides), so the sleeve tore and left a pale flap hanging beside the wrist in every shot. The hem is on the upper arm now, which is what a sleeve ending above the elbow does. Same five places, 72 frames each.",
+  "run": 19
 }
