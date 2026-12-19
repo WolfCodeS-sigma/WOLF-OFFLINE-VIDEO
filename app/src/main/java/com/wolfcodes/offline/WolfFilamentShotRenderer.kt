@@ -2667,10 +2667,18 @@ internal class WolfFilamentShotRenderer(
         const val MOONLIGHT_G = 0.80f
         const val MOONLIGHT_B = 1.0f
         const val MOONLIGHT_LUX = 140f
-        /** Straight down, a little forward: the direction the rim light shares (R-3.24). */
+        /**
+         * Down, and from the camera's side of the figure.
+         *
+         * R-3.24 fixes the moon as "a fixed direction from above" and says nothing about its
+         * azimuth, and the azimuth is what decides whether the figure reads at all: with the
+         * light travelling away from the camera the shot looks at the figure's unlit side, so
+         * the narrator came back a silhouette beside an entity that was showing its lit top.
+         * Travelling towards the camera puts the moon on the side the lens sees.
+         */
         const val MOONLIGHT_DIRECTION_X = 0.22f
         const val MOONLIGHT_DIRECTION_Y = -1.0f
-        const val MOONLIGHT_DIRECTION_Z = 0.30f
+        const val MOONLIGHT_DIRECTION_Z = -0.30f
 
         const val ROOM_LIGHT_LUMENS = 120000f
         const val ROOM_LIGHT_X = -2.1f
