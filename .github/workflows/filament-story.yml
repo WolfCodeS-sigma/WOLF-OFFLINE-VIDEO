@@ -142,7 +142,8 @@ jobs:
         run: |
           set -uo pipefail
           shopt -s nullglob
-          manifests=(evidence/story/*.render_manifest.json)
+          # MediaStore may still append a suffix to a published name, so both spellings count.
+          manifests=(evidence/story/*.render_manifest.json evidence/story/*.render_manifest.json.txt)
           if [[ ${#manifests[@]} -eq 0 ]]; then
             echo "no render manifest for segment ${{ matrix.segment }}" >&2
             exit 1
@@ -172,7 +173,7 @@ jobs:
           path: |
             evidence/story/segment-*.mp4
             evidence/story/segment-*-report.txt
-            evidence/story/*.render_manifest.json
+            evidence/story/*.render_manifest.json*
             evidence/story/logcat-segment-${{ matrix.segment }}.txt
           if-no-files-found: warn
           retention-days: 7

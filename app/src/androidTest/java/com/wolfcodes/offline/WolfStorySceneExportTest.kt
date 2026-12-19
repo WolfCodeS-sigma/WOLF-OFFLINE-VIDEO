@@ -256,7 +256,17 @@ class WolfStorySceneExportTest {
         if (!file.exists()) return
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
-            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, if (file.extension == "mp4") "video/mp4" else "text/plain")
+            // The manifest is JSON, and MediaStore appends the extension of the MIME type it is
+            // given: a manifest published as text/plain landed as ".render_manifest.json.txt"
+            // and the gate's glob did not find it.
+            put(
+                android.provider.MediaStore.MediaColumns.MIME_TYPE,
+                when (file.extension) {
+                    "mp4" -> "video/mp4"
+                    "json" -> "application/json"
+                    else -> "text/plain"
+                }
+            )
             put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfStory")
         }
         runCatching {
