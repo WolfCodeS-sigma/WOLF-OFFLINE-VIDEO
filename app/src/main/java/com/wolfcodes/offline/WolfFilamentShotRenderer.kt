@@ -1693,6 +1693,24 @@ internal class WolfFilamentShotRenderer(
         return Triple(color, shadow, casters)
     }
 
+    /**
+     * The shadow bias the character's own seams need.
+     *
+     * The shirt is two panels split along the sides and the shoulders, and the split leaves
+     * coincident vertices: two surfaces a fraction of a millimetre apart. At the default bias
+     * the shadow map cannot tell which one is in front, so the seam shadows itself, and that
+     * is the dark line along the collar and the shoulder in the frames. It is not an opening:
+     * tracing the pixel with the frame's own camera (scripts/trace-pixel.py) lands on
+     * wolf_garment.001 - the shirt - twice, four centimetres apart. A normal bias of six
+     * centimetres separates the two layers; the figure's cast shadow on the floor does not
+     * move, because the bias is along the surface normal, not along the light.
+     */
+    private fun keyShadowOptions(): LightManager.ShadowOptions =
+        LightManager.ShadowOptions().apply {
+            constantBias = 0.02f
+            normalBias = 0.06f
+        }
+
     private fun buildLights() {
         // Horror lighting. The key is a hard cold spot close to the figure so the room
         // falls off with distance instead of being lit flat by a directional light: a
@@ -1733,6 +1751,7 @@ internal class WolfFilamentShotRenderer(
                 .spotLightCone(KEY_CONE_INNER, KEY_CONE_OUTER)
                 .falloff(KEY_FALLOFF)
                 .castShadows(true)
+                .shadowOptions(keyShadowOptions())
                 .build(engine, entity)
             shadowCastingLightCount += 1
             // A spot throws one shadow map. A point light throws a cube - six faces, six
