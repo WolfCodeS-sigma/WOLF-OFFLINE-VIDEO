@@ -70,6 +70,23 @@ internal object WolfSilentAudioTrack {
         return outputFile
     }
 
+    /**
+     * The extractor's sample flags as muxer buffer flags.
+     *
+     * `MediaExtractor.sampleFlags` is not the `MediaCodec.BUFFER_FLAG_*` set, even though
+     * `SAMPLE_FLAG_SYNC` and `BUFFER_FLAG_KEY_FRAME` happen to share the value 1: passing the
+     * extractor's flags straight to `BufferInfo.set` is what lint refused (WrongConstant) and
+     * it would have mislabelled any other extractor flag. The exporter already converts this
+     * way; the silent-track muxer now does the same, and for our own files the value is
+     * unchanged.
+     */
+    private fun bufferFlags(extractor: MediaExtractor): Int =
+        if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+            MediaCodec.BUFFER_FLAG_KEY_FRAME
+        } else {
+            0
+        }
+
     /** Encodes [durationMs] of digital silence to an AAC-LC file at 44.1 kHz. */
     private fun encodeSilence(file: File, durationMs: Int) {
         val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, CHANNEL_COUNT).apply {
@@ -176,7 +193,7 @@ internal object WolfSilentAudioTrack {
                 videoBuffer.clear()
                 val size = videoExtractor.readSampleData(videoBuffer, 0)
                 if (size < 0) break
-                info.set(0, size, videoExtractor.sampleTime, videoExtractor.sampleFlags)
+                info.set(0, size, videoExtractor.sampleTime, bufferFlags(videoExtractor))
                 muxer.writeSampleData(outVideo, videoBuffer, info)
                 videoExtractor.advance()
             }
@@ -186,7 +203,7 @@ internal object WolfSilentAudioTrack {
                 audioBuffer.clear()
                 val size = audioExtractor.readSampleData(audioBuffer, 0)
                 if (size < 0) break
-                info.set(0, size, audioExtractor.sampleTime, audioExtractor.sampleFlags)
+                info.set(0, size, audioExtractor.sampleTime, bufferFlags(audioExtractor))
                 muxer.writeSampleData(outAudio, audioBuffer, info)
                 audioExtractor.advance()
             }
