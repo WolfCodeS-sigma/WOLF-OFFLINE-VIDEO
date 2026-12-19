@@ -32,10 +32,29 @@ LOGCAT_PID=$!
 
 # 11.2 s/frame at 1920x1080 with shadows; the longest segment is 299 frames, so 1500 s
 # is not enough - give the whole job's ceiling to the test itself.
-timeout --signal=KILL 6600 gradle --no-daemon :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
-  -Pandroid.testInstrumentationRunnerArguments.scene="${SEGMENT}" \
-  -Pandroid.testInstrumentationRunnerArguments.plan="${PLAN}" || STATUS=$?
+#
+# The renderer sometimes finds one renderable's component data uninitialised on this software
+# backend and the process dies on a later frame with SIGSEGV - the segment-4 cellar died on
+# frame 1 after frame 0 had already rendered and read back. It is the failure the roadmap
+# records as RM-6, and its mitigation is a fresh process, so a run that did not fail its own
+# content check is retried. A failed check (AssertionError) is never retried: the same scene
+# would fail the same way.
+for attempt in 1 2 3; do
+  STATUS=0
+  timeout --signal=KILL 6600 gradle --no-daemon :app:connectedDebugAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class="${TEST_CLASS}" \
+    -Pandroid.testInstrumentationRunnerArguments.scene="${SEGMENT}" \
+    -Pandroid.testInstrumentationRunnerArguments.plan="${PLAN}" || STATUS=$?
+  if [ "$STATUS" -eq 0 ]; then
+    break
+  fi
+  echo "attempt ${attempt} of segment ${SEGMENT} failed with status ${STATUS}"
+  if grep -aq "AssertionError" "${EVIDENCE}/logcat-during-segment-${SEGMENT}.txt" 2>/dev/null; then
+    echo "the segment failed its own check; not retrying"
+    break
+  fi
+  echo "retrying with a fresh process"
+done
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 
 kill "$LOGCAT_PID" 2>/dev/null || true
