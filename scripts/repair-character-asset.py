@@ -452,6 +452,97 @@ def fix_sleeve_weights(gltf, binary, writer):
         print('   no sleeve vertices on a forearm')
 
 
+
+def tuck_sleeve_hems(gltf, binary, writer):
+    """Rolls each sleeve hem inwards so the cloth meets the arm.
+
+    The shirt is a shell with an open hem at the end of each short sleeve. Seen from the side
+    the hem is a knife edge: a thin strip of cloth that catches the key and reads as a pale
+    sliver hanging in the air beside the forearm - the mark in every frame. The hem is extruded
+    inwards here, towards the arm and into the sleeve, so the cloth turns and meets the skin
+    instead of ending in an edge.
+    """
+    primitive = next(p for p in gltf['meshes'][0]['primitives']
+                     if 'garment' in gltf['materials'][p['material']].get('name', '')
+                     and gltf['accessors'][p['attributes']['POSITION']]['count'] > 1000)
+    attributes = primitive['attributes']
+    position = accessor(gltf, binary, attributes['POSITION'])
+    normal = accessor(gltf, binary, attributes['NORMAL'])
+    uv = accessor(gltf, binary, attributes['TEXCOORD_0'])
+    joints = accessor(gltf, binary, attributes['JOINTS_0'])
+    weights = accessor(gltf, binary, attributes['WEIGHTS_0'])
+    indices = accessor(gltf, binary, primitive['indices']).ravel().astype(np.int64)
+
+    edges = defaultdict(int)
+    for triangle in indices.reshape(-1, 3):
+        for a, b in ((triangle[0], triangle[1]), (triangle[1], triangle[2]), (triangle[2], triangle[0])):
+            edges[(min(a, b), max(a, b))] += 1
+    boundary = [edge for edge, count in edges.items() if count == 1]
+    adjacency = defaultdict(list)
+    for a, b in boundary:
+        adjacency[a].append(b)
+        adjacency[b].append(a)
+    seen = set()
+    loops = []
+    for start in adjacency:
+        if start in seen:
+            continue
+        stack, component = [start], []
+        while stack:
+            vertex = stack.pop()
+            if vertex in seen:
+                continue
+            seen.add(vertex)
+            component.append(vertex)
+            stack.extend(adjacency.get(vertex, []))
+        loops.append(component)
+
+    added = 0
+    for loop in loops:
+        points = position[loop]
+        centre = points.mean(axis=0)
+        # Only the sleeve hems: small round openings out on the arms.
+        if len(loop) < 20 or len(loop) > 80:
+            continue
+        if abs(centre[0]) < 0.15:
+            continue
+        inward = np.array([centre[0] - points[:, 0].mean() * 0.0, 0.0, 0.0])
+        first_new = len(position)
+        inner = points.copy()
+        # Pull the rim towards the arm's axis and a centimetre up into the sleeve.
+        axis = np.array([np.sign(centre[0]), 0.0, 0.0])
+        for index, point in enumerate(points):
+            local = point - centre
+            local[1] += 0.012
+            inner[index] = centre + local * 0.72
+        new_position = np.vstack([position, inner.astype(position.dtype)])
+        new_normal = np.vstack([normal, normal[loop]])
+        new_uv = np.vstack([uv, uv[loop]])
+        new_joints = np.vstack([joints, joints[loop]])
+        new_weights = np.vstack([weights, weights[loop]])
+        rim = []
+        for index in range(len(loop)):
+            a = loop[index]
+            b = loop[(index + 1) % len(loop)]
+            a2 = first_new + index
+            b2 = first_new + (index + 1) % len(loop)
+            rim.extend([[a, b, b2], [a, b2, a2]])
+        new_indices = np.concatenate([indices, np.array(rim, dtype=np.int64).ravel()])
+        position, normal, uv, joints, weights = new_position, new_normal, new_uv, new_joints, new_weights
+        indices = new_indices
+        added += 1
+        print('   sleeve hem at x=%.3f: %d rim vertices' % (centre[0], len(loop)))
+    if added == 0:
+        print('   no sleeve hems found')
+        return
+    attributes['POSITION'] = writer.add(position.astype(np.float32), 5126, 'VEC3', 34962)
+    attributes['NORMAL'] = writer.add(normal.astype(np.float32), 5126, 'VEC3', 34962)
+    attributes['TEXCOORD_0'] = writer.add(uv.astype(np.float32), 5126, 'VEC2', 34962)
+    attributes['JOINTS_0'] = writer.add(joints.astype(np.uint16), 5123, 'VEC4', 34962)
+    attributes['WEIGHTS_0'] = writer.add(weights.astype(np.float32), 5126, 'VEC4', 34962)
+    primitive['indices'] = writer.add(indices.astype(np.uint16), 5123, 'SCALAR', 34963)
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'app/src/main/assets/character/wolf-character-walk.glb'
     gltf, binary = load(path)
@@ -477,6 +568,9 @@ def main():
         print('   the asset already carries a hair shell; nothing added')
     else:
         add_hair(gltf, binary, writer)
+
+    print('sleeve hems:')
+    tuck_sleeve_hems(gltf, binary, writer)
 
     print('sleeve:')
     fix_sleeve_weights(gltf, binary, writer)

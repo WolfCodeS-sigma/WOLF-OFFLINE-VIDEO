@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 19: the shirt's sleeve hem was weighted to the forearm joints (158 vertices on both sides), so the sleeve tore and left a pale flap hanging beside the wrist in every shot. The hem is on the upper arm now, which is what a sleeve ending above the elbow does. Same five places, 72 frames each.",
-  "run": 19
+  "note": "test sequence, run 20: each sleeve hem is rolled inwards (62 rim vertices per side) so the cloth meets the arm instead of ending in a knife edge - that edge is the pale sliver beside the forearm in every frame - and the hem follows the upper arm. Five places, 72 frames each.",
+  "run": 20
 }
