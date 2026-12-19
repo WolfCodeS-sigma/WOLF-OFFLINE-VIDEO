@@ -1106,11 +1106,13 @@ internal class WolfFilamentShotRenderer(
         val troughColor = floatArrayOf(0.020f, 0.018f, 0.015f, 1f)
         val bulbColor = floatArrayOf(0.55f, 0.44f, 0.28f, 1f)
 
-        // The stall rail along the back wall, and the posts that hold it.
-        addRenderable(boxMesh(0f, 1.15f, -halfDepth + 0.25f, halfWidth * 1.6f, 0.10f, 0.10f), postColor, 0.95f, 0f)
+        // The stall rail along the back wall, and the posts that hold it. It sits at waist
+        // height: at chest height it crossed the frame at the figure's neck and read as a bar
+        // through the character rather than as part of the room.
+        addRenderable(boxMesh(0f, 0.78f, -halfDepth + 0.25f, halfWidth * 1.6f, 0.09f, 0.09f), postColor, 0.95f, 0f)
         for (index in 0 until 3) {
             val x = -halfWidth * 0.7f + index * halfWidth * 0.7f
-            addRenderable(boxMesh(x, 0.85f, -halfDepth + 0.25f, 0.12f, 1.7f, 0.12f), postColor, 0.95f, 0f)
+            addRenderable(boxMesh(x, 0.65f, -halfDepth + 0.25f, 0.12f, 1.3f, 0.12f), postColor, 0.95f, 0f)
         }
 
         // The feeding trough, standing in the near field where the camera can see into it.
@@ -1128,7 +1130,7 @@ internal class WolfFilamentShotRenderer(
             addRenderable(boxMesh(patch[0], 0.004f, patch[1], patch[2], 0.008f, patch[3]), strawColor, 0.98f, 0f)
         }
         addRenderable(
-            boxMesh(halfWidth - 0.75f, 0.45f, -halfDepth + 1.1f, 1.1f, 0.9f, 0.7f),
+            boxMesh(halfWidth - 0.75f, 0.30f, -halfDepth + 1.1f, 1.1f, 0.60f, 0.7f),
             strawColor,
             0.98f,
             0f
