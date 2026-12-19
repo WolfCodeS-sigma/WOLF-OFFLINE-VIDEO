@@ -30,8 +30,12 @@ PLAN_FILE="$GITHUB_WORKSPACE/app/src/main/assets/${PLAN_ASSET}"
 OUTPUT_NAME=$(python3 -c "import json;print(json.load(open('${PLAN_FILE}')).get('outputName','WOLF-story-16x9.mp4'))")
 echo "plan: ${PLAN_ASSET} -> ${OUTPUT_NAME}"
 adb push "$PLAN_FILE" "${EXT}/plan.json" || STATUS=1
-# The narration is optional: the film has a voice, the test sequence has none yet.
-if [ -f "$GITHUB_WORKSPACE/media/narration-shakir.mp3" ]; then
+# The narration is optional, and the plan decides: the film has a voice, the test sequence
+# declares `narration: false` and gets the app's silent AAC track instead. The file exists in
+# the repository either way, so its presence on disk is not the signal.
+WANTS_NARRATION=$(python3 -c "import json;print('yes' if json.load(open('${PLAN_FILE}')).get('narration',True) else 'no')")
+echo "narration: ${WANTS_NARRATION}"
+if [ "${WANTS_NARRATION}" = "yes" ] && [ -f "$GITHUB_WORKSPACE/media/narration-shakir.mp3" ]; then
   adb push "$GITHUB_WORKSPACE/media/narration-shakir.mp3" "${EXT}/narration-shakir.mp3" || STATUS=1
 fi
 

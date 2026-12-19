@@ -52,5 +52,6 @@
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35
     }
-  ]
+  ],
+  "narration": false
 }

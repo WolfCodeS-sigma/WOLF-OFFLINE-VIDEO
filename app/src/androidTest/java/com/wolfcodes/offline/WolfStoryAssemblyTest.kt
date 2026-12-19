@@ -58,8 +58,11 @@ class WolfStoryAssemblyTest {
         val output = File(dir, plan.optString("outputName", "WOLF-story-16x9.mp4"))
 
         // 1) The audio: the project's own mixer turns the narration into one AAC track.
+        // A plan that declares `narration: false` has no voice to mux, even when a narration
+        // file happens to be on the device: the test sequence is four shots from four different
+        // scenes, so the film's opening lines would be laid over pictures they do not describe.
         val narration = File(dir, "narration-shakir.mp3")
-        if (!narration.exists()) {
+        if (!plan.optBoolean("narration", true) || !narration.exists()) {
             // A plan with no narration is the test sequence: there is no voice to mux yet
             // (the audio content is phase 3), so the pictures are joined first and the app's
             // own silent-track writer puts the AAC-LC track on the result. The delivered file
