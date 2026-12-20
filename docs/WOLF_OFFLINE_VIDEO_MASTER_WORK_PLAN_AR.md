@@ -1101,3 +1101,5 @@ Play Asset Delivery يتيح install-time packs ضمن APK set وتكون متا
 6. `WolfMemoryManager`: `story_state.json` + منع آخر ١٠ قصص (٩).
 7. مولّد حزمة النشر: `cover_landscape.png` (١٩٢٠×١٠٨٠)، `cover_vertical.png` (نافذة ٦٠٨×١٠٨٠ بتتحرك على X لمركز الكيان ثم scale لـ١٠٨٠×١٩٢٠)، `publish_pack.txt`، والمقتطف ١٥ ثانية (١٠، ١٢، ١٦). **مفيش أي كود ليه دلوقتي — يتكتب من الصفر.**
 
+**تثبيت واجهة البرمجة للبند ٢٠ (Filament 1.56.0، مقروء من المصدر مش من الذاكرة):** `com.google.android.filament.View.DepthOfFieldOptions` فيه `enabled`, `cocScale`, `cocAspectRatio`, `maxApertureDiameter`, `filter`, `nativeResolution`, وعدّادات الـrings — **مفيش فيه باراميتر اسمه `blurRadius`**. المكافئ الحقيقي لسقف التنعيم في 1.56 هو `cocScale` (circle-of-confusion scale factor)، وبيتطبق بـ`view.setDepthOfFieldOptions(options)`. مسافة الفوكس بتتحرك بـ`camera.setFocusDistance(float)` (موجودة في `Camera.java:719`). يعني كلام المالك بيتنفذ بالكامل، والاسم الوحيد اللي بيتغيّر هو `blurRadius` → `cocScale`، وده يتكتب في تقرير التحقق.
+
