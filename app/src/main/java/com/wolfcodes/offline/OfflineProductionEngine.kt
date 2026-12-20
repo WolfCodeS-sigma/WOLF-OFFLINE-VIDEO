@@ -1177,8 +1177,11 @@ object OfflineProductionEngine {
             WolfHorrorTypographyEngine.Placement.UPPER_RIGHT -> h * 0.25f
             WolfHorrorTypographyEngine.Placement.MID_LEFT,
             WolfHorrorTypographyEngine.Placement.MID_RIGHT -> h * 0.64f
-            // The film's translation band, inside the safe area at the bottom (RM-2).
-            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM ->
+            // The film's translation band, inside the safe area at the bottom (RM-2), and the
+            // two side placements it moves to when the subject stands in that band.
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_LEFT,
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_RIGHT ->
                 h * WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
         }
         val jitter = if (cue.motion == WolfHorrorTypographyEngine.Motion.GLITCH_FLICKER && phase % 5 == 0) {

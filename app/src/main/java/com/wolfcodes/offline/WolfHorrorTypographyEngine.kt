@@ -10,18 +10,32 @@ import kotlin.math.roundToInt
  * assigning scene-frame timestamps to words that were never verified in the narration.
  */
 object WolfHorrorTypographyEngine {
-    enum class Placement { UPPER_LEFT, UPPER_RIGHT, MID_LEFT, MID_RIGHT, SUBTITLE_BOTTOM }
+    enum class Placement {
+        UPPER_LEFT,
+        UPPER_RIGHT,
+        MID_LEFT,
+        MID_RIGHT,
+        SUBTITLE_BOTTOM,
+        /** The tension line moved aside because the subject stands in the band. */
+        SUBTITLE_LEFT,
+        SUBTITLE_RIGHT
+    }
 
     /**
-     * Where the subtitle band sits, as fractions of the frame height (RM-2).
+     * Where the tension band sits, as fractions of the frame height.
      *
-     * A film translation sits in the lower part of the frame, and the figure has to be framed
-     * above it: the band starts at 86% of the height and ends at 94%, so the bottom 6% is the
-     * margin and the text never touches the frame edge. [subtitleOverlapsSubject] refuses a
-     * line whose figure reaches into that band.
+     * Mostafa, 20/12 (item 21): the bottom margin has to be at least 15% of the frame height so
+     * the line never lands under YouTube's or TikTok's own captions. The band's bottom edge is
+     * therefore 0.85 and its top is one line-height above it, so the whole line lives above the
+     * bottom 15% instead of the 6% the old band left. The subject rule is not dropped, it is
+     * solved sideways: a line whose subject reaches into the band is moved to the free side of
+     * the frame instead of being drawn over it (see [placementFor]).
      */
-    const val SUBTITLE_BAND_TOP_FRACTION = 0.86f
-    const val SUBTITLE_BAND_BOTTOM_FRACTION = 0.94f
+    const val SUBTITLE_SAFE_BOTTOM_FRACTION = 0.85f
+    /** One line is 2.2 text sizes tall, and a text size is 5.2% of the height. */
+    const val SUBTITLE_LINE_HEIGHT_FRACTION = 0.114f
+    const val SUBTITLE_BAND_TOP_FRACTION = SUBTITLE_SAFE_BOTTOM_FRACTION - SUBTITLE_LINE_HEIGHT_FRACTION
+    const val SUBTITLE_BAND_BOTTOM_FRACTION = SUBTITLE_SAFE_BOTTOM_FRACTION
 
     /** Horizontal margin of the subtitle band, as a fraction of the frame width. */
     const val SUBTITLE_SIDE_MARGIN_FRACTION = 0.07f
@@ -31,10 +45,31 @@ object WolfHorrorTypographyEngine {
 
     /**
      * True when a figure whose lowest point is [figureBottomFraction] of the frame reaches into
-     * the subtitle band and the line would sit on top of it.
+     * the tension band.
      */
     fun subtitleOverlapsSubject(figureBottomFraction: Float): Boolean =
         figureBottomFraction > SUBTITLE_BAND_TOP_FRACTION
+
+    /**
+     * Where a tension line goes when the subject occupies the band's own height.
+     *
+     * [subject] is the frame's subject box as [top, bottom, left, right] fractions, or null when
+     * nothing is tracked. A subject that clears the band leaves the line centred in it; a
+     * subject that reaches into the band pushes the line to the side of the frame it is not
+     * standing in, so the words never sit on the figure or the creature (Mostafa, 20/12, item
+     * 21). If the subject covers both sides the line is refused rather than drawn on top of it.
+     */
+    fun placementFor(subject: FloatArray?): Placement? {
+        if (subject == null) return Placement.SUBTITLE_BOTTOM
+        val reaches = subject[1] > SUBTITLE_BAND_TOP_FRACTION
+        if (!reaches) return Placement.SUBTITLE_BOTTOM
+        val centre = (subject[2] + subject[3]) / 2f
+        return when {
+            centre >= 0.5f -> Placement.SUBTITLE_LEFT
+            centre < 0.5f -> Placement.SUBTITLE_RIGHT
+            else -> null
+        }
+    }
 
     /**
      * The words of [text] that are on screen at [sceneFrame], revealed one at a time across the

@@ -85,8 +85,11 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
             WolfHorrorTypographyEngine.Placement.MID_RIGHT -> (width * 0.07f).toInt()
             // The subtitle band is a translation line: it runs the full width of the safe
             // area, centred, which is where a viewer expects a film's subtitles (RM-2).
-            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM ->
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_LEFT ->
                 (width * WolfHorrorTypographyEngine.SUBTITLE_SIDE_MARGIN_FRACTION).toInt()
+            // The right half, when the subject stands on the left of the band.
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_RIGHT -> (width * 0.52f).toInt()
         }
 
     /** Top edge of the line for a placement, in pixels. */
@@ -99,13 +102,17 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
                 (height * 0.46f).toInt() - lineHeight / 2
             // The band's own top edge: the line sits inside the safe area and never reaches
             // the bottom margin (RM-2).
-            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM ->
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_LEFT,
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_RIGHT ->
                 (height * WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION).toInt()
         }
 
     /** True when the placement is the film's subtitle band, which is drawn centred. */
     fun isSubtitle(placement: WolfHorrorTypographyEngine.Placement): Boolean =
-        placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM
+        placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM ||
+            placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_LEFT ||
+            placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_RIGHT
 
     /**
      * Alpha-blends [bitmap] into [rgba] at ([originX], [originY]).

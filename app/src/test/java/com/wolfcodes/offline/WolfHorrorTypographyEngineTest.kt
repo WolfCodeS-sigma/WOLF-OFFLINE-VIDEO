@@ -57,23 +57,50 @@ class WolfHorrorTypographyEngineTest {
     )
 
     @Test
-    fun theSubtitleBandSitsInsideTheBottomSafeArea() {
-        // RM-2: the band is in the lower part of the frame and never touches its edge.
-        assertTrue(WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION > 0.8f)
-        assertTrue(WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION < 1.0f)
+    fun theBandKeepsTheBottomFifteenPercentClear() {
+        // Mostafa, 20/12 (item 21): the line must sit above the bottom 15% of the frame so a
+        // platform's own captions never cover it.
+        val bottomMargin = 1.0f - WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
+        assertTrue(bottomMargin >= 0.15f)
         assertTrue(
             WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION <
                 WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
         )
+        assertTrue(WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION > 0.5f)
     }
 
     @Test
     fun aFigureReachingIntoTheBandIsReportedAsAnOverlap() {
-        // A figure framed to 0.82 of the frame leaves the band clear; one that reaches 0.90
-        // would have the line drawn on its feet.
-        assertTrue(!WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.82f))
+        // The band now starts at 0.736, so a figure framed to 0.70 of the frame leaves it
+        // clear and anything from 0.80 down through the band is an overlap.
+        assertTrue(!WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.70f))
+        assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.80f))
         assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.90f))
         assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(1.0f))
+    }
+
+    @Test
+    fun aSubjectInTheBandMovesTheLineToTheFreeSide() {
+        // Nothing tracked: the line stays centred in the band.
+        assertEquals(
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
+            WolfHorrorTypographyEngine.placementFor(null)
+        )
+        // A subject that clears the band leaves the line where it is.
+        assertEquals(
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
+            WolfHorrorTypographyEngine.placementFor(floatArrayOf(0.10f, 0.70f, 0.60f, 0.80f))
+        )
+        // A subject standing on the right of the band pushes the line to the left.
+        assertEquals(
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_LEFT,
+            WolfHorrorTypographyEngine.placementFor(floatArrayOf(0.10f, 0.86f, 0.60f, 0.80f))
+        )
+        // One on the left pushes it to the right.
+        assertEquals(
+            WolfHorrorTypographyEngine.Placement.SUBTITLE_RIGHT,
+            WolfHorrorTypographyEngine.placementFor(floatArrayOf(0.10f, 0.86f, 0.10f, 0.35f))
+        )
     }
 
     @Test

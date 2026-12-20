@@ -311,7 +311,18 @@ internal object WolfFilamentShotExporter {
                 // sees one finished picture (R-2.4).
                 val cue = if (textOverlay == null) null else WolfStoryTextCues.cueAt(spec.textCues, frame)
                 if (textOverlay != null && cue != null) {
-                    textOverlay.stamp(rgba, cue, WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps))
+                    // The line keeps out of the subject's way (Mostafa, 20/12, item 21): if the
+                    // subject reaches into the tension band the line moves to the free side,
+                    // and if the subject leaves no free side the line is not drawn rather than
+                    // printed across the figure or the creature.
+                    val placement = WolfHorrorTypographyEngine.placementFor(renderer?.lastSubjectBox())
+                    if (placement != null) {
+                        textOverlay.stamp(
+                            rgba,
+                            cue.copy(placement = placement),
+                            WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps)
+                        )
+                    }
                 }
                 if (frame in PROBE_DUMP_FRAMES) dumpFrame(context, rgba, width, height, frame)
                 rgbaToI420(rgba, i420, width, height)

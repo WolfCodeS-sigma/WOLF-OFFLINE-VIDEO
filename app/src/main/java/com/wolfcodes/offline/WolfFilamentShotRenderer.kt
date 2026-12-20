@@ -696,6 +696,9 @@ internal class WolfFilamentShotRenderer(
     /** The per-frame character boxes: [top, bottom, left, right] as frame fractions. */
     fun characterBoxes(): List<FloatArray> = characterFrameBoxes.toList()
 
+    /** The subject's box on the frame just drawn: [top, bottom, left, right] as fractions. */
+    fun lastSubjectBox(): FloatArray? = characterFrameBoxes.lastOrNull()
+
     /** Per frame: seconds, clip time, figure x, stand weight, phase ordinal. */
     fun characterMotion(): List<DoubleArray> = characterMotion.toList()
 
