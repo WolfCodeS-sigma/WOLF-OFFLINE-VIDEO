@@ -73,7 +73,19 @@ internal object WolfFilamentShotExporter {
          */
         val entityAsset: String = "",
         /** How big the entity is drawn: the asset library authors its meshes at its own scale. */
-        val entityScale: Float = 0.25f
+        val entityScale: Float = 0.25f,
+        /**
+         * What the entity does in this shot (Mostafa, 20/12): `idle` holds it on a mark
+         * watching the approach, `follow` walks it on a parallel path beside the narrator's.
+         */
+        val entityMotion: String = "idle",
+        /**
+         * Where the walking animal keeps itself, relative to the narrator, in metres: negative
+         * is behind him along his own path, and negative depth is further from the camera than
+         * his plane. The offset is constant, so the two paths never cross.
+         */
+        val entityLateralMetres: Float = -2.20f,
+        val entityDepthMetres: Float = -1.20f
     )
 
     data class Result(
@@ -110,6 +122,9 @@ internal object WolfFilamentShotExporter {
 
     /** Per-frame view, projection and root matrices that go with [lastCharacterBoxes]. */
     private var lastCharacterMatrices: List<DoubleArray> = emptyList()
+    /** The animal's staging from the same shot: mode, clip and the measured separation. */
+    private var lastEntityStaging: String = "none"
+    private var lastEntitySamples: List<DoubleArray> = emptyList()
 
     /** Per frame: seconds, walk clip time, figure x, stand weight, phase. */
     private var lastCharacterMotion: List<DoubleArray> = emptyList()
@@ -192,7 +207,8 @@ internal object WolfFilamentShotExporter {
         val manifest = File(outputDir, name.removeSuffix(".mp4") + ".render_manifest.json")
         manifest.writeText(
             buildManifest(spec, width, height, fps, frameCount, output.length(), renderedFrames,
-                lastCharacterBoxes, lastCharacterMatrices, lastCharacterMotion),
+                lastCharacterBoxes, lastCharacterMatrices, lastCharacterMotion,
+                lastEntityStaging, lastEntitySamples),
             Charsets.UTF_8
         )
 
@@ -278,6 +294,9 @@ internal object WolfFilamentShotExporter {
                 characterMaterialPayload,
                 entityPayload,
                 spec.entityScale,
+                spec.entityMotion,
+                spec.entityLateralMetres,
+                spec.entityDepthMetres,
                 place
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
@@ -315,6 +334,8 @@ internal object WolfFilamentShotExporter {
             lastCharacterBoxes = renderer.characterBoxes()
             lastCharacterMatrices = renderer.characterFrameMatrices()
             lastCharacterMotion = renderer.characterMotion()
+            lastEntityStaging = renderer.entityStagingSummary()
+            lastEntitySamples = renderer.entityStagingSamples()
             // The renderer owns the engine; it goes down before the stream ends so the
             // codec finishes draining without the driver thread still rendering.
             renderer.release()
@@ -770,6 +791,8 @@ internal object WolfFilamentShotExporter {
         renderedFrames: Int,
         characterBoxes: List<FloatArray>,
         characterMatrices: List<DoubleArray>,
+        entityStaging: String,
+        entitySamples: List<DoubleArray>,
         characterMotion: List<DoubleArray>
     ): String {
         val endMs = frameCount * 1000L / fps
@@ -811,7 +834,16 @@ internal object WolfFilamentShotExporter {
             // picture.
             appendLine("  \"character_motion\": [" + characterMotion.joinToString(",") { m ->
                 m.joinToString(",", "[", "]") { "%.6f".format(it) }
+            } + "]",")
+            // The animal's staging, and the separation the renderer enforced frame by
+            // frame: [x, z, clear gap to the figure's body] in metres. Mostafa's rule
+            // (20/12) is a minimum of 0.8-1.0 m, and the renderer refuses to draw a frame
+            // that breaks it.
+            appendLine("  \"entity_staging\": \"" + entityStaging + "\",")
+            appendLine("  \"entity_frame_samples\": [" + entitySamples.joinToString(",") { m ->
+                m.joinToString(",", "[", "]") { "%.4f".format(it) }
             } + "]")
+
             appendLine("}")
         }
     }

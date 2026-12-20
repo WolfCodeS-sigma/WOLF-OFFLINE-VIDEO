@@ -2,11 +2,10 @@
   "segments": [
     1,
     2,
-    3,
     4,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 52: full film. place-26's animal moved to x -0.70, 0.55 m on the camera side of the figure's plane, because run 51 rendered its hindquarters behind the stall rail's post.",
-  "run": 52
+  "note": "run 53: Mostafa's three notes. Lighting radius now derived per place (roof, house, cellar, street all respond). The animal walks on a parallel path 2.20 m behind the narrator in the street and stands 2.64 m off his path in the roof shot; the barn carries no animal because no mark in it keeps the 2.5 m standoff.",
+  "run": 53
 }

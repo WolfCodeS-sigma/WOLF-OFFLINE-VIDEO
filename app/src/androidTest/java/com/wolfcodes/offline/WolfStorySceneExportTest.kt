@@ -59,6 +59,11 @@ class WolfStorySceneExportTest {
         // the probe. The test sequence is the first caller that uses it.
         val entityAsset = segment.optString("entityAsset", "")
         val entityScale = segment.optDouble("entityScale", 0.35).toFloat()
+        // What the animal does here (Mostafa, 20/12): the ambush holds it on a mark at a
+        // standoff, the follow walks it on a path that never crosses the narrator's.
+        val entityMotion = segment.optString("entityMotion", "idle")
+        val entityLateral = segment.optDouble("entityLateral", -2.20).toFloat()
+        val entityDepth = segment.optDouble("entityDepth", -1.20).toFloat()
         val cameraMovement = segment.optString("cameraMovement", "PUSH_IN")
         // The lines that belong to this slice of the scene, in the segment's own frames.
         // A plan without narration (the test sequence) declares `subtitles: false` and
@@ -84,7 +89,10 @@ class WolfStorySceneExportTest {
             locationId = locationId,
             textCues = textCues,
             entityAsset = entityAsset,
-            entityScale = entityScale
+            entityScale = entityScale,
+            entityMotion = entityMotion,
+            entityLateralMetres = entityLateral,
+            entityDepthMetres = entityDepth
         )
 
         val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
@@ -123,7 +131,14 @@ class WolfStorySceneExportTest {
         report.appendLine("plan: $planAsset")
         report.appendLine("character asset: $characterAsset")
         report.appendLine("location: $locationId")
-        report.appendLine("entity: " + if (entityAsset.isEmpty()) "none" else "$entityAsset at scale $entityScale")
+        report.appendLine(
+            "entity: " + if (entityAsset.isEmpty()) {
+                "none"
+            } else {
+                "$entityAsset at scale $entityScale, motion=$entityMotion, " +
+                    "lateral=$entityLateral m, depth=$entityDepth m"
+            }
+        )
         // The lens and the framed figure height come from the place, so a segment that had
         // to widen its lens says so in the artifact instead of only in the log.
         val catalog = WolfPlaceCatalogReader.parse(

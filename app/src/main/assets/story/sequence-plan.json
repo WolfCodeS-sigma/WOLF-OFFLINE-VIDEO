@@ -28,7 +28,8 @@
       "cameraMovement": "PUSH_IN",
       "subtitles": false,
       "entityAsset": "entity/wolf-entity.glb",
-      "entityScale": 0.35
+      "entityScale": 0.35,
+      "entityMotion": "idle"
     },
     {
       "index": 3,
@@ -38,7 +39,7 @@
       "locationId": "place-26",
       "cameraMovement": "PUSH_IN",
       "subtitles": false,
-      "entityAsset": "entity/wolf-entity.glb",
+      "entityAsset": "",
       "entityScale": 0.35
     },
     {
@@ -61,7 +62,10 @@
       "cameraMovement": "PUSH_IN",
       "subtitles": false,
       "entityAsset": "entity/wolf-entity.glb",
-      "entityScale": 0.35
+      "entityScale": 0.35,
+      "entityMotion": "follow",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2
     }
   ],
   "narration": false

@@ -64,6 +64,21 @@ internal class WolfFilamentShotRenderer(
     /** How big the entity is drawn: its asset is authored at a different scale. */
     private val entityScale: Float = 0.25f,
     /**
+     * What the entity does in this shot (Mostafa, 20/12): `idle` stands it on a fixed mark,
+     * watching, and `follow` walks it along a path beside the narrator's.
+     *
+     * One clip for every shot was the note: the ambush wants a held, breathing stance and the
+     * follow wants a walk, and neither reads if the animal does the other.
+     */
+    private val entityMotion: String = ENTITY_MOTION_IDLE,
+    /**
+     * Where the walking animal keeps itself, relative to the narrator, in metres: negative is
+     * behind him along his own path, and negative depth is further from the camera than his
+     * plane. Both together are the offset that never crosses his path.
+     */
+    private val entityLateralMetres: Float = -2.20f,
+    private val entityDepthMetres: Float = -1.20f,
+    /**
      * The place this shot happens in. One builder reads its parameters (R-3.7): the room,
      * the floor material, the fog and the camera all come from the place, so a different
      * location is different data, never different code.
@@ -122,8 +137,12 @@ internal class WolfFilamentShotRenderer(
         // of the figure in all of them. Measured on each place's own matrices: fully inside
         // the frame from frame 12 (0.50 s) in place-09 and place-26, and from frame 45
         // (1.87 s) in the street, whose walk starts 2.9 m behind the animal.
-        "place-26" -> -0.70f
-        "place-30", "place-09" -> -0.60f
+        // The roof: 2.64 m from the nearest point of the narrator's path, measured on the
+        // shot's own camera matrices, and fully inside the frame in 72 of 72 frames.
+        "place-09" -> -3.50f
+        // The street's walking animal is placed per frame off the narrator's own x, so this
+        // mark is only its starting value.
+        "place-30" -> -0.60f
         else -> ENTITY_X
     }
 
@@ -134,8 +153,8 @@ internal class WolfFilamentShotRenderer(
         // of the figure's plane puts its deepest vertex at z -3.40, in front of the rail at
         // -3.55, so the animal draws over the post instead of behind it, and it measured fully
         // inside the frame from frame 12.
-        "place-26" -> 0.55f
-        "place-30", "place-09" -> 0.25f
+        "place-09" -> -2.10f
+        "place-30" -> 0.25f
         else -> ENTITY_Z_OFFSET
     }
 
@@ -209,6 +228,8 @@ internal class WolfFilamentShotRenderer(
             wallLimit = WolfPlaceFraming.maxTravelFor(place),
             preferredMark = WolfPlaceFraming.FIGURE_STOP_METRES
         )
+        figureTravelStart = travelStart.toFloat()
+        figureTravelStop = travelStop.toFloat()
         val aimFigureX = ((travelStart + travelStop) / 2.0).toFloat()
         keyAimX = aimFigureX - keyX
         keyAimY = (figureY - keyY).toFloat()
@@ -236,7 +257,14 @@ internal class WolfFilamentShotRenderer(
         // the chest is 4.9 m away. Falloff stays at its graded 5 m wherever the throw already
         // fits inside it (the roof at 3.3 m, a room at 2.7 m), and grows to throw + 35% only
         // where it does not (the street: 4.9 m -> 6.6 m).
-        keyFalloff = kotlin.math.max(KEY_FALLOFF, (keyAimLength * 1.35).toFloat())
+        // Mostafa, 20/12: the roof, the house and the cellar answered a lighting change with a
+        // pixel difference of exactly zero, and he read that - correctly - as the three places
+        // not reading from the same pipeline. They were not: the radius was
+        // `max(KEY_FALLOFF, throw * 1.35)`, so the graded 5 m floor pinned every place whose
+        // throw is shorter than 3.7 m, which is the roof (3.3 m), the house and the cellar.
+        // The floor is gone. The radius is now the throw plus a third in every place, so the
+        // same change reaches all five: roof 4.5 m, house and cellar about 3.7 m, street 6.6 m.
+        keyFalloff = (keyAimLength * KEY_FALLOFF_PER_THROW).toFloat()
         val fillRatio = (fillDistance / distance) * (fillDistance / distance)
         fillIntensity = (FILL_TO_KEY_RATIO * KEY_LEVELS[0] * keyIntensityScale * fillRatio).toFloat()
         Log.i(
@@ -412,6 +440,16 @@ internal class WolfFilamentShotRenderer(
     private var entityAssetLoader: AssetLoader? = null
     private var entityResourceLoader: ResourceLoader? = null
     private var entityIdleAnimation: Int = 0
+    private var entityWalkAnimation: Int = -1
+    /** The figure's path through this place: the segment the separation rule measures from. */
+    private var figureTravelStart: Float = 0f
+    private var figureTravelStop: Float = 0f
+    /** Per frame: the entity's x, its z, and the gap between its body and the figure's. */
+    private val entityStaging = mutableListOf<DoubleArray>()
+    /** The frame's own entity position, kept for the separation check and the manifest. */
+    private var entityXNow: Float = 0f
+    private var entityZNow: Float = 0f
+    private val entitySeparationSamples = ArrayList<Float>()
     private var indirectLight: IndirectLight? = null
 
     private val cameraEntity: Int = entityManager.create()
@@ -596,6 +634,45 @@ internal class WolfFilamentShotRenderer(
     /** Per frame: view (16), projection (16), root transform (16), column-major. */
     fun characterFrameMatrices(): List<DoubleArray> = characterFrameMatrices.toList()
 
+    /**
+     * The clear horizontal gap between the animal's body and the figure's, in metres.
+     *
+     * Both are treated as circles of their own radius - the animal's is half its own body
+     * length at the drawn scale, measured from the asset (5.27 m long at scale 1, so 0.92 m
+     * at 0.35), and the figure's is half his shoulder width. Mostafa's rule (20/12) is a
+     * minimum of 0.8-1.0 m between them; this is the number the renderer enforces.
+     */
+    private fun bodyGap(ex: Float, ez: Float, fx: Float, fz: Float): Float {
+        val dx = ex - fx
+        val dz = ez - fz
+        return kotlin.math.sqrt(dx * dx + dz * dz) - ENTITY_BODY_RADIUS - FIGURE_BODY_RADIUS
+    }
+
+    /** How far the animal stands from the nearest point of the figure's own path. */
+    private fun distanceToFigurePath(ex: Float, ez: Float): Float {
+        val lo = kotlin.math.min(figureTravelStart, figureTravelStop)
+        val hi = kotlin.math.max(figureTravelStart, figureTravelStop)
+        val nearest = ex.coerceIn(lo, hi)
+        val dx = ex - nearest
+        val dz = ez - framing.figureZ.toFloat()
+        return kotlin.math.sqrt(dx * dx + dz * dz)
+    }
+
+    /** The animal's staging per frame: x, z and the gap to the figure's body, in metres. */
+    fun entityStagingSamples(): List<DoubleArray> = entityStaging.toList()
+
+    /** One line of evidence about the animal for the manifest. */
+    fun entityStagingSummary(): String {
+        if (entityStaging.isEmpty()) return "none"
+        val gap = entityStaging.minOf { it[2] }
+        val path = entityStaging.minOf { distanceToFigurePath(it[0].toFloat(), it[1].toFloat()) }
+        val clip = if (entityMotion == ENTITY_MOTION_FOLLOW) "AnimalArmature|Walk" else "AnimalArmature|Idle"
+        return java.util.Locale.ROOT.let {
+            "mode=" + entityMotion + " clip=" + clip +
+                " minGap=%.2f m minDistanceToPath=%.2f m".format(it, gap, path)
+        }
+    }
+
     /** The per-frame character boxes: [top, bottom, left, right] as frame fractions. */
     fun characterBoxes(): List<FloatArray> = characterFrameBoxes.toList()
 
@@ -748,13 +825,68 @@ internal class WolfFilamentShotRenderer(
                 motion.standTime.toDouble()
             )
         )
+        // The animal's staging for this frame (Mostafa, 20/12).
+        //
+        // `idle` holds it on its mark, breathing, watching the approach - the ambush. `follow`
+        // walks it beside or behind the narrator on a path that never crosses his: the offset
+        // is constant, so the two paths are parallel by construction. Both modes are checked
+        // against the minimum separation before the frame is drawn, so a mark that would let
+        // the bodies touch cannot reach the encoder.
+        entityAsset?.let { asset ->
+            val root = asset.root
+            if (root != 0) {
+                val follow = entityMotion == ENTITY_MOTION_FOLLOW
+                val ex = if (follow) figureXf + entityLateralMetres else entityMarkX
+                val ez = if (follow) {
+                    framing.figureZ.toFloat() + entityDepthMetres
+                } else {
+                    framing.figureZ.toFloat() + entityMarkZ
+                }
+                entityXNow = ex
+                entityZNow = ez
+                val s = entityScale
+                // In the follow the animal faces the way it walks; in the ambush it is turned
+                // toward the side the narrator comes from, watching.
+                val yaw = if (follow) ENTITY_FOLLOW_YAW_RADIANS else ENTITY_YAW_RADIANS
+                val cos = kotlin.math.cos(yaw)
+                val sin = kotlin.math.sin(yaw)
+                engine.transformManager.setTransform(
+                    root,
+                    floatArrayOf(
+                        s * cos, 0f, -s * sin, 0f,
+                        0f, s, 0f, 0f,
+                        s * sin, 0f, s * cos, 0f,
+                        ex, 0f, ez, 1f
+                    )
+                )
+                val gap = bodyGap(ex, ez, figureXf, framing.figureZ.toFloat())
+                entityStaging.add(doubleArrayOf(ex.toDouble(), ez.toDouble(), gap.toDouble()))
+                val pathDistance = distanceToFigurePath(ex, ez)
+                val minimum = if (follow) MIN_ENTITY_SEPARATION else IDLE_STANDOFF_METRES
+                val measured = if (follow) gap else pathDistance
+                if (measured < minimum) {
+                    throw IllegalStateException(
+                        "entity staging broke the separation rule: " + entityMotion +
+                            " measured " + "%.2f".format(java.util.Locale.ROOT, measured) +
+                            " m against a minimum of " + "%.2f".format(java.util.Locale.ROOT, minimum) +
+                            " m (entity at x " + ex + " z " + ez + ", figure at x " + figureXf + ")"
+                    )
+                }
+            }
+        }
         entityAnimator?.let { animator ->
             if (animator.animationCount > 0) {
-                val duration = animator.getAnimationDuration(entityIdleAnimation)
+                val follow = entityMotion == ENTITY_MOTION_FOLLOW && entityWalkAnimation >= 0
+                val clip = if (follow) entityWalkAnimation else entityIdleAnimation
+                val duration = animator.getAnimationDuration(clip)
+                // The walk plays at the rate its own stride needs for the ground it covers:
+                // measured off the clip, the animal's paw travels 0.54 m per stance at the
+                // drawn scale, which is 1.03 m/s at rate 1 against the narrator's 1.32 m/s.
+                val rate = if (follow) ENTITY_WALK_RATE else 1f
                 val clipTime = if (duration > 0f) {
-                    (frameIndex.toFloat() / fps.toFloat()) % duration
+                    (frameIndex.toFloat() / fps.toFloat() * rate) % duration
                 } else 0f
-                animator.applyAnimation(entityIdleAnimation, clipTime)
+                animator.applyAnimation(clip, clipTime)
                 animator.updateBoneMatrices()
             }
         }
@@ -1618,6 +1750,13 @@ internal class WolfFilamentShotRenderer(
             }
         }
         entityIdleAnimation = idle
+        for (index in 0 until animator.animationCount) {
+            val name = animator.getAnimationName(index) ?: continue
+            if (name.endsWith("|Walk", ignoreCase = true)) {
+                entityWalkAnimation = index
+                break
+            }
+        }
         Log.i(
             TAG,
             "stage: entity loaded, ${asset.entities.size} entities, root=$root, " +
@@ -1909,7 +2048,11 @@ internal class WolfFilamentShotRenderer(
             .color(1.0f, 0.96f, 0.92f)
             .intensity(fillIntensity)
             .position(fillX, fillY, fillZ)
-            .falloff(KEY_FALLOFF)
+            // The fill rides the same radius as the key: it is the same pipeline, so a change
+            // to the lighting geometry reaches both lights. Before this it was pinned to the
+            // graded 5 m constant while the key moved, which is a second hardcoded value in
+            // the chain (Mostafa, 20/12).
+            .falloff(keyFalloff)
             .castShadows(false)
             .build(engine, fill)
         scene.addEntity(fill)
@@ -1927,6 +2070,11 @@ internal class WolfFilamentShotRenderer(
         // empty). This one is deliberately static and shadowless, and it is a directional
         // light so its illuminance does not change with distance - the room cannot lift as
         // the camera pushes in, which is the whole stability requirement (R-9.2).
+        // The room's light radius comes from the room, not from a constant: it is the ambient
+        // term of the shot, and a constant here is the third place a lighting change cannot
+        // reach. It keeps the graded 5 m as a minimum and grows with the room's own half
+        // width, so the cellar and the street are lit by radii that belong to them.
+        val roomFalloff = kotlin.math.max(ROOM_LIGHT_FALLOFF, (framing.halfWidth * 1.35).toFloat())
         val room = entityManager.create()
         // A point light with a falloff, not a flat directional one: the room has to read as
         // a dark space with a pool of light in it, not as an evenly lit box. It is fixed in
@@ -1939,7 +2087,7 @@ internal class WolfFilamentShotRenderer(
             .position(ROOM_LIGHT_X, ROOM_LIGHT_Y, ROOM_LIGHT_Z)
             .direction(ROOM_LIGHT_DIRECTION_X, ROOM_LIGHT_DIRECTION_Y, ROOM_LIGHT_DIRECTION_Z)
             .spotLightCone(ROOM_LIGHT_CONE_INNER, ROOM_LIGHT_CONE_OUTER)
-            .falloff(ROOM_LIGHT_FALLOFF)
+            .falloff(roomFalloff)
             .castShadows(false)
             .build(engine, room)
         scene.addEntity(room)
@@ -1970,7 +2118,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(
             TAG,
             "stage: room light built (static point, no shadows) intensity=$ROOM_LIGHT_LUMENS lm " +
-                "at ($ROOM_LIGHT_X, $ROOM_LIGHT_Y, $ROOM_LIGHT_Z) falloff=$ROOM_LIGHT_FALLOFF"
+                "at ($ROOM_LIGHT_X, $ROOM_LIGHT_Y, $ROOM_LIGHT_Z) falloff=$roomFalloff"
         )
         Log.i(
             TAG,
@@ -2810,6 +2958,55 @@ internal class WolfFilamentShotRenderer(
         /** The animal's turn toward the approach, in radians (negative turns it left). */
         const val ENTITY_YAW_RADIANS = -0.9f
         const val ENTITY_Z_OFFSET = -0.25f
+
+        /**
+         * The key's radius as a multiple of its throw to the figure's chest.
+         *
+         * The shot was graded with the lamp 3.33 m from the chest and a 5 m radius, which is
+         * this ratio. Every place now derives its radius from its own throw instead of
+         * inheriting that one room's number (Mostafa, 20/12).
+         */
+        const val KEY_FALLOFF_PER_THROW = 1.35f
+
+        /**
+         * The least a body may come to another body or a prop, in metres (Mostafa, 20/12:
+         * "minimum separation radius 0.8-1.0 m"). The entity is checked against it every
+         * frame and the shot fails if the number is broken; the props are measured and
+         * reported.
+         */
+        const val MIN_ENTITY_SEPARATION = 0.9f
+
+        /** The two modes the animal can be staged in (Mostafa, 20/12). */
+        const val ENTITY_MOTION_IDLE = "idle"
+        const val ENTITY_MOTION_FOLLOW = "follow"
+
+        /**
+         * How far the animal stands from the narrator's path in the ambush, in metres
+         * (Mostafa, 20/12: idle at 2.5 m in the ambush).
+         */
+        const val IDLE_STANDOFF_METRES = 2.5f
+
+        /** Half the animal's body length at the drawn scale, and half the narrator's width. */
+        const val ENTITY_BODY_RADIUS = 0.92f
+        const val FIGURE_BODY_RADIUS = 0.25f
+
+        /**
+         * How fast the walk clip has to play for the animal to keep up with the narrator.
+         *
+         * Measured off the clip rather than guessed: at the drawn scale its paw travels
+         * 0.54 m during a stance, which is 1.03 m/s with the clip at rate 1. The narrator
+         * walks at 1.32 m/s, so the clip runs at 1.32 / 1.03 = 1.28.
+         */
+        const val ENTITY_WALK_RATE = 1.28f
+
+        /**
+         * The follow faces the way it walks; the ambush is turned toward the approach.
+         *
+         * At the ambush yaw the animal looks to screen left, which is where the narrator comes
+         * from. Walking behind him it has to look the other way, so the follow yaw is that yaw
+         * turned through half a turn: -0.9 + pi.
+         */
+        const val ENTITY_FOLLOW_YAW_RADIANS = 2.2416f
 
         const val TAG = "WolfFilamentShot"
     }
