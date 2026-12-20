@@ -1756,6 +1756,18 @@ internal class WolfFilamentShotRenderer(
         }
         resourceLoader.loadResources(asset)
         scene.addEntities(asset.entities)
+        // Culling off for every renderable of the animal.
+        //
+        // A skinned renderable's box is recomputed from the skinned vertices, and on this backend
+        // a moving transform leaves that box degenerate - the diagnostic read a 1 cm box at the
+        // origin while the animal was 3 m away - so the animal was culled before it was ever
+        // drawn. With culling off it is always submitted, and the cost is one small mesh.
+        for (entity in asset.entities) {
+            val ri = engine.renderableManager.getInstance(entity)
+            if (ri != 0) {
+                engine.renderableManager.setCulling(ri, false)
+            }
+        }
         var entityMaterialName = "none"
         for (entity in asset.entities) {
             val ri = engine.renderableManager.getInstance(entity)

@@ -298,8 +298,7 @@ internal object WolfFilamentShotExporter {
                 spec.entityLateralMetres,
                 spec.entityDepthMetres,
                 spec.cameraMovement,
-                // Per-frame entity staging is off while the animal's disappearance is bisected.
-                false,
+                true,
                 place
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
