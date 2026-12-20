@@ -1,8 +1,9 @@
 {
   "segments": [
-    1
+    1,
+    2
   ],
   "plan": "story/sequence-plan.json",
-  "note": "diagnostic, run 31: the same segment with a DIFFERENT character clip (wolf-character-run.glb) and a 1-pixel luma map of the sliver band logged for frame 36. If the pale capsule is still at the same pixel, it is not the character mesh; if it moves or disappears, it is. The read-back probe stays on.",
-  "run": 31
+  "note": "diagnostic, run 32: two segments in parallel, each with one primitive dropped from the character - segment 1 without wolf_skin, segment 2 without wolf_hair. The read-back probe logs the sliver band in both. If the pale capsule vanishes in one of them, that primitive is what draws it; if it survives both, it is not the character at all and the next bisect is the room's props.",
+  "run": 32
 }
