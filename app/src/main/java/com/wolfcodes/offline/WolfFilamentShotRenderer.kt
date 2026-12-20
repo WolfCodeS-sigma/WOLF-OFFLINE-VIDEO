@@ -118,12 +118,15 @@ internal class WolfFilamentShotRenderer(
      * to give the shot room on the right, not to shrink the animal.
      */
     private val entityMarkX: Float = when (place.id) {
-        "place-30" -> -0.60f
+        // The street and the third place both end their walk at the same mark, so the animal
+        // takes the same spot ahead of the figure in both: measured fully inside the frame
+        // from frame 45 (1.87 s) in the street and from frame 12 (0.50 s) in place-09.
+        "place-30", "place-09" -> -0.60f
         else -> ENTITY_X
     }
 
     private val entityMarkZ: Float = when (place.id) {
-        "place-30" -> 0.25f
+        "place-30", "place-09" -> 0.25f
         else -> ENTITY_Z_OFFSET
     }
 
