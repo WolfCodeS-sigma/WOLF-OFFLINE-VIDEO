@@ -791,9 +791,9 @@ internal object WolfFilamentShotExporter {
         renderedFrames: Int,
         characterBoxes: List<FloatArray>,
         characterMatrices: List<DoubleArray>,
+        characterMotion: List<DoubleArray>,
         entityStaging: String,
-        entitySamples: List<DoubleArray>,
-        characterMotion: List<DoubleArray>
+        entitySamples: List<DoubleArray>
     ): String {
         val endMs = frameCount * 1000L / fps
         return buildString {
@@ -834,7 +834,7 @@ internal object WolfFilamentShotExporter {
             // picture.
             appendLine("  \"character_motion\": [" + characterMotion.joinToString(",") { m ->
                 m.joinToString(",", "[", "]") { "%.6f".format(it) }
-            } + "]",")
+            } + "],")
             // The animal's staging, and the separation the renderer enforced frame by
             // frame: [x, z, clear gap to the figure's body] in metres. Mostafa's rule
             // (20/12) is a minimum of 0.8-1.0 m, and the renderer refuses to draw a frame

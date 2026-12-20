@@ -88,6 +88,12 @@ internal class WolfFilamentShotRenderer(
     /** The room and camera solved from [place]. */
     private val framing: WolfPlaceFraming.Room = WolfPlaceFraming.roomFor(place)
 
+    /** The figure's path through this place: the segment the separation rule measures from. */
+    private var figureTravelStart: Float = 0f
+    private var figureTravelStop: Float = 0f
+    /** Per frame: the entity's x, its z, and the gap between its body and the figure's. */
+    private val entityStaging = mutableListOf<DoubleArray>()
+
     /**
      * The key light's position, kept inside the room.
      *
@@ -441,11 +447,6 @@ internal class WolfFilamentShotRenderer(
     private var entityResourceLoader: ResourceLoader? = null
     private var entityIdleAnimation: Int = 0
     private var entityWalkAnimation: Int = -1
-    /** The figure's path through this place: the segment the separation rule measures from. */
-    private var figureTravelStart: Float = 0f
-    private var figureTravelStop: Float = 0f
-    /** Per frame: the entity's x, its z, and the gap between its body and the figure's. */
-    private val entityStaging = mutableListOf<DoubleArray>()
     /** The frame's own entity position, kept for the separation check and the manifest. */
     private var entityXNow: Float = 0f
     private var entityZNow: Float = 0f

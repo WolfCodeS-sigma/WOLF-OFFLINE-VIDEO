@@ -6,6 +6,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 53: Mostafa's three notes. Lighting radius now derived per place (roof, house, cellar, street all respond). The animal walks on a parallel path 2.20 m behind the narrator in the street and stands 2.64 m off his path in the roof shot; the barn carries no animal because no mark in it keeps the 2.5 m standoff.",
-  "run": 53
+  "note": "run 54: compile fixes after run 53 failed to build (manifest argument order, a broken string, two fields declared after the init that fills them). Same three notes, with the animal's walk playing at the cadence its own stride needs.",
+  "run": 54
 }
