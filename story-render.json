@@ -1,9 +1,8 @@
 {
   "segments": [
-    1,
-    2
+    1
   ],
   "plan": "story/sequence-plan.json",
-  "note": "diagnostic, run 32: two segments in parallel, each with one primitive dropped from the character - segment 1 without wolf_skin, segment 2 without wolf_hair. The read-back probe logs the sliver band in both. If the pale capsule vanishes in one of them, that primitive is what draws it; if it survives both, it is not the character at all and the next bisect is the room's props.",
-  "run": 32
+  "note": "diagnostic, run 33: run 32 proved the pale capsule is the character's far (left) hand drawn by wolf_skin. This run keeps the shipped asset and turns the rim light off for the shot, to see whether the far hand is only visible because the rim light picks it out. The probe reads the same band.",
+  "run": 33
 }
