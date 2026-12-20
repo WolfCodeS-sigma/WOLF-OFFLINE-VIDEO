@@ -1,9 +1,12 @@
 {
   "segments": [
+    1,
+    2,
+    3,
     4,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 50: cellar (place-12) carries no entity at all (Mostafa, 20/12: it had no clean mark) and the street animal stands 0.25 m on the camera side of the figure's plane at x -0.60 so its body reads in front of the robe, not behind it. Segments 4 and 5.",
-  "run": 50
+  "note": "run 51: full film. The cellar carries no entity; the animal stands 0.25 m on the camera side of the figure's plane at x -0.60 in place-09, place-26 and place-30, measured fully inside the frame from frame 12 in the first two and from frame 45 in the street (the entrance reads as the push-in revealing it). Approved by Mostafa's gate at 14:31.",
+  "run": 51
 }
