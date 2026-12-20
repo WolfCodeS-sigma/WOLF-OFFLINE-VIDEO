@@ -125,6 +125,8 @@ internal object WolfFilamentShotExporter {
     /** The animal's staging from the same shot: mode, clip and the measured separation. */
     private var lastEntityStaging: String = "none"
     private var lastEntitySamples: List<DoubleArray> = emptyList()
+    private var lastFocusSamples: List<DoubleArray> = emptyList()
+    private var lastDepthOfField: DoubleArray = DoubleArray(6)
 
     /** Per frame: seconds, walk clip time, figure x, stand weight, phase. */
     private var lastCharacterMotion: List<DoubleArray> = emptyList()
@@ -208,7 +210,7 @@ internal object WolfFilamentShotExporter {
         manifest.writeText(
             buildManifest(spec, width, height, fps, frameCount, output.length(), renderedFrames,
                 lastCharacterBoxes, lastCharacterMatrices, lastCharacterMotion,
-                lastEntityStaging, lastEntitySamples),
+                lastEntityStaging, lastEntitySamples, lastFocusSamples, lastDepthOfField),
             Charsets.UTF_8
         )
 
@@ -359,6 +361,8 @@ internal object WolfFilamentShotExporter {
             lastCharacterMotion = renderer.characterMotion()
             lastEntityStaging = renderer.entityStagingSummary()
             lastEntitySamples = renderer.entityStagingSamples()
+            lastFocusSamples = renderer.focusSamples()
+            lastDepthOfField = renderer.depthOfFieldSettings()
             // The renderer owns the engine; it goes down before the stream ends so the
             // codec finishes draining without the driver thread still rendering.
             renderer.release()
@@ -816,7 +820,9 @@ internal object WolfFilamentShotExporter {
         characterMatrices: List<DoubleArray>,
         characterMotion: List<DoubleArray>,
         entityStaging: String,
-        entitySamples: List<DoubleArray>
+        entitySamples: List<DoubleArray>,
+        focusSamples: List<DoubleArray>,
+        depthOfField: DoubleArray
     ): String {
         val endMs = frameCount * 1000L / fps
         return buildString {
@@ -863,6 +869,19 @@ internal object WolfFilamentShotExporter {
             // (20/12) is a minimum of 0.8-1.0 m, and the renderer refuses to draw a frame
             // that breaks it.
             appendLine("  \"entity_staging\": \"" + entityStaging + "\",")
+            // Item 20, as it was applied: the window, the cap, and the focus distance that
+            // actually reached the camera. [frame, focus distance, entity distance].
+            appendLine("  \"depth_of_field\": {")
+            appendLine("    \"enabled\": " + (depthOfField.getOrElse(0) { 0.0 } > 0.5) + ",")
+            appendLine("    \"pull_start_frame\": " + depthOfField.getOrElse(1) { 0.0 }.toInt() + ",")
+            appendLine("    \"pull_frames\": " + depthOfField.getOrElse(2) { 0.0 }.toInt() + ",")
+            appendLine("    \"focus_near_m\": " + depthOfField.getOrElse(3) { 0.0 } + ",")
+            appendLine("    \"coc_scale\": " + depthOfField.getOrElse(4) { 0.0 } + ",")
+            appendLine("    \"max_aperture_diameter\": " + depthOfField.getOrElse(5) { 0.0 } + ",")
+            appendLine("    \"samples\": [" + focusSamples.joinToString(",") { m ->
+                m.joinToString(",", "[", "]") { "%.4f".format(it) }
+            } + "]")
+            appendLine("  },")
             appendLine("  \"entity_frame_samples\": [" + entitySamples.joinToString(",") { m ->
                 m.joinToString(",", "[", "]") { "%.4f".format(it) }
             } + "]")

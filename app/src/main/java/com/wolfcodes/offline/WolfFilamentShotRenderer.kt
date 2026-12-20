@@ -537,6 +537,29 @@ internal class WolfFilamentShotRenderer(
         // shadow on the floor on this software backend.
         view.setShadowType(View.ShadowType.PCF)
         view.setShadowingEnabled(true)
+        // Depth of field (Mostafa, item 20, 20/12).
+        //
+        // Filament 1.56 has no `blurRadius` on this options object - its fields are cocScale,
+        // cocAspectRatio, maxApertureDiameter, filter, nativeResolution and the three ring
+        // counts - so the owner's "moderate blurRadius cap" is the circle-of-confusion scale
+        // here. The focus distance itself is not part of these options: it is the camera's,
+        // and it is moved every frame in applyDepthOfField().
+        //
+        // The cost is a post-processing gather on the CPU backend, so it runs at half
+        // resolution with the cheapest ring count that still closes the kernel.
+        view.setDepthOfFieldOptions(
+            View.DepthOfFieldOptions().apply {
+                enabled = true
+                cocScale = DOF_COC_SCALE
+                cocAspectRatio = 1.0f
+                maxApertureDiameter = DOF_MAX_APERTURE_DIAMETER
+                filter = View.DepthOfFieldOptions.Filter.MEDIAN
+                nativeResolution = false
+                foregroundRingCount = DOF_RING_COUNT
+                backgroundRingCount = DOF_RING_COUNT
+                fastGatherRingCount = DOF_RING_COUNT
+            }
+        )
         // A distinctive clear colour makes "nothing was drawn" distinguishable from
         // "something was drawn but the scene is black" in the exported frames.
         renderer.setClearOptions(
@@ -672,8 +695,36 @@ internal class WolfFilamentShotRenderer(
         return kotlin.math.sqrt(dx * dx + dz * dz)
     }
 
+    /**
+     * The focus distance actually sent to the camera, per frame (item 20).
+     *
+     * The pull is the whole point of the item - the frame has to go from sharp on the
+     * foreground to sharp on the entity - so the number that reached the camera is kept for
+     * the manifest instead of being recomputed for the report.
+     */
+    private val focusTrace = mutableListOf<DoubleArray>()
+
     /** The animal's staging per frame: x, z and the gap to the figure's body, in metres. */
     fun entityStagingSamples(): List<DoubleArray> = entityStaging.toList()
+
+    /** Per frame: the frame index and the focus distance in metres that the camera got. */
+    fun focusSamples(): List<DoubleArray> = focusTrace.toList()
+
+    /**
+     * Item 20 as it was applied, for the manifest: enabled, pull start frame, pull frames,
+     * near distance, circle-of-confusion scale and the aperture diameter.
+     *
+     * The constants themselves stay private to this class; this is the only shape the
+     * manifest needs, and the numbers in it are the ones the camera was actually given.
+     */
+    fun depthOfFieldSettings(): DoubleArray = doubleArrayOf(
+        if (DOF_ENABLED) 1.0 else 0.0,
+        DOF_PULL_START_FRAME.toDouble(),
+        DOF_PULL_FRAMES.toDouble(),
+        DOF_FOCUS_NEAR_METRES.toDouble(),
+        DOF_COC_SCALE.toDouble(),
+        DOF_MAX_APERTURE_DIAMETER.toDouble()
+    )
 
     /** One line of evidence about the animal for the manifest. */
     fun entityStagingSummary(): String {
@@ -815,7 +866,7 @@ internal class WolfFilamentShotRenderer(
         // that is what the run that drew forty-eight frames did. It is not a second moving
         // light - the value never changes - it is the same room position, restated.
         engine.lightManager.setPosition(fillLightEntity, fillX, fillY, fillZ)
-        updateCamera(progress, figureX)
+        updateCamera(progress, figureX, frameIndex)
         characterAnimator?.let { animator ->
             if (animator.animationCount > 0) {
                 if (motion.standWeight <= 0f || characterStandAnimation < 0) {
@@ -2476,7 +2527,7 @@ internal class WolfFilamentShotRenderer(
 
     private fun identity16(): DoubleArray = DoubleArray(16).also { it[0] = 1.0; it[5] = 1.0; it[10] = 1.0; it[15] = 1.0 }
 
-    private fun updateCamera(progress: Float, figureX: Double = 0.0) {
+    private fun updateCamera(progress: Float, figureX: Double = 0.0, frameIndex: Int = 0) {
         // The push-in is solved from the place: how far the camera can stand is set by the
         // room's radius, and that distance decides how much of the frame the figure fills. A
         // narrow place ends up tight, an open field puts the figure at two thirds.
@@ -2499,6 +2550,52 @@ internal class WolfFilamentShotRenderer(
             1.0,
             0.0
         )
+        applyDepthOfField(solved.eyeX, solved.eyeZ, figureX, frameIndex)
+    }
+
+    /**
+     * Racks focus from the foreground to the entity over the owner's window (item 20).
+     *
+     * The pull is 22 frames - inside the 18 to 24 the owner gave - and it starts where the
+     * shot's entity becomes readable, not at frame zero: a lens that is already sharp on the
+     * animal when the frame opens gives the appearance away. The eased curve is the smoothstep
+     * one, so the lens leaves the foreground and lands on the entity without a visible stop.
+     *
+     * The far end of the pull is the measured distance from this frame's eye to the entity's
+     * mark, not a constant: the owner's 6 to 10 m is where the entity stands in a deep shot,
+     * and a lens focused past the animal would blur the very thing the pull exists to find.
+     */
+    private fun applyDepthOfField(eyeX: Double, eyeZ: Double, figureX: Double, frameIndex: Int) {
+        if (!DOF_ENABLED) return
+        val targetX: Double
+        val targetZ: Double
+        if (entityAsset != null) {
+            targetX = if (entityMotion == ENTITY_MOTION_FOLLOW && perFrameEntityStaging) {
+                figureX + entityLateralMetres
+            } else {
+                entityMarkX.toDouble()
+            }
+            targetZ = if (entityMotion == ENTITY_MOTION_FOLLOW && perFrameEntityStaging) {
+                framing.figureZ + entityDepthMetres
+            } else {
+                framing.figureZ + entityMarkZ.toDouble()
+            }
+        } else {
+            targetX = figureX
+            targetZ = framing.figureZ
+        }
+        val dx = eyeX - targetX
+        val dz = eyeZ - targetZ
+        val target = kotlin.math.sqrt(dx * dx + dz * dz)
+        val travelled = ((frameIndex - DOF_PULL_START_FRAME).toFloat() / DOF_PULL_FRAMES).coerceIn(0f, 1f)
+        val eased = travelled * travelled * (3f - 2f * travelled)
+        val focus = (DOF_FOCUS_NEAR_METRES + (target - DOF_FOCUS_NEAR_METRES) * eased).toFloat()
+        camera.setFocusDistance(focus)
+        if (frameIndex == 0 || frameIndex == DOF_PULL_START_FRAME ||
+            frameIndex == DOF_PULL_START_FRAME + DOF_PULL_FRAMES || frameIndex % 12 == 0
+        ) {
+            focusTrace.add(doubleArrayOf(frameIndex.toDouble(), focus.toDouble(), target))
+        }
     }
 
     fun release() {
@@ -3057,6 +3154,16 @@ internal class WolfFilamentShotRenderer(
          * turned through half a turn: -0.9 + pi.
          */
         const val ENTITY_FOLLOW_YAW_RADIANS = 2.2416f
+
+        /** Item 20: the rack focus. Owner's window is 18 to 24 frames; this sits inside it. */
+        const val DOF_ENABLED = true
+        const val DOF_FOCUS_NEAR_METRES = 1.5f
+        const val DOF_PULL_START_FRAME = 24
+        const val DOF_PULL_FRAMES = 22
+        /** The owner's moderate blur cap, as Filament 1.56's circle-of-confusion scale. */
+        const val DOF_COC_SCALE = 0.6f
+        const val DOF_MAX_APERTURE_DIAMETER = 0.02f
+        const val DOF_RING_COUNT = 3
 
         const val TAG = "WolfFilamentShot"
     }
