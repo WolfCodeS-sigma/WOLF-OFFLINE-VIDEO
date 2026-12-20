@@ -1,8 +1,9 @@
 {
   "segments": [
-    2
+    2,
+    5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 59: the animal placed dead centre of the roof shot (x 0, 1 m in front of the figure's plane) as a visibility test, with the diagnostic now logging the largest renderable's world box instead of the first joint node's.",
-  "run": 59
+  "note": "run 60: the animal's coat goes from a near-black 0.147 to a mid grey 0.36 so it reads at the 2.5 m standoff the separation rule demands, and the extra light is gone (it could not be placed where the animal actually is). Roof and street both carry the animal in follow mode.",
+  "run": 60
 }

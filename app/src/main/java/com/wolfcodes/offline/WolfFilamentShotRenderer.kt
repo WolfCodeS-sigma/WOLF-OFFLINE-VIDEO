@@ -453,19 +453,6 @@ internal class WolfFilamentShotRenderer(
     private var entityResourceLoader: ResourceLoader? = null
     private var entityIdleAnimation: Int = 0
     private var entityWalkAnimation: Int = -1
-    /**
-     * The animal's own light: a small point light that travels with it, on the subject channel
-     * only and with no shadows.
-     *
-     * The key is a narrow spot aimed at the narrator's chest. An animal standing 2.5 m off his
-     * path - which is where the separation rule puts it - is outside that cone, and its albedo
-     * is deliberately near-black (it was designed to read as a silhouette in a doorway), so it
-     * rendered as nothing at all: run 54 drew both entity shots with the animal in frame and
-     * invisible. This light is what makes it readable again. It casts no shadow, so R-3.1's
-     * single dynamic shadow-casting light is still the key and the shadow pass is unchanged;
-     * it is on the subject channel, so the walls take nothing from it.
-     */
-    private var entityLightEntity: Int = 0
     /** The frame's own entity position, kept for the separation check and the manifest. */
     private var entityXNow: Float = 0f
     private var entityZNow: Float = 0f
@@ -1809,38 +1796,6 @@ internal class WolfFilamentShotRenderer(
             )
         }
         val animator = asset.instance.animator
-        // The animal's own light. Built here, after the asset is known to exist, so a shot with
-        // no animal pays nothing for it.
-        // Where the animal will actually be. A light cannot be moved after it is built on this
-        // backend - the renderer's own note on the key says so - so it is built on the animal's
-        // own mark: the fixed mark in the ambush, the middle of its path in the follow.
-        val animalX = if (entityMotion == ENTITY_MOTION_FOLLOW) {
-            (figureTravelStart + figureTravelStop) / 2f + entityLateralMetres
-        } else {
-            entityMarkX
-        }
-        val animalZ = if (entityMotion == ENTITY_MOTION_FOLLOW) {
-            framing.figureZ.toFloat() + entityDepthMetres
-        } else {
-            framing.figureZ.toFloat() + entityMarkZ
-        }
-        val animalLight = entityManager.create()
-        LightManager.Builder(LightManager.Type.POINT)
-            .color(0.86f, 0.90f, 1.0f)
-            .intensity(ENTITY_LIGHT_LUMENS)
-            .position(animalX, 1.4f, animalZ)
-            .castShadows(false)
-            .build(engine, animalLight)
-        scene.addEntity(animalLight)
-        setLightChannel(animalLight, SUBJECT_CHANNEL, true)
-        setLightChannel(animalLight, ROOM_CHANNEL, false)
-        lights += animalLight
-        entityLightEntity = animalLight
-        Log.i(
-            TAG,
-            "stage: entity light built (point, no shadows) intensity=$ENTITY_LIGHT_LUMENS lm " +
-                "falloff=$ENTITY_LIGHT_FALLOFF m"
-        )
         entityAnimator = animator
         var idle = 0
         for (index in 0 until animator.animationCount) {
@@ -3117,20 +3072,6 @@ internal class WolfFilamentShotRenderer(
          * turned through half a turn: -0.9 + pi.
          */
         const val ENTITY_FOLLOW_YAW_RADIANS = 2.2416f
-
-        /**
-         * The animal's own light: enough to read a near-black coat at 1.3 m, and a radius short
-         * enough that it dies before it reaches the narrator 2.2 m away, so it never becomes a
-         * second key. Measured against the figure: 1,700 lux on a 0.5 albedo reads 85 luma, so
-         * a 0.055 albedo needs about 7,000 lux for 40 - which is this lamp at 1.3 m.
-         */
-        const val ENTITY_LIGHT_LUMENS = 60_000f
-        /**
-         * Short enough to die before it reaches the narrator, who stands 2.2 m from the animal's
-         * path: the light is the animal's, not a second key on the scene.
-         */
-        const val ENTITY_LIGHT_FALLOFF = 1.8f
-        const val ENTITY_LIGHT_FORWARD_METRES = 0.8f
 
         const val TAG = "WolfFilamentShot"
     }

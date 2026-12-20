@@ -29,7 +29,9 @@
       "subtitles": false,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "idle"
+      "entityMotion": "follow",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2
     },
     {
       "index": 3,
