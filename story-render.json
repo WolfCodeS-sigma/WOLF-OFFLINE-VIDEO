@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 61: bisect. Per-frame entity staging is off, so the animal is staged exactly the way the run that drew it did (transform once at load, idle clip), on a mark that satisfies the separation rule: 2.2 m behind the narrator's stop and 1.2 m deeper. Street only.",
-  "run": 61
+  "note": "run 62: the same bisect as run 61 with the constructor argument in the right place. Per-frame entity staging off; the street's animal on a fixed mark 2.2 m behind the narrator's stop.",
+  "run": 62
 }
