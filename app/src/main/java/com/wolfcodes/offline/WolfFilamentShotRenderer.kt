@@ -931,7 +931,7 @@ internal class WolfFilamentShotRenderer(
                     val first = asset.entities.firstOrNull {
                         engine.renderableManager.getInstance(it) != 0
                     } ?: 0
-                    val box = FloatArray(6)
+                    val box = com.google.android.filament.Box()
                     if (first != 0) {
                         val ri = engine.renderableManager.getInstance(first)
                         engine.renderableManager.getAxisAlignedBoundingBox(ri, box)
@@ -941,8 +941,9 @@ internal class WolfFilamentShotRenderer(
                         "stage: entity diag frame=$frameIndex hasTransform=$hasComponent " +
                             "set=(" + entityXNow + "," + entityZNow + ") " +
                             "read=(" + readBack[12] + "," + readBack[13] + "," + readBack[14] + ") " +
-                            "aabb=(" + box[0] + "," + box[1] + "," + box[2] + "," +
-                            box[3] + "," + box[4] + "," + box[5] + ")"
+                            "centre=(" + box.center[0] + "," + box.center[1] + "," + box.center[2] + ") " +
+                            "half=(" + box.halfExtent[0] + "," + box.halfExtent[1] + "," +
+                            box.halfExtent[2] + ")"
                     )
                 }
             }

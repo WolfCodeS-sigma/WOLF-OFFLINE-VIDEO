@@ -3,6 +3,6 @@
     2
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 57: diagnostics for the animal that will not draw - the root's transform component, the transform read back after the set, and the first renderable's bounding box at frames 0 and 30. Roof only.",
-  "run": 57
+  "note": "run 58: the same diagnostics with Filament's Box type (run 57 failed to compile on it). Roof only.",
+  "run": 58
 }
