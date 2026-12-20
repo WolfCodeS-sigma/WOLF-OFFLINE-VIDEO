@@ -1041,7 +1041,7 @@ Play Asset Delivery يتيح install-time packs ضمن APK set وتكون متا
 | 3 | عنصر مقدمة داكن + الشخصية كمرجع حجم | `WolfFilamentShotRenderer.buildProps` + بوابة التأطير | تكوين كل مكان؛ لا تغيير في مقاسات الكتالوج | لا شيء: كتلة إضافية تُدمج في نفس الـrenderable |
 | 4 | علامة لونية دافئة/حمراء توجه للتهديد بدون ضوء ثانٍ | `WolfFilamentShotRenderer` (لون المادة + كيان الإضاءة الحالي) | لوحة ألوان المكان؛ يبقى ضوء ظل واحد | لا شيء: لا ضوء جديد بيرمي ظلال |
 | 5 | كشف الكيان على ٣ مراحل | `StoryDirectorEngine` + `WolfScenePlanner` | توزيع ظهور الكيان على الشوتات | لا شيء |
-| 6 | تعتيم حواف + حبيبات + وميض + سناب زووم مع مؤشر التوتر | `Wolf25DCinematicImageEngine` + `WolfTextOverlay` | كل فريم بعد الرندر (طبقة 2.5D) | متوسط: عملية لكل بكسل على المعالج؛ تُقاس ms/فريم |
+| 6 | ✅ **منفذ** تعتيم حواف + حبيبات + وميض + سناب زووم مع مؤشر التوتر | `WolfFrameGrade` (جديد) + `WolfFilamentShotRenderer.applyPeakZoom` | كل فريم بعد الرندر (طبقة 2.5D) | **+~٢ دقيقة على ٧٢ فريم** (تشغيل ٧٤: ١٢د٠٢ث مقابل ٩د٥٩ث) |
 | 7 | هندسة الصمت (٢–٣ ثوانٍ سكون قبل الذروة) بدون موسيقى | `WolfCinematicAudioTimeline` + `WolfSoundFxEngine` | المسار الصوتي فقط | لا شيء |
 | 8 | وثيقة diegetic لثانيتين (٤٨ فريم) في المنتصف | `Wolf25DCinematicImageEngine` + `WolfStoryTextCues` | منتصف الفيلم | خفيف: طبقة 2.5D لـ٤٨ فريم فقط |
 | 9 | وضع العالم المشترك `story_state.json` + منع تكرار آخر ١٠ قصص | `WolfMemoryManager` + `WolfOfflineStoryAiEngine` | اختيار المكان/الكيان ونمط القصة | لا شيء |
@@ -1056,7 +1056,7 @@ Play Asset Delivery يتيح install-time packs ضمن APK set وتكون متا
 | 18 | ✅ **منفذ** كشف بالانعكاس على خامة PBR قبل الظهور | `WolfFilamentShotRenderer` (`buildFloor` + `buildProps`) | أرضية اللقطة | Roughness 0.10 / Metallic 0.65 + shadow proxy؛ بلا SSR. **تشغيل ٧١** |
 | 19 | إطار كاميرا مراقبة/Found Footage مع عداد زمني | `Wolf25DCinematicImageEngine` + `WolfTextOverlay` | طبقة 2.5D في اللقطات المناسبة | خفيف: إطار + نص |
 | 20 | ✅ **منفذ** Rack Focus / DoF في Filament 1.56 | `WolfFilamentShotRenderer` (`applyDepthOfField`) | حدة الفريم لحظة الظهور | +~٤ دقايق على ٧٢ فريم (تشغيل ٦٦) |
-| 21 | هامش سفلي ١٥٪ لنصوص التوتر ومنع التداخل مع الكيان | `WolfHorrorTypographyEngine` + `WolfStoryTextCues` | موضع كل نص توتر | لا شيء |
+| 21 | ✅ **منفذ** هامش سفلي ١٥٪ لنصوص التوتر ومنع التداخل مع الكيان | `WolfHorrorTypographyEngine` (`SUBTITLE_SAFE_BOTTOM_FRACTION = 0.85`) | موضع كل نص توتر | لا شيء |
 | 22 | نمط «رعب القواعد» في StoryDirector | `StoryDirectorEngine` + `WolfStoryLengthStructureEngine` | بنية القصة | لا شيء |
 
 ## 11.2 قرارات المالك على النقاط الأربع (ملزمة — ٢٠ ديسمبر ٢٠٢٦، ٦:٣٥ م)

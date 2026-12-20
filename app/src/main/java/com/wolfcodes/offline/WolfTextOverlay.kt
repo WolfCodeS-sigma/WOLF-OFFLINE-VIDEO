@@ -19,6 +19,11 @@ import java.nio.ByteBuffer
  */
 class WolfTextOverlay(private val width: Int, private val height: Int) {
 
+    private companion object {
+        /** The surveillance frame's own opacity: readable, never brighter than the subject. */
+        const val SURVEILLANCE_ALPHA = 170
+    }
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
@@ -74,6 +79,51 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
         }
         cache[key] = bitmap
         return bitmap
+    }
+
+    /**
+     * The surveillance frame (item 19): four corner brackets and a running timecode.
+     *
+     * The owner asked for a surveillance / found-footage frame with a counter on the shots
+     * that suit it. It is drawn into the same read-back frame as the lines, so it costs one
+     * small bitmap per frame - the timecode changes every frame, so it cannot be cached the
+     * way a line is - and nothing in the render path changes.
+     */
+    fun stampSurveillance(rgba: ByteBuffer, frameIndex: Int, fps: Int) {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val bracket = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(SURVEILLANCE_ALPHA, 235, 240, 235)
+            style = Paint.Style.STROKE
+            strokeWidth = (height * 0.0035f).coerceAtLeast(2f)
+        }
+        val arm = height * 0.06f
+        val inset = height * 0.045f
+        // Four corners, each two strokes.
+        canvas.drawLine(inset, inset, inset + arm, inset, bracket)
+        canvas.drawLine(inset, inset, inset, inset + arm, bracket)
+        canvas.drawLine(width - inset, inset, width - inset - arm, inset, bracket)
+        canvas.drawLine(width - inset, inset, width - inset, inset + arm, bracket)
+        canvas.drawLine(inset, height - inset, inset + arm, height - inset, bracket)
+        canvas.drawLine(inset, height - inset, inset, height - inset - arm, bracket)
+        canvas.drawLine(width - inset, height - inset, width - inset - arm, height - inset, bracket)
+        canvas.drawLine(width - inset, height - inset, width - inset, height - inset - arm, bracket)
+        val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(SURVEILLANCE_ALPHA, 240, 245, 240)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
+            textSize = height * 0.028f
+            textAlign = Paint.Align.LEFT
+        }
+        val totalSeconds = frameIndex / fps
+        val timecode = "CAM 02   " + "%02d:%02d:%02d:%02d".format(
+            totalSeconds / 3600,
+            (totalSeconds / 60) % 60,
+            totalSeconds % 60,
+            frameIndex % fps
+        )
+        canvas.drawText(timecode, inset + arm * 0.35f, inset + label.textSize * 1.6f, label)
+        blend(rgba, bitmap, 0, 0, 1f)
+        bitmap.recycle()
     }
 
     /** Left edge of the line for a placement, in pixels. */

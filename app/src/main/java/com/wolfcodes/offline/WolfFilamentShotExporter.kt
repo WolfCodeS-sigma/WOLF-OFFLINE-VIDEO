@@ -45,6 +45,8 @@ internal object WolfFilamentShotExporter {
         val floorReflective: Boolean = false,
         /** Item 3: a dark foreground mass close to the lens, the figure as the size reference. */
         val foregroundElement: Boolean = false,
+        /** Item 19: the surveillance / found-footage frame with a running timecode. */
+        val surveillanceFrame: Boolean = false,
         val durationMs: Int,
         val seed: Long,
         val aspectRatio: String = "9:16",
@@ -324,7 +326,11 @@ internal object WolfFilamentShotExporter {
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
-            val textOverlay = if (spec.textCues.isEmpty()) null else WolfTextOverlay(width, height)
+            val textOverlay = if (spec.textCues.isEmpty() && !spec.surveillanceFrame) {
+                null
+            } else {
+                WolfTextOverlay(width, height)
+            }
             // Item 6: the 2.5D grade runs on the same read-back the text does, so the film
             // costs one more pass over the frame and no second render.
             val frameGrade = if (FRAME_GRADE_ENABLED) WolfFrameGrade(width, height) else null
@@ -350,6 +356,8 @@ internal object WolfFilamentShotExporter {
                     }
                 }
                 frameGrade?.apply(rgba, frame, tensionAt(frame, frameCount))
+                // Item 19: the surveillance frame and its counter, on the shots that carry it.
+                if (spec.surveillanceFrame) textOverlay?.stampSurveillance(rgba, frame, fps)
                 if (frame in PROBE_DUMP_FRAMES) dumpFrame(context, rgba, width, height, frame)
                 rgbaToI420(rgba, i420, width, height)
                 if (frame in PROBE_FRAMES) probeBox(rgba, i420, width, height, frame)
