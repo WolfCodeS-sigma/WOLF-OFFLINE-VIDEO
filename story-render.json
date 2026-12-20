@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 38 calibration sweep: MOONLIGHT_LUX = 280 lux (was 140), segment 5 (street) only, measuring the figure torso against the walls.",
+  "note": "run 38 calibration sweep: MOONLIGHT_LUX = 560 lux (was 140), segment 5 (street) only, measuring the figure torso against the walls.",
   "run": 38
 }

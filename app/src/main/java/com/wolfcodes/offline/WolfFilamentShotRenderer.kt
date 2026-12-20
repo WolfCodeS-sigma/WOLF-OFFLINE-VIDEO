@@ -2682,7 +2682,7 @@ internal class WolfFilamentShotRenderer(
         const val MOONLIGHT_R = 0.72f
         const val MOONLIGHT_G = 0.80f
         const val MOONLIGHT_B = 1.0f
-        const val MOONLIGHT_LUX = 280f
+        const val MOONLIGHT_LUX = 560f
         /**
          * Straight down and a little forward: the direction the rim light shares (R-3.24).
          *
