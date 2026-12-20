@@ -94,6 +94,8 @@ internal class WolfFilamentShotRenderer(
      * whole frame went bright enough to look like a lit set. The intensity is corrected by the
      * squared distance ratio, which holds the figure's luma and leaves the room dark.
      */
+    private val keyFalloff: Float
+
     private val keyIntensityScale: Float
     /** The aim vector from the key lamp to the figure's chest, and its length. */
     private val keyAimX: Float
@@ -139,6 +141,14 @@ internal class WolfFilamentShotRenderer(
         // and the figure at (0, 0.9, -3.2).
         val reference = 3.33
         keyIntensityScale = ((distance / reference) * (distance / reference)).toFloat()
+        // The lamp's influence radius has to cover the throw. The constant below is 5 m, and the
+        // seven-metre street puts the chest 4.9 m from the lamp: tripling the key moved the
+        // street's chest by 0.0 luma (26.3 before and after) while the fog right beside the lamp
+        // lit up on the right of the frame, and the roof - whose throw is 3.3 m - answered the
+        // same gain with 88 to 146. The radius is therefore the throw plus a third, and only
+        // grows where the throw is longer than the old constant, so rooms and the roof keep
+        // exactly the falloff they were graded with.
+        keyFalloff = kotlin.math.max(KEY_FALLOFF, (distance * 1.35).toFloat())
 
         // Where the key is aimed: the vector from the lamp to the figure's chest. The key moves
         // with the figure and the figure keeps the same offset from it, so this vector is the
@@ -1771,14 +1781,6 @@ internal class WolfFilamentShotRenderer(
         // scene responds to intensity at all. LightManager.setIntensity changed nothing
         // here - the frame mean moved by 0.3 across a 32x range - so every band is built
         // with its intensity in the builder instead.
-        // The lamp's influence radius has to cover the throw. KEY_FALLOFF is 5 m and the
-        // seven-metre street puts the chest 4.9 m from the lamp, so the chest sat outside the
-        // light's reach: tripling the key moved the street's chest by 0.0 luma (26.3 before and
-        // after) while the fog right beside the lamp lit up on the right of the frame, and the
-        // roof - where the throw is 3.3 m - answered the same gain with 88 to 146. The radius
-        // is therefore the throw plus a third, and only grows where the throw is longer than
-        // the old constant.
-        val keyFalloff = kotlin.math.max(KEY_FALLOFF, (distance * 1.35).toFloat())
         for (band in KEY_LEVELS.indices) {
             val entity = entityManager.create()
             LightManager.Builder(LightManager.Type.SPOT)
