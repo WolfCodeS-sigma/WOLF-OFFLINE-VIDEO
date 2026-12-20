@@ -1,9 +1,8 @@
 {
   "segments": [
-    2,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 60: the animal's coat goes from a near-black 0.147 to a mid grey 0.36 so it reads at the 2.5 m standoff the separation rule demands, and the extra light is gone (it could not be placed where the animal actually is). Roof and street both carry the animal in follow mode.",
-  "run": 60
+  "note": "run 61: bisect. Per-frame entity staging is off, so the animal is staged exactly the way the run that drew it did (transform once at load, idle clip), on a mark that satisfies the separation rule: 2.2 m behind the narrator's stop and 1.2 m deeper. Street only.",
+  "run": 61
 }

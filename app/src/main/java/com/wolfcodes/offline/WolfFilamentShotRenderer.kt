@@ -85,6 +85,13 @@ internal class WolfFilamentShotRenderer(
      */
     private val cameraMovement: String = WolfPlaceFraming.MOVEMENT_PUSH_IN,
     /**
+     * Bisect switch for the animal that stopped drawing. With this false the renderer stages the
+     * animal exactly the way the run that drew it did - the transform set once when the asset
+     * loads, the idle clip only - so the two changes made since can be told apart from the rest
+     * of the work by a single render.
+     */
+    private val perFrameEntityStaging: Boolean = false,
+    /**
      * The place this shot happens in. One builder reads its parameters (R-3.7): the room,
      * the floor material, the fog and the camera all come from the place, so a different
      * location is different data, never different code.
@@ -152,9 +159,9 @@ internal class WolfFilamentShotRenderer(
         // The roof: 2.64 m from the nearest point of the narrator's path, measured on the
         // shot's own camera matrices, and fully inside the frame in 72 of 72 frames.
         "place-09" -> 0.0f
-        // The street's walking animal is placed per frame off the narrator's own x, so this
-        // mark is only its starting value.
-        "place-30" -> -0.60f
+        // The street's animal stands on this mark when the per-frame staging is off, and is
+        // placed per frame off the narrator's own x when it is on.
+        "place-30" -> -3.05f
         else -> ENTITY_X
     }
 
@@ -871,7 +878,8 @@ internal class WolfFilamentShotRenderer(
         }
         entityAnimator?.let { animator ->
             if (animator.animationCount > 0) {
-                val follow = entityMotion == ENTITY_MOTION_FOLLOW && entityWalkAnimation >= 0
+                val follow = perFrameEntityStaging &&
+                    entityMotion == ENTITY_MOTION_FOLLOW && entityWalkAnimation >= 0
                 val clip = if (follow) entityWalkAnimation else entityIdleAnimation
                 val duration = animator.getAnimationDuration(clip)
                 // The walk plays at the rate its own stride needs for the ground it covers:
@@ -892,7 +900,7 @@ internal class WolfFilamentShotRenderer(
         // own root track puts it - which is the origin, off the mark and out of the shot. Runs
         // 54 and 55 drew both entity shots with the animal in frame on paper and absent on the
         // screen for exactly this reason.
-        entityAsset?.let { asset ->
+        if (perFrameEntityStaging) entityAsset?.let { asset ->
             val root = asset.root
             if (root != 0) {
                 val follow = entityMotion == ENTITY_MOTION_FOLLOW
