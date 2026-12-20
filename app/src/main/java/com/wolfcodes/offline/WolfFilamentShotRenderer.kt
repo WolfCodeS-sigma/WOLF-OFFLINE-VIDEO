@@ -1268,7 +1268,7 @@ internal class WolfFilamentShotRenderer(
             addRenderable(
                 boxMesh(
                     nearX,
-                    FOREGROUND_HEIGHT / 2f,
+                    FOREGROUND_CENTRE_Y,
                     nearZ,
                     FOREGROUND_WIDTH,
                     FOREGROUND_HEIGHT,
@@ -3261,11 +3261,16 @@ internal class WolfFilamentShotRenderer(
         const val ENTITY_PLANE_TOLERANCE_METRES = 0.05f
 
         /** Item 3: the dark foreground mass, measured from the camera the shot opens on. */
-        const val FOREGROUND_STANDOFF_METRES = 1.80
-        const val FOREGROUND_LATERAL_METRES = 1.00
-        const val FOREGROUND_WIDTH = 1.20f
-        const val FOREGROUND_HEIGHT = 0.85f
-        const val FOREGROUND_DEPTH = 0.90f
+        // Run 72 built it 1.80 m from the lens at 1.20 x 0.85 x 0.90 m, which is a wall across
+        // the bottom half of the frame - at that distance the frame is only 2.98 m wide and
+        // 1.68 m tall. It is now a beam across the top-left corner: 2.20 m out, 1.20 m to the
+        // left, 0.70 x 0.50 x 0.50 m, centred 2.10 m up, where the frame has nothing in it.
+        const val FOREGROUND_STANDOFF_METRES = 2.20
+        const val FOREGROUND_LATERAL_METRES = -1.20
+        const val FOREGROUND_CENTRE_Y = 2.10f
+        const val FOREGROUND_WIDTH = 0.70f
+        const val FOREGROUND_HEIGHT = 0.50f
+        const val FOREGROUND_DEPTH = 0.50f
 
         /** Item 18: the reflective floor's PBR values, inside the owner's 0.05-0.15 band. */
         const val REFLECTIVE_FLOOR_ROUGHNESS = 0.10f
