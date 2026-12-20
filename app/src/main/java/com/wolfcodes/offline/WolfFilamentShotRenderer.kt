@@ -151,7 +151,7 @@ internal class WolfFilamentShotRenderer(
         // (1.87 s) in the street, whose walk starts 2.9 m behind the animal.
         // The roof: 2.64 m from the nearest point of the narrator's path, measured on the
         // shot's own camera matrices, and fully inside the frame in 72 of 72 frames.
-        "place-09" -> -3.50f
+        "place-09" -> 0.0f
         // The street's walking animal is placed per frame off the narrator's own x, so this
         // mark is only its starting value.
         "place-30" -> -0.60f
@@ -165,7 +165,7 @@ internal class WolfFilamentShotRenderer(
         // of the figure's plane puts its deepest vertex at z -3.40, in front of the rail at
         // -3.55, so the animal draws over the post instead of behind it, and it measured fully
         // inside the frame from frame 12.
-        "place-09" -> -2.10f
+        "place-09" -> -1.00f
         "place-30" -> 0.25f
         else -> ENTITY_Z_OFFSET
     }
@@ -928,13 +928,24 @@ internal class WolfFilamentShotRenderer(
                     val readBack = FloatArray(16)
                     engine.transformManager.getTransform(root, readBack)
                     val hasComponent = engine.transformManager.hasComponent(root)
-                    val first = asset.entities.firstOrNull {
-                        engine.renderableManager.getInstance(it) != 0
-                    } ?: 0
+                    // The biggest renderable in the asset, not the first one: the first is a
+                    // joint node with a centimetre box, which says nothing about where the
+                    // animal's own geometry is.
+                    var biggest = 0
+                    var biggestVolume = 0f
                     val box = com.google.android.filament.Box()
-                    if (first != 0) {
-                        val ri = engine.renderableManager.getInstance(first)
+                    for (entity in asset.entities) {
+                        val ri = engine.renderableManager.getInstance(entity)
+                        if (ri == 0) continue
                         engine.renderableManager.getAxisAlignedBoundingBox(ri, box)
+                        val volume = box.halfExtent[0] * box.halfExtent[1] * box.halfExtent[2]
+                        if (volume > biggestVolume) {
+                            biggestVolume = volume
+                            biggest = ri
+                        }
+                    }
+                    if (biggest != 0) {
+                        engine.renderableManager.getAxisAlignedBoundingBox(biggest, box)
                     }
                     Log.i(
                         TAG,

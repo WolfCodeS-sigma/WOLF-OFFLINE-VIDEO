@@ -3,6 +3,6 @@
     2
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 58: the same diagnostics with Filament's Box type (run 57 failed to compile on it). Roof only.",
-  "run": 58
+  "note": "run 59: the animal placed dead centre of the roof shot (x 0, 1 m in front of the figure's plane) as a visibility test, with the diagnostic now logging the largest renderable's world box instead of the first joint node's.",
+  "run": 59
 }
