@@ -121,6 +121,9 @@ internal object WolfFilamentShotExporter {
     /** The frames whose read-back is written out as a PNG, so it can be looked at. */
     private val PROBE_DUMP_FRAMES = setOf(30, 36)
 
+    /** Item 6: the 2.5D grade (edge darkening, grain, flicker) on the read-back frame. */
+    private val FRAME_GRADE_ENABLED = true
+
     /** The last shot's per-frame character boxes, carried from the renderer into the manifest. */
     private var lastCharacterBoxes: List<FloatArray> = emptyList()
 
@@ -322,6 +325,9 @@ internal object WolfFilamentShotExporter {
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
             val textOverlay = if (spec.textCues.isEmpty()) null else WolfTextOverlay(width, height)
+            // Item 6: the 2.5D grade runs on the same read-back the text does, so the film
+            // costs one more pass over the frame and no second render.
+            val frameGrade = if (FRAME_GRADE_ENABLED) WolfFrameGrade(width, height) else null
             for (frame in resumeFrom until frameCount) {
                 if (frame % (fps * 2) == 0) WolfResourceGuard.ensureSafeToContinue(context)
                 rgba.clear()
@@ -343,6 +349,7 @@ internal object WolfFilamentShotExporter {
                         )
                     }
                 }
+                frameGrade?.apply(rgba, frame, tensionAt(frame, frameCount))
                 if (frame in PROBE_DUMP_FRAMES) dumpFrame(context, rgba, width, height, frame)
                 rgbaToI420(rgba, i420, width, height)
                 if (frame in PROBE_FRAMES) probeBox(rgba, i420, width, height, frame)
@@ -442,6 +449,20 @@ internal object WolfFilamentShotExporter {
      * COLOR_FormatYUV420Flexible: a full resolution luma plane followed by the two
      * half resolution chroma planes, each sample averaged over a 2x2 pixel block.
      */
+    /**
+     * How tense the frame is (item 6): flat until the peak window opens, then rising to 1.
+     *
+     * The grade is tied to this rather than to the frame number, so a short shot and a long
+     * one both put their grain and their flicker at the peak instead of spreading it evenly.
+     */
+    private fun tensionAt(frame: Int, frameCount: Int): Float {
+        if (frameCount <= 1) return 0f
+        val progress = frame.toFloat() / (frameCount - 1).toFloat()
+        val peak = WolfPlaceFraming.PEAK_START_PROGRESS.toFloat()
+        if (progress <= peak) return 0f
+        return ((progress - peak) / (1f - peak)).coerceIn(0f, 1f)
+    }
+
     private fun rgbaToI420(rgba: ByteBuffer, out: ByteArray, width: Int, height: Int) {
         val ySize = width * height
         val uSize = ySize / 4

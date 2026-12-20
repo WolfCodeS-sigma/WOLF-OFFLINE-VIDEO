@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 73: the foreground beam is re-placed to the top-left corner (2.20 m out, 1.20 m left, 0.70x0.50x0.50 m) because run 72 built it as a wall across the bottom half of the frame.",
-  "run": 73
+  "note": "run 74: item 6 - the 2.5D grade (edge darkening, grain, flicker tied to the tension) plus a snap zoom on the camera at the peak. Street only.",
+  "run": 74
 }

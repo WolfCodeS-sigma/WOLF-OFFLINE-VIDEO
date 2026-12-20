@@ -488,6 +488,8 @@ internal class WolfFilamentShotRenderer(
     private var entityResourceLoader: ResourceLoader? = null
     private var entityIdleAnimation: Int = 0
     private var entityWalkAnimation: Int = -1
+    /** The place's own lens in degrees, kept so the peak zoom can narrow it per frame. */
+    private var lensDegrees: Double = 50.0
     /** The frame's own entity position, kept for the separation check and the manifest. */
     private var entityXNow: Float = 0f
     private var entityZNow: Float = 0f
@@ -639,6 +641,7 @@ internal class WolfFilamentShotRenderer(
         // reference 45 degrees. The push-in does not change it, so it is solved once, at the
         // closest point of the move.
         val lens = WolfPlaceFraming.verticalFovFor(place)
+        lensDegrees = lens
         camera.setProjection(
             lens,
             width.toDouble() / height.toDouble(),
@@ -2689,6 +2692,28 @@ internal class WolfFilamentShotRenderer(
             0.0
         )
         applyDepthOfField(solved.eyeX, solved.eyeZ, figureX, frameIndex)
+        applyPeakZoom(progress)
+    }
+
+    /**
+     * The snap zoom (item 6): the lens narrows at the peak and not before.
+     *
+     * It is done on the camera rather than on the frame because that is what a snap zoom is -
+     * a lens move - and because a per-frame resample of two million pixels to fake it would
+     * cost more than the render it is grading.
+     */
+    private fun applyPeakZoom(progress: Float) {
+        if (cameraMovement != WolfPlaceFraming.MOVEMENT_PUSH_IN) return
+        val peak = WolfPlaceFraming.PEAK_START_PROGRESS.toFloat()
+        val t = if (progress <= peak) 0f else ((progress - peak) / (1f - peak)).coerceIn(0f, 1f)
+        val zoomed = lensDegrees * (1f - PEAK_ZOOM_FRACTION * t)
+        camera.setProjection(
+            zoomed,
+            width.toDouble() / height.toDouble(),
+            0.1,
+            100.0,
+            Camera.Fov.VERTICAL
+        )
     }
 
     /**
@@ -3328,6 +3353,9 @@ internal class WolfFilamentShotRenderer(
         const val ENTITY_FOLLOW_YAW_RADIANS = 2.2416f
 
         /** Item 20: the rack focus. Owner's window is 18 to 24 frames; this sits inside it. */
+        /** Item 6: how much the lens narrows at the peak. Three percent is a snap, not a zoom. */
+        const val PEAK_ZOOM_FRACTION = 0.03f
+
         const val DOF_ENABLED = true
         const val DOF_FOCUS_NEAR_METRES = 1.5f
         const val DOF_PULL_START_FRAME = 24
