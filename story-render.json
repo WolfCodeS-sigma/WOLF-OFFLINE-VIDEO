@@ -1,12 +1,9 @@
 {
   "segments": [
-    1,
-    2,
-    3,
     4,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 45: the delivery run. Street key falloff now follows the aim length (6.75 m in place-30, 5.0 m in the roof and the house, proven identical: roof pixel diff max 0.0 mean 0.0000, house torso luma 84.9 both runs with the only real change in the feet band from the planted foot). Street chest 47.5 luma inside 45-60, background 27.9/43.1, ground 29.0. MOONLIGHT_LUX back at 140. Five segments.",
-  "run": 45
+  "note": "run 46: the animal now stands on a measured per-place mark - at the shared mark its box was inside the frame in 0 of 72 frames in every place, and in the cellar the doorway jamb crossed its body. place-12 (cellar) x -2.20 z -1.50 and place-30 (street) x -2.00 z -3.00 both measured fully inside for all 72 frames and clear of the jamb. Segments 4 and 5 to look at the two shots the parent flagged.",
+  "run": 46
 }

@@ -94,6 +94,28 @@ internal class WolfFilamentShotRenderer(
      * whole frame went bright enough to look like a lit set. The intensity is corrected by the
      * squared distance ratio, which holds the figure's luma and leaves the room dark.
      */
+    /**
+     * Where the animal stands in this place, measured rather than assumed.
+     *
+     * Its box was projected with each shot's own camera matrices over all 72 frames: at the
+     * shared mark (x = 0, 0.25 m behind the figure's plane) it is fully inside the frame in
+     * **0 of 72 frames** in every place - the right edge always cuts it - and in the cellar the
+     * doorway's jamb crosses its body. The two marks below are the ones that measured inside
+     * the frame on all 72 frames and clear of the jamb: the animal stands further back and to
+     * the left, in the dark, still facing the approach.
+     */
+    private val entityMarkX: Float = when (place.id) {
+        "place-12" -> -2.20f
+        "place-30" -> -2.00f
+        else -> ENTITY_X
+    }
+
+    private val entityMarkZ: Float = when (place.id) {
+        "place-12" -> -1.50f
+        "place-30" -> -3.00f
+        else -> ENTITY_Z_OFFSET
+    }
+
     private val keyFalloff: Float
 
     private val keyIntensityScale: Float
@@ -1558,7 +1580,7 @@ internal class WolfFilamentShotRenderer(
                     s * cos, 0f, -s * sin, 0f,
                     0f, s, 0f, 0f,
                     s * sin, 0f, s * cos, 0f,
-                    ENTITY_X, 0f, (framing.figureZ + ENTITY_Z_OFFSET).toFloat(), 1f
+                    entityMarkX, 0f, (framing.figureZ + entityMarkZ).toFloat(), 1f
                 )
             )
         }
