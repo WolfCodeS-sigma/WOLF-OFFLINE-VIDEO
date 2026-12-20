@@ -4,6 +4,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 42: the key lamp influence radius now covers the throw (falloff = throw + 35%, at least 5 m). Tripling the key at 140 lux moved the street chest by 0.0 luma while the fog beside the lamp lit up, and the roof answered the same gain with 88 -> 146: the street chest was outside the 5 m falloff, 4.9 m away. Segments 2 and 5.",
-  "run": 42
+  "note": "run 43: same as run 42 (key falloff = max(5 m, throw*1.35), MOONLIGHT_LUX 140) after the compile fix that made keyFalloff a property. Segments 2 and 5 to measure the street and prove the roof is unchanged.",
+  "run": 43
 }
