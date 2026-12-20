@@ -4,6 +4,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 49: street animal at x -0.60 (beside the figure, clean from frame 39 = 1.62 s) and cellar at x -2.50 z -0.50 (measured fully inside for all 72 frames and clear of the figure, but it may sit behind the crates - this run checks that). Segments 4 and 5.",
-  "run": 49
+  "note": "run 50: cellar (place-12) carries no entity at all (Mostafa, 20/12: it had no clean mark) and the street animal stands 0.25 m on the camera side of the figure's plane at x -0.60 so its body reads in front of the robe, not behind it. Segments 4 and 5.",
+  "run": 50
 }

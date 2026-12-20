@@ -49,7 +49,7 @@
       "locationId": "place-12",
       "cameraMovement": "PUSH_IN",
       "subtitles": false,
-      "entityAsset": "entity/wolf-entity.glb",
+      "entityAsset": "",
       "entityScale": 0.35
     },
     {

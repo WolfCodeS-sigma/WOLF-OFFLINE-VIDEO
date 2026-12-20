@@ -97,23 +97,33 @@ internal class WolfFilamentShotRenderer(
     /**
      * Where the animal stands in this place, measured rather than assumed.
      *
-     * Its box was projected with each shot's own camera matrices over all 72 frames: at the
-     * shared mark (x = 0, 0.25 m behind the figure's plane) it is fully inside the frame in
-     * **0 of 72 frames** in every place - the right edge always cuts it - and in the cellar the
-     * doorway's jamb crosses its body. The marks below keep the animal beyond the figure's stop
-     * and measured fully inside the frame from the moment the camera has settled: the cellar
-     * from frame 8 and the street from frame 35 (1.46 s). Before that the camera is still wide
-     * and the animal enters from the right edge, which is a move, not a cut.
+     * Its box was projected with each shot's own camera matrices over all 72 frames of the
+     * place. Two things came out of that sweep, and they are the reason this is not one shared
+     * mark:
+     *
+     * 1. Behind the figure's plane (z - 0.25, the old shared mark) the animal is *occluded* by
+     *    the figure the moment the two overlap on screen: in the street it came out as a body
+     *    growing out of the narrator's robe. A body that overlaps the figure is only readable
+     *    when it is in front of it, so the street's mark sits 0.25 m on the camera side of the
+     *    figure's plane.
+     * 2. The cellar (place-12) has no mark where the animal is both in frame and clear: beside
+     *    the figure the doorway's jamb crosses it (the jamb sits at 0.734-0.770 of the frame
+     *    width), left of the figure it is behind the crates (run 49: only the tip of an ear
+     *    over the crate), and deeper it is lost in the dark. Mostafa's call (20/12): the animal
+     *    is out of that shot, so the shot carries no entity at all.
+     *
+     * In the street the animal still enters from the right edge while the camera is wide - it
+     * is 2.9 m ahead of the figure at frame 0, outside the 4.0 m push-in's frame - and is fully
+     * inside from frame 45 (1.87 s). Reported with the frames; the fix if that reads as a cut is
+     * to give the shot room on the right, not to shrink the animal.
      */
     private val entityMarkX: Float = when (place.id) {
-        "place-12" -> -2.50f
         "place-30" -> -0.60f
         else -> ENTITY_X
     }
 
     private val entityMarkZ: Float = when (place.id) {
-        "place-12" -> -0.50f
-        "place-30" -> -0.25f
+        "place-30" -> 0.25f
         else -> ENTITY_Z_OFFSET
     }
 
