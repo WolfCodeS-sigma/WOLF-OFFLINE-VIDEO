@@ -1,12 +1,8 @@
 {
   "segments": [
-    1,
-    2,
-    3,
-    4,
-    5
+    1
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 21: 62 hair-thin triangles that stitched the sleeve to the torso (under 2 cm, corners split between the arm and the spine) are removed - when the arm swings they stretch to 11 cm and that is the pale sliver in every frame. Plus the rolled sleeve hems from run 20. Five places, 72 frames each.",
-  "run": 21
+  "note": "diagnostic, run 22: one segment only, with segment 1's character swapped to wolf-character-run.glb. The pale sliver beside the forearm survives every geometry fix on the walk asset and no character vertex projects onto it, so this run settles whether it belongs to the character at all: if it is still there with a different mesh, it is not the character.",
+  "run": 22
 }
