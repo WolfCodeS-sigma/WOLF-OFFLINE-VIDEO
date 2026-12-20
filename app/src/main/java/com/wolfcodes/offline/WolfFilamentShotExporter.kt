@@ -49,6 +49,8 @@ internal object WolfFilamentShotExporter {
         val surveillanceFrame: Boolean = false,
         /** Item 8: the diegetic document, drawn for 48 frames around the shot's midpoint. */
         val diegeticDocument: Boolean = false,
+        /** Item 13: 1 warm, 0 cold - the same place twice, two different rooms. */
+        val warmth: Float = 0.5f,
         val durationMs: Int,
         val seed: Long,
         val aspectRatio: String = "9:16",
@@ -317,6 +319,7 @@ internal object WolfFilamentShotExporter {
                 spec.cameraMovement,
                 spec.floorReflective,
                 spec.foregroundElement,
+                spec.warmth,
                 // Staged once, at load, and never again (run 64).
                 //
                 // Setting the animal's transform on a frame does not move it on this backend:

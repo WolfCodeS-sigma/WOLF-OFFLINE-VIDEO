@@ -71,7 +71,8 @@
       "floorReflective": true,
       "foregroundElement": true,
       "surveillanceFrame": true,
-      "diegeticDocument": true
+      "diegeticDocument": true,
+      "warmth": 0.0
     }
   ],
   "narration": false

@@ -103,6 +103,15 @@ internal class WolfFilamentShotRenderer(
      */
     private val foregroundElement: Boolean = false,
     /**
+     * The shot's colour temperature (item 13): 1 is warm, 0 is cold.
+     *
+     * The same place appears twice in the film and the two passes must not look alike - warm
+     * before the turn, cold after it - and the only thing that changes is this number, so the
+     * room, the lens and the marks stay identical and the difference the viewer feels is the
+     * light.
+     */
+    private val warmth: Float = 0.5f,
+    /**
      * Bisect switch for the animal that stopped drawing. With this false the renderer stages the
      * animal exactly the way the run that drew it did - the transform set once when the asset
      * loads, the idle clip only - so the two changes made since can be told apart from the rest
@@ -1244,6 +1253,27 @@ internal class WolfFilamentShotRenderer(
             place.category == PlaceCategory.ABANDONED_OR_DARK -> buildAbandonedProps(halfWidth, halfDepth)
             else -> buildInteriorProps(halfWidth, halfDepth, ceiling)
         }
+        // Item 4: the warm mark that points at the threat.
+        //
+        // A colour, not a lamp: the owner's rule is one shadow-casting light, so this is an
+        // albedo on a small strip of floor in front of the animal's mark. It reads warm
+        // against the cold room and it is the only warm thing in the frame, which is what
+        // makes the eye go there.
+        if (entityPayload != null) {
+            addRenderable(
+                boxMesh(
+                    entityMarkX,
+                    THREAT_MARK_HEIGHT,
+                    (framing.figureZ + entityMarkZ).toFloat() + THREAT_MARK_STANDOFF_METRES,
+                    THREAT_MARK_LENGTH,
+                    THREAT_MARK_THICKNESS,
+                    THREAT_MARK_WIDTH
+                ),
+                floatArrayOf(0.36f, 0.055f, 0.035f, 1f),
+                0.35f,
+                0f
+            )
+        }
         // Item 18's second half: the shadow proxy. A body that is not there yet still
         // darkens the floor where it will stand, which is what the reflective surface shows
         // before the reveal. It is a flat box on the floor at the animal's own mark, so it
@@ -2211,7 +2241,11 @@ internal class WolfFilamentShotRenderer(
                 // skin albedo (0.52, 0.36, 0.29) down to (0.32, 0.27, 0.29), which is a
                 // flat grey - that is why the figure read as white. The cold mood comes
                 // from the rim light instead of from the key.
-                .color(0.95f, 0.90f, 0.84f)
+                .color(
+                    0.95f - WARMTH_KEY_SHIFT * (warmth - 0.5f) * 2f,
+                    0.90f,
+                    0.84f + WARMTH_KEY_SHIFT * (warmth - 0.5f) * 2f
+                )
                 .intensity(KEY_LEVELS[band] * keyIntensityScale)
                 .position(keyX, keyY, keyZ)
                 // The key moves with the figure, so the vector from the lamp to the figure's
@@ -2278,7 +2312,11 @@ internal class WolfFilamentShotRenderer(
             // character check measured the floor as part of the figure.
             // Neutral, not warm: the warm tint was landing on the floor around the figure,
             // and the frame check's warm test then measured the lit floor as part of the body.
-            .color(1.0f, 0.96f, 0.92f)
+            .color(
+                1.0f,
+                0.96f - WARMTH_FILL_SHIFT * (warmth - 0.5f),
+                0.92f + WARMTH_FILL_SHIFT * (warmth - 0.5f) * 2f
+            )
             .intensity(fillIntensity)
             .position(fillX, fillY, fillZ)
             // The fill rides the same radius as the key: it is the same pipeline, so a change
@@ -3284,6 +3322,17 @@ internal class WolfFilamentShotRenderer(
 
         /** How far behind the narrator's plane counts as behind it rather than on it. */
         const val ENTITY_PLANE_TOLERANCE_METRES = 0.05f
+
+        /** Item 4: the warm mark's own geometry, in front of the animal's mark. */
+        const val THREAT_MARK_LENGTH = 0.90f
+        const val THREAT_MARK_WIDTH = 0.35f
+        const val THREAT_MARK_THICKNESS = 0.012f
+        const val THREAT_MARK_HEIGHT = 0.006f
+        const val THREAT_MARK_STANDOFF_METRES = 0.55
+
+        /** Item 13: how far the key and the fill move between warm and cold. */
+        const val WARMTH_KEY_SHIFT = 0.10f
+        const val WARMTH_FILL_SHIFT = 0.06f
 
         /** Item 3: the dark foreground mass, measured from the camera the shot opens on. */
         // Run 72 built it 1.80 m from the lens at 1.20 x 0.85 x 0.90 m, which is a wall across
