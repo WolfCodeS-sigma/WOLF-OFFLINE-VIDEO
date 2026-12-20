@@ -1,12 +1,8 @@
 {
   "segments": [
-    1,
-    2,
-    3,
-    4,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 37: standing clip = Mixamo Standing Idle retargeted in absolute world space (the first two attempts - absolute local rotations, then a per-bone local delta - were caught wrong in run 36's roof frame: elbows bent forward, fingers stretched into needles). Measured on the final asset: left arm shoulder (0.14,1.43) -> wrist (0.26,0.99) -> fingertip (0.28,0.85), arms vertical at the sides; lowest vertex 0.0000-0.0004 m over the 6 s clip; longest mesh edge 0.73-0.76 m (rest 0.88), so nothing is stretched; widest body point |x| 0.51 with the hands at 0.26. The clip plays (standTime) instead of freezing. Five segments.",
-  "run": 37
+  "note": "run 38 calibration sweep: MOONLIGHT_LUX = 280 lux (was 140), segment 5 (street) only, measuring the figure torso against the walls.",
+  "run": 38
 }
