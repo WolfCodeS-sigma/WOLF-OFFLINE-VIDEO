@@ -97,6 +97,9 @@ internal object WolfFilamentShotExporter {
     private const val CHARACTER_MATERIAL_ASSET = "materials/wolf_character.filamat"
     private const val TAG = "WolfFilamentShot"
 
+    /** The frames [probeBox] logs: the range the sliver was measured across. */
+    private val PROBE_FRAMES = 26..60
+
     /** The last shot's per-frame character boxes, carried from the renderer into the manifest. */
     private var lastCharacterBoxes: List<FloatArray> = emptyList()
 
@@ -286,6 +289,7 @@ internal object WolfFilamentShotExporter {
                     textOverlay.stamp(rgba, cue, WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps))
                 }
                 rgbaToI420(rgba, i420, width, height)
+                if (frame in PROBE_FRAMES) probeBox(rgba, i420, width, height, frame)
                 // Every tenth frame: the exposure ladder changes the key at each
                 // multiple of ten, so this samples the middle of every band.
                 if (frame % 10 == 0) {
@@ -456,6 +460,57 @@ internal object WolfFilamentShotExporter {
             "${rgba.get(3).toInt() and 0xFF}"
         if (samples == 0L) return "rgba no samples $first"
         return "rgba r=${r / samples} g=${g / samples} b=${b / samples} a=${a / samples} $first"
+    }
+
+    /**
+     * Diagnostic: what the frame holds in one box of the picture, before the encoder sees it.
+     *
+     * The pale sliver beside the forearm survives every repair of the asset, sits at the same
+     * pixel in shots whose rooms and cameras differ, and no triangle of the character, the
+     * entity or the room covers it. That leaves one question this can answer: is the sliver in
+     * the frame the renderer produced, or only in the encoded video? The box is the sliver's
+     * own patch of the 1080p frame, measured on the rendered segments.
+     */
+    private fun probeBox(rgba: ByteBuffer, i420: ByteArray, width: Int, height: Int, frame: Int) {
+        val left = 1330
+        val right = 1390
+        val top = 515
+        val bottom = 565
+        if (right >= width || bottom >= height) return
+        var best = 0
+        var bestX = -1
+        var bestY = -1
+        var bright = 0
+        var bestY420 = 0
+        var bestX420 = -1
+        var bestYy420 = -1
+        for (y in top until bottom) {
+            for (x in left until right) {
+                val index = (y * width + x) * 4
+                val r = rgba.get(index).toInt() and 0xFF
+                val g = rgba.get(index + 1).toInt() and 0xFF
+                val b = rgba.get(index + 2).toInt() and 0xFF
+                val luma = (r + g + b) / 3
+                if (luma > 120) bright++
+                if (luma > best) {
+                    best = luma
+                    bestX = x
+                    bestY = y
+                }
+                val y420 = i420[y * width + x].toInt() and 0xFF
+                if (y420 > bestY420) {
+                    bestY420 = y420
+                    bestX420 = x
+                    bestYy420 = y
+                }
+            }
+        }
+        Log.i(
+            TAG,
+            "stage: probe frame $frame box($left,$top)-($right,$bottom) " +
+                "rgba max=$best at ($bestX,$bestY) bright=$bright " +
+                "y420 max=$bestY420 at ($bestX420,$bestYy420)"
+        )
     }
 
     private fun meanLuma(i420: ByteArray, width: Int, height: Int): Double {

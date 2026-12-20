@@ -12,7 +12,7 @@
       "index": 1,
       "scene": 1,
       "frames": 72,
-      "characterAsset": "character/wolf-diag-noshirt.glb",
+      "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-15",
       "cameraMovement": "PUSH_IN",
       "subtitles": false,
