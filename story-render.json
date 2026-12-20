@@ -4,6 +4,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 46: the animal now stands on a measured per-place mark - at the shared mark its box was inside the frame in 0 of 72 frames in every place, and in the cellar the doorway jamb crossed its body. place-12 (cellar) x -2.20 z -1.50 and place-30 (street) x -2.00 z -3.00 both measured fully inside for all 72 frames and clear of the jamb. Segments 4 and 5 to look at the two shots the parent flagged.",
-  "run": 46
+  "note": "run 47: the animal 45 cm toward the figure, and in the cellar 15 cm in front of the doorway plane so the jamb stops crossing it (measured inside 57/72 cellar frames, 28/72 street frames; the rest are the opening frames where the camera is still wide). Segments 4 and 5 to look at.",
+  "run": 47
 }
