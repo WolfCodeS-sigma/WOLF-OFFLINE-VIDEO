@@ -1,8 +1,12 @@
 {
   "segments": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "diagnostic, run 22: one segment only, with segment 1's character swapped to wolf-character-run.glb. The pale sliver beside the forearm survives every geometry fix on the walk asset and no character vertex projects onto it, so this run settles whether it belongs to the character at all: if it is still there with a different mesh, it is not the character.",
-  "run": 22
+  "note": "test sequence, run 23: the diagnostic swap is reverted (segment 1 back on the walk asset). Same five places with the face, the rolled sleeve hems, the removed seam slivers and the night street. 72 frames each.",
+  "run": 23
 }
