@@ -47,6 +47,8 @@ internal object WolfFilamentShotExporter {
         val foregroundElement: Boolean = false,
         /** Item 19: the surveillance / found-footage frame with a running timecode. */
         val surveillanceFrame: Boolean = false,
+        /** Item 8: the diegetic document, drawn for 48 frames around the shot's midpoint. */
+        val diegeticDocument: Boolean = false,
         val durationMs: Int,
         val seed: Long,
         val aspectRatio: String = "9:16",
@@ -125,6 +127,10 @@ internal object WolfFilamentShotExporter {
 
     /** Item 6: the 2.5D grade (edge darkening, grain, flicker) on the read-back frame. */
     private val FRAME_GRADE_ENABLED = true
+
+    /** Item 8: the page is on screen for 48 frames, and takes 6 to come and go. */
+    private val DOCUMENT_FRAMES = 48
+    private val DOCUMENT_FADE_FRAMES = 6f
 
     /** The last shot's per-frame character boxes, carried from the renderer into the manifest. */
     private var lastCharacterBoxes: List<FloatArray> = emptyList()
@@ -358,6 +364,19 @@ internal object WolfFilamentShotExporter {
                 frameGrade?.apply(rgba, frame, tensionAt(frame, frameCount))
                 // Item 19: the surveillance frame and its counter, on the shots that carry it.
                 if (spec.surveillanceFrame) textOverlay?.stampSurveillance(rgba, frame, fps)
+                // Item 8: the page is on screen for exactly 48 frames (two seconds) around the
+                // shot's midpoint, fading in and out over six of them.
+                if (spec.diegeticDocument) {
+                    val centre = frameCount / 2
+                    val offset = frame - centre + DOCUMENT_FRAMES / 2
+                    if (offset in 0 until DOCUMENT_FRAMES) {
+                        val fade = minOf(
+                            offset.toFloat() / DOCUMENT_FADE_FRAMES,
+                            (DOCUMENT_FRAMES - 1 - offset).toFloat() / DOCUMENT_FADE_FRAMES
+                        ).coerceIn(0f, 1f)
+                        textOverlay?.stampDocument(rgba, fade)
+                    }
+                }
                 if (frame in PROBE_DUMP_FRAMES) dumpFrame(context, rgba, width, height, frame)
                 rgbaToI420(rgba, i420, width, height)
                 if (frame in PROBE_FRAMES) probeBox(rgba, i420, width, height, frame)

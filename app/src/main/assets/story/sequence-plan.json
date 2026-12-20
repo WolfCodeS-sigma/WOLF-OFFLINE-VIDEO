@@ -70,7 +70,8 @@
       "entityDepth": -1.2,
       "floorReflective": true,
       "foregroundElement": true,
-      "surveillanceFrame": true
+      "surveillanceFrame": true,
+      "diegeticDocument": true
     }
   ],
   "narration": false

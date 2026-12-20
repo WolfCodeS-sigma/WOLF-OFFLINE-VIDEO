@@ -22,6 +22,10 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
     private companion object {
         /** The surveillance frame's own opacity: readable, never brighter than the subject. */
         const val SURVEILLANCE_ALPHA = 170
+
+        /** The page's own words. It is the rules the story breaks (item 22's pattern). */
+        const val DOCUMENT_HEADING = "قواعد البيت"
+        const val DOCUMENT_NOTE = "لا تفتح الباب بعد منتصف الليل" 
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -123,6 +127,56 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
         )
         canvas.drawText(timecode, inset + arm * 0.35f, inset + label.textSize * 1.6f, label)
         blend(rgba, bitmap, 0, 0, 1f)
+        bitmap.recycle()
+    }
+
+    /**
+     * The diegetic document (item 8): a page the story itself is holding, for 48 frames.
+     *
+     * It is drawn as a page and not as a subtitle - cream paper, dark ruled lines, a torn edge
+     * on the right - because the point of the item is that the document belongs to the world
+     * and the camera has found it, not that the film is talking to the viewer.
+     */
+    fun stampDocument(rgba: ByteBuffer, alpha: Float) {
+        if (alpha <= 0.01f) return
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val pageLeft = width * 0.18f
+        val pageTop = height * 0.14f
+        val pageRight = width * 0.82f
+        val pageBottom = height * 0.86f
+        val paper = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(238, 226, 216, 196)
+            style = Paint.Style.FILL
+        }
+        canvas.drawRect(pageLeft, pageTop, pageRight, pageBottom, paper)
+        val rule = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(200, 58, 50, 40)
+            strokeWidth = (height * 0.0028f).coerceAtLeast(1.5f)
+        }
+        // Ruled lines: the page reads as a document even before the type is legible.
+        val lines = 11
+        val firstY = pageTop + height * 0.09f
+        val step = (pageBottom - firstY - height * 0.06f) / (lines - 1)
+        for (index in 0 until lines) {
+            val y = firstY + step * index
+            val inset = width * 0.03f
+            canvas.drawLine(pageLeft + inset, y, pageRight - inset, y, rule)
+        }
+        // The heading, and the rule that matters: a document with a hand-written note on it.
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(235, 40, 32, 24)
+            typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            textSize = height * 0.042f
+            textAlign = Paint.Align.LEFT
+        }
+        canvas.drawText(DOCUMENT_HEADING, pageLeft + width * 0.03f, pageTop + height * 0.07f, ink)
+        val note = Paint(ink).apply {
+            typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+            textSize = height * 0.030f
+        }
+        canvas.drawText(DOCUMENT_NOTE, pageLeft + width * 0.03f, pageBottom - height * 0.025f, note)
+        blend(rgba, bitmap, 0, 0, alpha)
         bitmap.recycle()
     }
 

@@ -68,6 +68,7 @@ class WolfStorySceneExportTest {
         val floorReflective = segment.optBoolean("floorReflective", false)
         val foregroundElement = segment.optBoolean("foregroundElement", false)
         val surveillanceFrame = segment.optBoolean("surveillanceFrame", false)
+        val diegeticDocument = segment.optBoolean("diegeticDocument", false)
         // The lines that belong to this slice of the scene, in the segment's own frames.
         // A plan without narration (the test sequence) declares `subtitles: false` and
         // carries no lines, because there is no voice to line them up with.
@@ -87,6 +88,7 @@ class WolfStorySceneExportTest {
             floorReflective = floorReflective,
             foregroundElement = foregroundElement,
             surveillanceFrame = surveillanceFrame,
+            diegeticDocument = diegeticDocument,
             durationMs = frames * 1000 / fps,
             seed = 20261214L + sceneIndex,
             aspectRatio = aspectRatio,
