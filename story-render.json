@@ -3,6 +3,6 @@
     1
   ],
   "plan": "story/sequence-plan.json",
-  "note": "diagnostic, run 28: the read-back frame is probed at frames 26-60 of segment 1 (the box the sliver occupies) and logged, together with the same box in the I420 buffer the encoder is handed. If the sliver's bright pixels are in the read-back, it is the renderer; if they only appear in the encoded MP4, it is the encode path. The shirt is back in the asset.",
-  "run": 28
+  "note": "diagnostic, run 29: the read-back frame itself is written out as a PNG at frames 30 and 36 (frame-probe-30.png, frame-probe-36.png) and the probe logs a coarse luma map of the sliver's own band, so the pre-encode pixels can be compared with the same frame decoded from the MP4. If the capsule is in the PNG it is the renderer; if only in the MP4 it is the encode path.",
+  "run": 29
 }

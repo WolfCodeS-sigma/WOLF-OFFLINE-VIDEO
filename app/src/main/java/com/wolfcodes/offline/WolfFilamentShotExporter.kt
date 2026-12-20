@@ -2,6 +2,7 @@ package com.wolfcodes.offline
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
@@ -9,6 +10,7 @@ import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.util.Log
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.text.SimpleDateFormat
@@ -99,6 +101,9 @@ internal object WolfFilamentShotExporter {
 
     /** The frames [probeBox] logs: the range the sliver was measured across. */
     private val PROBE_FRAMES = 26..60
+
+    /** The frames whose read-back is written out as a PNG, so it can be looked at. */
+    private val PROBE_DUMP_FRAMES = setOf(30, 36)
 
     /** The last shot's per-frame character boxes, carried from the renderer into the manifest. */
     private var lastCharacterBoxes: List<FloatArray> = emptyList()
@@ -288,6 +293,7 @@ internal object WolfFilamentShotExporter {
                 if (textOverlay != null && cue != null) {
                     textOverlay.stamp(rgba, cue, WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps))
                 }
+                if (frame in PROBE_DUMP_FRAMES) dumpFrame(context, rgba, width, height, frame)
                 rgbaToI420(rgba, i420, width, height)
                 if (frame in PROBE_FRAMES) probeBox(rgba, i420, width, height, frame)
                 // Every tenth frame: the exposure ladder changes the key at each
@@ -472,10 +478,10 @@ internal object WolfFilamentShotExporter {
      * own patch of the 1080p frame, measured on the rendered segments.
      */
     private fun probeBox(rgba: ByteBuffer, i420: ByteArray, width: Int, height: Int, frame: Int) {
-        val left = 1330
-        val right = 1390
-        val top = 515
-        val bottom = 565
+        val left = 1344
+        val right = 1376
+        val top = 516
+        val bottom = 552
         if (right >= width || bottom >= height) return
         var best = 0
         var bestX = -1
@@ -505,12 +511,38 @@ internal object WolfFilamentShotExporter {
                 }
             }
         }
+        val map = StringBuilder()
+        for (y in top until bottom step 4) {
+            if (map.isNotEmpty()) map.append('/')
+            for (x in left until right step 4) {
+                val index = (y * width + x) * 4
+                val luma = ((rgba.get(index).toInt() and 0xFF) +
+                    (rgba.get(index + 1).toInt() and 0xFF) +
+                    (rgba.get(index + 2).toInt() and 0xFF)) / 3
+                map.append('%02d'.format(luma / 10))
+            }
+        }
         Log.i(
             TAG,
             "stage: probe frame $frame box($left,$top)-($right,$bottom) " +
                 "rgba max=$best at ($bestX,$bestY) bright=$bright " +
-                "y420 max=$bestY420 at ($bestX420,$bestYy420)"
+                "y420 max=$bestY420 at ($bestX420,$bestYy420) map=$map"
         )
+    }
+
+    /** Writes one read-back frame to the app's own files, so the pixels can be looked at. */
+    private fun dumpFrame(context: Context, rgba: ByteBuffer, width: Int, height: Int, frame: Int) {
+        try {
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            rgba.clear()
+            bitmap.copyPixelsFromBuffer(rgba)
+            val file = File(context.getExternalFilesDir(null) ?: context.filesDir, "frame-probe-$frame.png")
+            FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+            Log.i(TAG, "stage: dumped read-back frame $frame to ${file.absolutePath}")
+        } catch (error: Throwable) {
+            Log.w(TAG, "stage: could not dump frame $frame: ${error.message}")
+        }
     }
 
     private fun meanLuma(i420: ByteArray, width: Int, height: Int): Double {
