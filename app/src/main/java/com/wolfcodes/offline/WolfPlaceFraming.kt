@@ -1,6 +1,7 @@
 package com.wolfcodes.offline
 
 import kotlin.math.atan
+import kotlin.math.sin
 import kotlin.math.tan
 
 /**
@@ -88,6 +89,11 @@ object WolfPlaceFraming {
 
     /** The PUSH_IN range from R-7.2, in metres. */
     const val PUSH_IN_START_METRES = 4.0
+
+    /** Item 2: how far into the shot the push and the shake begin. */
+    const val PEAK_START_PROGRESS = 0.72
+    /** The peak shake's amplitude in metres at the look-at plane. */
+    const val PEAK_SHAKE_METRES = 0.012
     const val PUSH_IN_END_METRES = 3.0
 
     /**
@@ -299,9 +305,19 @@ object WolfPlaceFraming {
         // A locked shot does not push: it holds the distance the shot opens on. A lateral truck
         // holds its distance too and moves sideways instead, so the depth between the near
         // barrier and the figure changes on screen without the frame rotating.
+        // Item 2 (Mostafa, 20/12): the camera is locked in the anticipation and the push
+        // happens at the peak only. A push spread evenly across the shot spends the move
+        // before anything has happened, so the frame is already closing when the story needs
+        // it to be still. The push now starts at PEAK_START_PROGRESS and is eased into.
+        val push = if (eased <= PEAK_START_PROGRESS) {
+            0.0
+        } else {
+            val t = (eased - PEAK_START_PROGRESS) / (1.0 - PEAK_START_PROGRESS)
+            t * t * (3.0 - 2.0 * t)
+        }
         val distance = when (movement) {
             MOVEMENT_LOCKED, MOVEMENT_TRUCK_LATERAL -> start
-            else -> start + (end - start) * eased
+            else -> start + (end - start) * push
         }
         val fov = verticalFovFor(distance)
         val frameHeight = frameHeightAt(distance, fov)
@@ -329,12 +345,24 @@ object WolfPlaceFraming {
         } else {
             eyeX + (figureX - eyeX) - LOOK_AT_LEFT_FRACTION * halfWidth
         }
+        // The shake is the peak's, not the shot's: it only exists inside the same window as
+        // the push, it is deterministic (two sines at different rates, so no two frames repeat
+        // the same offset), and its amplitude is small enough to read as a held camera rather
+        // than a handheld one.
+        val shake = if (movement == MOVEMENT_PUSH_IN && eased > PEAK_START_PROGRESS) {
+            val t = (eased - PEAK_START_PROGRESS) / (1.0 - PEAK_START_PROGRESS)
+            PEAK_SHAKE_METRES * t
+        } else {
+            0.0
+        }
+        val shakeX = shake * sin(eased * 37.0)
+        val shakeY = shake * sin(eased * 53.0 + 1.1)
         return Camera(
             eyeX = eyeX,
             eyeY = EYE_HEIGHT,
             eyeZ = eyeZ,
-            lookAtX = lookAtX,
-            lookAtY = (FIGURE_FEET_FRACTION - 0.5) * frameHeight,
+            lookAtX = lookAtX + shakeX,
+            lookAtY = (FIGURE_FEET_FRACTION - 0.5) * frameHeight + shakeY,
             lookAtZ = room.figureZ,
             distanceToFigure = distance,
             verticalFovDegrees = fov,

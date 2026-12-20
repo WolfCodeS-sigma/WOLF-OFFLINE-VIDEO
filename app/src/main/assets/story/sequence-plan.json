@@ -68,7 +68,8 @@
       "entityMotion": "follow",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
-      "floorReflective": true
+      "floorReflective": true,
+      "foregroundElement": true
     }
   ],
   "narration": false

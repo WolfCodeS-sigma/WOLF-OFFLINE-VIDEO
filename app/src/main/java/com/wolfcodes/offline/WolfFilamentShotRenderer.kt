@@ -94,6 +94,15 @@ internal class WolfFilamentShotRenderer(
      */
     private val floorReflective: Boolean = false,
     /**
+     * Whether this shot carries a dark foreground element (item 3).
+     *
+     * The reference asks for a dark mass close to the lens with the figure kept as the size
+     * reference: the near object gives the frame its depth and its scale. It is built from the
+     * camera the shot actually opens on, and it is low - a mass across the bottom corner, not a
+     * post - so it can never hide a head.
+     */
+    private val foregroundElement: Boolean = false,
+    /**
      * Bisect switch for the animal that stopped drawing. With this false the renderer stages the
      * animal exactly the way the run that drew it did - the transform set once when the asset
      * loads, the idle clip only - so the two changes made since can be told apart from the rest
@@ -1250,6 +1259,26 @@ internal class WolfFilamentShotRenderer(
                 0.10f,
                 0.55f
             )
+        }
+        // Item 3: the dark foreground mass, placed from the camera this shot opens on.
+        if (foregroundElement) {
+            val startCamera = WolfPlaceFraming.cameraFor(place, 0.0, WolfPlaceFraming.figureXFor(place, 0.0), cameraMovement)
+            val nearZ = (startCamera.eyeZ - FOREGROUND_STANDOFF_METRES).toFloat()
+            val nearX = (startCamera.eyeX + FOREGROUND_LATERAL_METRES).toFloat()
+            addRenderable(
+                boxMesh(
+                    nearX,
+                    FOREGROUND_HEIGHT / 2f,
+                    nearZ,
+                    FOREGROUND_WIDTH,
+                    FOREGROUND_HEIGHT,
+                    FOREGROUND_DEPTH
+                ),
+                floatArrayOf(0.006f, 0.006f, 0.007f, 1f),
+                0.85f,
+                0f
+            )
+            Log.i(TAG, "stage: foreground element at " + nearX + ", " + nearZ)
         }
         buildSignatureProps(halfWidth, halfDepth)
         // Every box is declared by now, so the merged meshes are built here - once, before
@@ -3230,6 +3259,13 @@ internal class WolfFilamentShotRenderer(
 
         /** How far behind the narrator's plane counts as behind it rather than on it. */
         const val ENTITY_PLANE_TOLERANCE_METRES = 0.05f
+
+        /** Item 3: the dark foreground mass, measured from the camera the shot opens on. */
+        const val FOREGROUND_STANDOFF_METRES = 1.80
+        const val FOREGROUND_LATERAL_METRES = 1.00
+        const val FOREGROUND_WIDTH = 1.20f
+        const val FOREGROUND_HEIGHT = 0.85f
+        const val FOREGROUND_DEPTH = 0.90f
 
         /** Item 18: the reflective floor's PBR values, inside the owner's 0.05-0.15 band. */
         const val REFLECTIVE_FLOOR_ROUGHNESS = 0.10f

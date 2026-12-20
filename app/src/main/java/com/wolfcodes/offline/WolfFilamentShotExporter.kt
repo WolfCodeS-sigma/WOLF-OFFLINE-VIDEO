@@ -43,6 +43,8 @@ internal object WolfFilamentShotExporter {
         val cameraMovement: String,
         /** Item 18: a reflective PBR floor with a shadow proxy under the animal. */
         val floorReflective: Boolean = false,
+        /** Item 3: a dark foreground mass close to the lens, the figure as the size reference. */
+        val foregroundElement: Boolean = false,
         val durationMs: Int,
         val seed: Long,
         val aspectRatio: String = "9:16",
@@ -303,6 +305,7 @@ internal object WolfFilamentShotExporter {
                 spec.entityDepthMetres,
                 spec.cameraMovement,
                 spec.floorReflective,
+                spec.foregroundElement,
                 // Staged once, at load, and never again (run 64).
                 //
                 // Setting the animal's transform on a frame does not move it on this backend:

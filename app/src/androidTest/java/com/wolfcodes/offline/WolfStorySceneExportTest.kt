@@ -66,6 +66,7 @@ class WolfStorySceneExportTest {
         val entityDepth = segment.optDouble("entityDepth", -1.20).toFloat()
         val cameraMovement = segment.optString("cameraMovement", "PUSH_IN")
         val floorReflective = segment.optBoolean("floorReflective", false)
+        val foregroundElement = segment.optBoolean("foregroundElement", false)
         // The lines that belong to this slice of the scene, in the segment's own frames.
         // A plan without narration (the test sequence) declares `subtitles: false` and
         // carries no lines, because there is no voice to line them up with.
@@ -83,6 +84,7 @@ class WolfStorySceneExportTest {
             shotRevealLevel = 1,
             cameraMovement = cameraMovement,
             floorReflective = floorReflective,
+            foregroundElement = foregroundElement,
             durationMs = frames * 1000 / fps,
             seed = 20261214L + sceneIndex,
             aspectRatio = aspectRatio,

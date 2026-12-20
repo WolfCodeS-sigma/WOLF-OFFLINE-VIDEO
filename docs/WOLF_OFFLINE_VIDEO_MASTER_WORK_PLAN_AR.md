@@ -1053,9 +1053,9 @@ Play Asset Delivery يتيح install-time packs ضمن APK set وتكون متا
 | 15 | تضييق مكاني تدريجي مع التوتر | `WolfScenePlanner` (اختيار نصف قطر المكان تصاعديًا) | اختيار الأماكن | لا شيء |
 | 16 | مقتطف ١٥ ثانية من الذروة | `WolfOfflineVideoExporter` + `OfflineProductionEngine` | ملف MP4 إضافي | منخفض: قصّ بلا إعادة رندر |
 | 17 | Lateral Truck بدل الدوران المحوري عند وجود حواجز | `WolfPlaceFraming.cameraFor` | نوع حركة الكاميرا في أماكن الحواجز | لا شيء |
-| 18 | كشف بالانعكاس على خامة PBR قبل الظهور | `WolfFilamentShotRenderer` (خامة عاكسة + انعكاس الكيان) | خامات المكان | متوسط: انعكاس حقيقي يحتاج مسبار انعكاس؛ يُقاس |
+| 18 | ✅ **منفذ** كشف بالانعكاس على خامة PBR قبل الظهور | `WolfFilamentShotRenderer` (`buildFloor` + `buildProps`) | أرضية اللقطة | Roughness 0.10 / Metallic 0.65 + shadow proxy؛ بلا SSR. **تشغيل ٧١** |
 | 19 | إطار كاميرا مراقبة/Found Footage مع عداد زمني | `Wolf25DCinematicImageEngine` + `WolfTextOverlay` | طبقة 2.5D في اللقطات المناسبة | خفيف: إطار + نص |
-| 20 | Rack Focus / DoF في Filament 1.56 | `WolfFilamentShotRenderer` (Camera.setFocusDistance) | حدة الفريم لحظة الظهور | متوسط: DoF يضيف تمريرة؛ يُقاس على swiftshader |
+| 20 | ✅ **منفذ** Rack Focus / DoF في Filament 1.56 | `WolfFilamentShotRenderer` (`applyDepthOfField`) | حدة الفريم لحظة الظهور | +~٤ دقايق على ٧٢ فريم (تشغيل ٦٦) |
 | 21 | هامش سفلي ١٥٪ لنصوص التوتر ومنع التداخل مع الكيان | `WolfHorrorTypographyEngine` + `WolfStoryTextCues` | موضع كل نص توتر | لا شيء |
 | 22 | نمط «رعب القواعد» في StoryDirector | `StoryDirectorEngine` + `WolfStoryLengthStructureEngine` | بنية القصة | لا شيء |
 
