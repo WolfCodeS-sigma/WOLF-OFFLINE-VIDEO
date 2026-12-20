@@ -4,6 +4,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 47: the animal 45 cm toward the figure, and in the cellar 15 cm in front of the doorway plane so the jamb stops crossing it (measured inside 57/72 cellar frames, 28/72 street frames; the rest are the opening frames where the camera is still wide). Segments 4 and 5 to look at.",
-  "run": 47
+  "note": "run 48: the animal on marks that measured fully inside the frame once the camera has settled - cellar x -0.50 z 0.00 (clean from frame 8) and street x -0.85 z -0.25 (clean from frame 35 = 1.46 s), so no frame after 1.5 s cuts it and the cellar jamb no longer crosses its body. Segments 4 and 5 to look at.",
+  "run": 48
 }

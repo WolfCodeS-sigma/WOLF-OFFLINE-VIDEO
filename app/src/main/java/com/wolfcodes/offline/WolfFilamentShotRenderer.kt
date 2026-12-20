@@ -100,20 +100,19 @@ internal class WolfFilamentShotRenderer(
      * Its box was projected with each shot's own camera matrices over all 72 frames: at the
      * shared mark (x = 0, 0.25 m behind the figure's plane) it is fully inside the frame in
      * **0 of 72 frames** in every place - the right edge always cuts it - and in the cellar the
-     * doorway's jamb crosses its body. The marks below move it 45 cm toward the figure and, in
-     * the cellar, 15 cm in front of the doorway's plane so the jamb stops crossing it: that
-     * measured inside the frame on 57 of 72 cellar frames and 28 of 72 street frames, and the
-     * frames where it is not are the first ones of the shot, where the camera is still wide and
-     * the figure is still far from its mark - the animal enters from the right edge there.
+     * doorway's jamb crosses its body. The marks below keep the animal beyond the figure's stop
+     * and measured fully inside the frame from the moment the camera has settled: the cellar
+     * from frame 8 and the street from frame 35 (1.46 s). Before that the camera is still wide
+     * and the animal enters from the right edge, which is a move, not a cut.
      */
     private val entityMarkX: Float = when (place.id) {
-        "place-12" -> -0.45f
-        "place-30" -> -0.45f
+        "place-12" -> -0.50f
+        "place-30" -> -0.85f
         else -> ENTITY_X
     }
 
     private val entityMarkZ: Float = when (place.id) {
-        "place-12" -> 0.15f
+        "place-12" -> 0.00f
         "place-30" -> -0.25f
         else -> ENTITY_Z_OFFSET
     }
