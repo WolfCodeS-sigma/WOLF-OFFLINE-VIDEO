@@ -54,7 +54,8 @@ timeout 60 adb logcat -d -v threadtime > "${EVIDENCE}/logcat-assembly-tail.txt" 
 
 echo "--- published film ---"
 timeout 60 adb shell ls -la "$PUBLIC" || true
-for name in "$OUTPUT_NAME" assembly-report.txt sequence-assembly-report.txt; do
+for name in "$OUTPUT_NAME" assembly-report.txt sequence-assembly-report.txt \
+    cover_landscape.png cover_vertical.png teaser_15s.mp4 publish_pack.txt; do
   timeout 300 adb pull "${PUBLIC}/${name}" "${EVIDENCE}/${name}" || true
 done
 echo "--- collected ---"

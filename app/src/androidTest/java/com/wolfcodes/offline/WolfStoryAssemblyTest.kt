@@ -193,6 +193,51 @@ class WolfStoryAssemblyTest {
             Charsets.UTF_8
         )
         publishToDownloads(context, report)
+        buildPublishPack(context, dir, output, durationMs)
+    }
+
+    /**
+     * The publish pack (items 10, 12 and 16): two covers, a 15-second teaser and the text.
+     *
+     * It is built from the film that was just written, so the pack and the film can never
+     * disagree, and the teaser is a stream copy - no frame of the film is re-rendered.
+     */
+    private fun buildPublishPack(context: Context, dir: File, film: File, durationMs: Long) {
+        // The peak is where the film is tensest, which is the last quarter of it: the grade's
+        // own peak window starts at 72%, so the teaser starts there and the covers are taken
+        // from inside it.
+        val peakMillis = (durationMs * 0.72).toLong().coerceAtLeast(0L)
+        val coverFrame = WolfPublishPack.frameAt(film, (peakMillis + 1500L).coerceAtMost(durationMs - 1000L))
+            ?: WolfPublishPack.frameAt(film, peakMillis)
+            ?: return
+        val landscape = WolfPublishPack.landscapeCover(coverFrame)
+        File(dir, "cover_landscape.png").outputStream().use { out ->
+            landscape.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
+        if (landscape !== coverFrame) landscape.recycle()
+        val subject = WolfPublishPack.subjectCentreFraction(coverFrame)
+        val vertical = WolfPublishPack.verticalCover(coverFrame, subject)
+        File(dir, "cover_vertical.png").outputStream().use { out ->
+            vertical.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
+        vertical.recycle()
+        coverFrame.recycle()
+        val teaser = File(dir, "teaser_15s.mp4")
+        if (teaser.exists()) teaser.delete()
+        val teaserMillis = WolfPublishPack.teaser(film, teaser, peakMillis)
+        File(dir, "publish_pack.txt").writeText(
+            WolfPublishPack.packText(
+                title = "اللي واقف في آخر الطريق",
+                durationSeconds = (durationMs / 1000L).toInt(),
+                placeName = "شارع ٧ م",
+                horrorType = "رعب الكيان"
+            ) + "\nsubject centre X: %.3f\nteaser: %d ms from %d ms\n".format(
+                subject, teaserMillis, peakMillis
+            ),
+            Charsets.UTF_8
+        )
+        listOf("cover_landscape.png", "cover_vertical.png", "teaser_15s.mp4", "publish_pack.txt")
+            .forEach { name -> publishToDownloads(context, File(dir, name)) }
     }
 
     /**
@@ -304,7 +349,11 @@ class WolfStoryAssemblyTest {
                 put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, file.name)
                 put(
                     android.provider.MediaStore.MediaColumns.MIME_TYPE,
-                    if (file.extension == "mp4") "video/mp4" else "text/plain"
+                    when (file.extension.lowercase()) {
+                        "mp4" -> "video/mp4"
+                        "png" -> "image/png"
+                        else -> "text/plain"
+                    }
                 )
                 put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfStory")
             }

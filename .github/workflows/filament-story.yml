@@ -283,5 +283,9 @@ jobs:
             evidence/story/assembly-report.txt
             evidence/story/sequence-assembly-report.txt
             evidence/story/logcat-assembly.txt
+            evidence/story/cover_landscape.png
+            evidence/story/cover_vertical.png
+            evidence/story/teaser_15s.mp4
+            evidence/story/publish_pack.txt
           if-no-files-found: warn
           retention-days: 14
