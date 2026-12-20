@@ -120,7 +120,7 @@ def boundary_loops(indices):
 def fill_small_holes(gltf, binary, writer, primitive_index):
     primitive = gltf['meshes'][0]['primitives'][primitive_index]
     attributes = primitive['attributes']
-    position = accessor(gltf, binary, attributes['POSITION'])
+    position = accessor(gltf, binary, attributes['POSITION']).copy()
     normal = accessor(gltf, binary, attributes['NORMAL'])
     uv = accessor(gltf, binary, attributes['TEXCOORD_0'])
     joints = accessor(gltf, binary, attributes['JOINTS_0'])
@@ -178,7 +178,7 @@ def add_hair(gltf, binary, writer):
                       if 'Head' in (gltf['nodes'][node].get('name') or ''))
     primitive = gltf['meshes'][0]['primitives'][0]
     attributes = primitive['attributes']
-    position = accessor(gltf, binary, attributes['POSITION'])
+    position = accessor(gltf, binary, attributes['POSITION']).copy()
     normal = accessor(gltf, binary, attributes['NORMAL'])
     uv = accessor(gltf, binary, attributes['TEXCOORD_0'])
     joints = accessor(gltf, binary, attributes['JOINTS_0'])
@@ -466,7 +466,7 @@ def tuck_sleeve_hems(gltf, binary, writer):
                      if 'garment' in gltf['materials'][p['material']].get('name', '')
                      and gltf['accessors'][p['attributes']['POSITION']]['count'] > 1000)
     attributes = primitive['attributes']
-    position = accessor(gltf, binary, attributes['POSITION'])
+    position = accessor(gltf, binary, attributes['POSITION']).copy()
     normal = accessor(gltf, binary, attributes['NORMAL'])
     uv = accessor(gltf, binary, attributes['TEXCOORD_0'])
     joints = accessor(gltf, binary, attributes['JOINTS_0'])
