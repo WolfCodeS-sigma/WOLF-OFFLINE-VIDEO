@@ -38,7 +38,9 @@ object WolfWalkTimeline {
         val figureX: Double,
         val clipTime: Float,
         val standWeight: Float,
-        val phase: Phase
+        val phase: Phase,
+        /** How far into the standing clip this frame is, in seconds. */
+        val standTime: Float = 0f
     ) {
         /** True while the legs are still taking steps. */
         val walking: Boolean get() = phase != Phase.STAND
@@ -80,8 +82,9 @@ object WolfWalkTimeline {
      * The figure's motion [seconds] into the shot.
      *
      * The walk runs at the clip's own stance speed, then brakes linearly to zero so the last
-     * step settles exactly on the mark while the standing pose takes over. From the mark on the
-     * clip time is frozen: the legs stop working instead of walking in place.
+     * step settles exactly on the mark while the standing clip takes over. From the mark on the
+     * walk's clip time is frozen: the legs stop working instead of walking in place. The
+     * standing clip, meanwhile, starts running at [Motion.standTime] so the stance is alive.
      */
     fun motionAt(
         seconds: Double,
@@ -96,7 +99,9 @@ object WolfWalkTimeline {
             if (clip > 0.0) (time % clip).toFloat() else 0f
 
         if (distance <= 0.0 || walkSpeed <= 0.0) {
-            return Motion(stopX, 0f, 1f, Phase.STAND)
+            // No room to walk: the figure stands for the whole shot, and the standing clip runs
+            // from the first frame rather than holding a single frame of it.
+            return Motion(stopX, 0f, 1f, Phase.STAND, seconds.toFloat())
         }
         val braking = min(distance, brakingDistance(walkSpeed))
         val constantTime = (distance - braking) / walkSpeed
@@ -104,7 +109,7 @@ object WolfWalkTimeline {
         val arrival = constantTime + blendTime
         return when {
             seconds <= constantTime -> {
-                Motion(startX + walkSpeed * seconds, clipAt(seconds), 0f, Phase.WALK)
+                Motion(startX + walkSpeed * seconds, clipAt(seconds), 0f, Phase.WALK, 0f)
             }
 
             seconds < arrival -> {
@@ -116,12 +121,15 @@ object WolfWalkTimeline {
                     startX + walkSpeed * constantTime + braking * eased,
                     clipAt(seconds),
                     smoothstep(u),
-                    Phase.STOP
+                    Phase.STOP,
+                    (seconds - constantTime).toFloat()
                 )
             }
 
             else -> {
-                Motion(stopX, clipAt(arrival), 1f, Phase.STAND)
+                // The standing clip keeps running after the blend ends: the figure breathes and
+                // shifts its weight on the spot instead of freezing on the frame it landed on.
+                Motion(stopX, clipAt(arrival), 1f, Phase.STAND, (seconds - constantTime).toFloat())
             }
         }
     }

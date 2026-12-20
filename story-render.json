@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 35: the delivery run. The standing pose's arms hang at the sides now, and the pale sliver beside the forearm is gone - proved on segments 1 and 2 in run 34 (the read-back probe went from rgba max 212 at (1363,544) to max 40 and 45 with zero bright pixels in the band, and the arm region of both frames is clean). Five segments, the shipped asset, the read-back probe left in the code until the parent says otherwise.",
-  "run": 35
+  "note": "run 36: the standing clip is a real Mixamo Standing Idle now (In Place, Without Skin, 24 fps, retargeted against the rest pose), and it plays instead of freezing - the figure breathes on the spot after the walk stops. Measured before this run: hands at hip height (y +1.088, hips 0.937) instead of shoulder height (+1.55), lowest vertex between 0.0000 and 0.0028 m over the whole 6 s clip, mesh and WolfWalk untouched (8 primitives, 15,281 vertices, same rotation digest). Five segments, the read-back probe left in the code until the parent says otherwise.",
+  "run": 36
 }

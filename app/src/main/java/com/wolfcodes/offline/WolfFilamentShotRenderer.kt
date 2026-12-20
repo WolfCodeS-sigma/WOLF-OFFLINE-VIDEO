@@ -667,9 +667,11 @@ internal class WolfFilamentShotRenderer(
                     animator.applyAnimation(0, motion.clipTime)
                 } else {
                     // A real pose cross-fade: the walk is the "previous" animation at alpha 0,
-                    // the standing pose the "current" one at alpha 1 (Animator.applyCrossFade's
-                    // own contract). The legs settle onto the stance instead of stopping dead.
-                    animator.applyAnimation(characterStandAnimation, 0f)
+                    // the standing clip the "current" one at alpha 1 (Animator.applyCrossFade's
+                    // own contract). The standing clip is sampled at its own running time, not
+                    // at zero, so the blend lands in a moving stance and the figure keeps
+                    // breathing on the spot once the walk has faded out.
+                    animator.applyAnimation(characterStandAnimation, motion.standTime)
                     animator.applyCrossFade(0, motion.clipTime, motion.standWeight)
                 }
                 animator.updateBoneMatrices()
@@ -681,7 +683,8 @@ internal class WolfFilamentShotRenderer(
                 motion.clipTime.toDouble(),
                 figureX,
                 motion.standWeight.toDouble(),
-                motion.phase.ordinal.toDouble()
+                motion.phase.ordinal.toDouble(),
+                motion.standTime.toDouble()
             )
         )
         entityAnimator?.let { animator ->
