@@ -791,7 +791,7 @@ internal class WolfFilamentShotRenderer(
         Log.i(
             TAG,
             "stage: key band $band spot intensity=${KEY_LEVELS[band]} shadows=true at " +
-                "($keyX, $keyY, $keyZ) falloff=$KEY_FALLOFF scale=$keyIntensityScale " +
+                "($keyX, $keyY, $keyZ) falloff=$keyFalloff scale=$keyIntensityScale " +
                 "cone=$KEY_CONE_INNER/$KEY_CONE_OUTER aim=($keyAimX, $keyAimY, $keyAimZ)"
         )
     }
@@ -1771,15 +1771,14 @@ internal class WolfFilamentShotRenderer(
         // scene responds to intensity at all. LightManager.setIntensity changed nothing
         // here - the frame mean moved by 0.3 across a 32x range - so every band is built
         // with its intensity in the builder instead.
-        // In an open place the key has to reach further and the fog veil sits in front of the
-        // figure, so the same lamp that lights a room leaves the street's chest at 26 luma
-        // while the veil reads 26 as well - measured at 140 lux of moonlight: chest 26.3,
-        // veil 25.9, and the chest tracked the veil at every moonlight level (330: 53.9/56.1,
-        // 980: 117.2/121.7), which is how the key's own share was separated: about 11 luma at
-        // any level, i.e. the key does reach the chest but far too weakly to lift it off the
-        // veil. The gain below is what the two-point fit asks for to put the chest near 50
-        // with the veil left at 26.
-        val openKeyGain = if (place.ceiling == PlaceCeiling.OPEN) KEY_OPEN_PLACE_GAIN else 1f
+        // The lamp's influence radius has to cover the throw. KEY_FALLOFF is 5 m and the
+        // seven-metre street puts the chest 4.9 m from the lamp, so the chest sat outside the
+        // light's reach: tripling the key moved the street's chest by 0.0 luma (26.3 before and
+        // after) while the fog right beside the lamp lit up on the right of the frame, and the
+        // roof - where the throw is 3.3 m - answered the same gain with 88 to 146. The radius
+        // is therefore the throw plus a third, and only grows where the throw is longer than
+        // the old constant.
+        val keyFalloff = kotlin.math.max(KEY_FALLOFF, (distance * 1.35).toFloat())
         for (band in KEY_LEVELS.indices) {
             val entity = entityManager.create()
             LightManager.Builder(LightManager.Type.SPOT)
@@ -1788,7 +1787,7 @@ internal class WolfFilamentShotRenderer(
                 // flat grey - that is why the figure read as white. The cold mood comes
                 // from the rim light instead of from the key.
                 .color(0.95f, 0.90f, 0.84f)
-                .intensity(KEY_LEVELS[band] * keyIntensityScale * openKeyGain)
+                .intensity(KEY_LEVELS[band] * keyIntensityScale)
                 .position(keyX, keyY, keyZ)
                 // The key moves with the figure, so the vector from the lamp to the figure's
                 // chest is the same on every frame and the aim can be set once here.
@@ -1798,7 +1797,7 @@ internal class WolfFilamentShotRenderer(
                     keyAimZ / keyAimLength
                 )
                 .spotLightCone(KEY_CONE_INNER, KEY_CONE_OUTER)
-                .falloff(KEY_FALLOFF)
+                .falloff(keyFalloff)
                 .castShadows(true)
                 .shadowOptions(keyShadowOptions())
                 .build(engine, entity)
@@ -2693,14 +2692,6 @@ internal class WolfFilamentShotRenderer(
         const val MOONLIGHT_B = 1.0f
         const val MOONLIGHT_LUX = 140f
 
-        /**
-         * How much stronger the key burns in an open place. A room puts the lamp three metres
-         * from the chest; the street puts it five, and the fog veil in front of the figure is
-         * lit by the moon at the same time. Fitted from the measured chest at three moonlight
-         * levels: the key contributes about 11 luma of the chest at any level, and lifting the
-         * chest to 50 with the veil at 26 needs about three times that.
-         */
-        const val KEY_OPEN_PLACE_GAIN = 3.0f
         /**
          * Straight down and a little forward: the direction the rim light shares (R-3.24).
          *
