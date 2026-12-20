@@ -1,8 +1,9 @@
 {
   "segments": [
-    1
+    1,
+    2
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 33 not pushed: the sliver turned out to be the character's far (left) hand, lit while its arm stays in the torso's shadow, so a rim-light experiment would not answer anything. The plan and this file are back to the shipped asset and segment 1 until the pose/lighting decision comes back.",
-  "run": 33
+  "note": "run 34: the standing pose's arms now hang at the sides (scripts/lower-stand-arms.py rotated the two upper-arm bones of WolfStand only; hands went from y=0.991 to 0.867/0.850). Segments 1 (house) and 2 (roof) render in parallel to prove the pale sliver beside the forearm is gone, with the read-back probe still logging the band.",
+  "run": 34
 }
