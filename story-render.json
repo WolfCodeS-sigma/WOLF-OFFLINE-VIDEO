@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 64: the animal's root is parented to an anchor entity and the anchor is what the staging moves, because a gltfio asset root cannot be re-transformed after load on this backend. Street only, follow mode.",
-  "run": 64
+  "note": "run 63: culling is off for the animal's renderables (its skinned box read as 1 cm at the origin while the animal stood 3 m away, so it was culled before it was drawn) and per-frame staging is back on, so the animal walks. Street only.",
+  "run": 63
 }
