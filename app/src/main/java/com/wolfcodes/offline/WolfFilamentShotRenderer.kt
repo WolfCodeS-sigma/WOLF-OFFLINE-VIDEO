@@ -122,12 +122,20 @@ internal class WolfFilamentShotRenderer(
         // of the figure in all of them. Measured on each place's own matrices: fully inside
         // the frame from frame 12 (0.50 s) in place-09 and place-26, and from frame 45
         // (1.87 s) in the street, whose walk starts 2.9 m behind the animal.
-        "place-30", "place-09", "place-26" -> -0.60f
+        "place-26" -> -0.70f
+        "place-30", "place-09" -> -0.60f
         else -> ENTITY_X
     }
 
     private val entityMarkZ: Float = when (place.id) {
-        "place-30", "place-09", "place-26" -> 0.25f
+        // The barn's stall rail stands at x 0 on the back wall, and the animal's rear swings
+        // back and right past that plane: run 51 rendered its hindquarters behind the rail's
+        // post, with the tail poking out on the far side. Standing it 0.55 m on the camera side
+        // of the figure's plane puts its deepest vertex at z -3.40, in front of the rail at
+        // -3.55, so the animal draws over the post instead of behind it, and it measured fully
+        // inside the frame from frame 12.
+        "place-26" -> 0.55f
+        "place-30", "place-09" -> 0.25f
         else -> ENTITY_Z_OFFSET
     }
 

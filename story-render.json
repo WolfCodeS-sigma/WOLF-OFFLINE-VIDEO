@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 51: full film. The cellar carries no entity; the animal stands 0.25 m on the camera side of the figure's plane at x -0.60 in place-09, place-26 and place-30, measured fully inside the frame from frame 12 in the first two and from frame 45 in the street (the entrance reads as the push-in revealing it). Approved by Mostafa's gate at 14:31.",
-  "run": 51
+  "note": "run 52: full film. place-26's animal moved to x -0.70, 0.55 m on the camera side of the figure's plane, because run 51 rendered its hindquarters behind the stall rail's post.",
+  "run": 52
 }
