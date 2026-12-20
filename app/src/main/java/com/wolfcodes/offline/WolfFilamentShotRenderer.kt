@@ -1879,10 +1879,26 @@ internal class WolfFilamentShotRenderer(
         // only), on the subject channel so it touches the animal and not the room.
         if (root != 0) {
             val entityLight = entityManager.create()
-            LightManager.Builder(LightManager.Type.POINT)
+            // A spot from the camera side, not a point at the mark: run 69's point light sat
+            // 0.30 m in front of the back wall and put a glowing disc on it, which is a lamp
+            // the shot never asked for. A cone aimed down at the animal keeps its light on the
+            // animal and off the wall behind it.
+            val aimX = entityMarkX
+            val aimY = 0.60f
+            val aimZ = (framing.figureZ + entityMarkZ).toFloat()
+            val fromX = entityMarkX
+            val fromY = ENTITY_LIGHT_HEIGHT
+            val fromZ = aimZ + ENTITY_LIGHT_STANDOFF_METRES
+            val dx = aimX - fromX
+            val dy = aimY - fromY
+            val dz = aimZ - fromZ
+            val length = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+            LightManager.Builder(LightManager.Type.SPOT)
                 .color(0.94f, 0.88f, 0.82f)
                 .intensity(ENTITY_LIGHT_LUMENS)
-                .position(entityMarkX, ENTITY_LIGHT_HEIGHT, (framing.figureZ + entityMarkZ).toFloat())
+                .position(fromX, fromY, fromZ)
+                .direction(dx / length, dy / length, dz / length)
+                .spotLightCone(ENTITY_LIGHT_CONE_INNER, ENTITY_LIGHT_CONE_OUTER)
                 .falloff(ENTITY_LIGHT_RADIUS)
                 .castShadows(false)
                 .build(engine, entityLight)
@@ -3184,9 +3200,14 @@ internal class WolfFilamentShotRenderer(
         const val ENTITY_PLANE_TOLERANCE_METRES = 0.05f
 
         /** The animal's own fill: no shadows, short radius, so it lifts the animal only. */
-        const val ENTITY_LIGHT_LUMENS = 42000f
-        const val ENTITY_LIGHT_HEIGHT = 1.10f
-        const val ENTITY_LIGHT_RADIUS = 2.20f
+        const val ENTITY_LIGHT_LUMENS = 26000f
+        const val ENTITY_LIGHT_HEIGHT = 1.75f
+        const val ENTITY_LIGHT_RADIUS = 3.20f
+        /** How far in front of the animal the lamp stands, on the camera side. */
+        const val ENTITY_LIGHT_STANDOFF_METRES = 1.60f
+        /** Degrees, the same unit the key's cone is given in. */
+        const val ENTITY_LIGHT_CONE_INNER = 28f
+        const val ENTITY_LIGHT_CONE_OUTER = 48f
 
         /** The two modes the animal can be staged in (Mostafa, 20/12). */
         const val ENTITY_MOTION_IDLE = "idle"
