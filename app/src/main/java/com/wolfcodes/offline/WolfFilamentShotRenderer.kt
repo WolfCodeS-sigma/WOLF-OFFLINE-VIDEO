@@ -460,6 +460,8 @@ internal class WolfFilamentShotRenderer(
     private var entityResourceLoader: ResourceLoader? = null
     private var entityIdleAnimation: Int = 0
     private var entityWalkAnimation: Int = -1
+    /** The entity the animal hangs from, which is what the staging moves. */
+    private var entityAnchor: Int = 0
     /** The frame's own entity position, kept for the separation check and the manifest. */
     private var entityXNow: Float = 0f
     private var entityZNow: Float = 0f
@@ -901,7 +903,7 @@ internal class WolfFilamentShotRenderer(
         // 54 and 55 drew both entity shots with the animal in frame on paper and absent on the
         // screen for exactly this reason.
         if (perFrameEntityStaging) entityAsset?.let { asset ->
-            val root = asset.root
+            val root = if (entityAnchor != 0) entityAnchor else asset.root
             if (root != 0) {
                 val follow = entityMotion == ENTITY_MOTION_FOLLOW
                 val s = entityScale
@@ -922,6 +924,10 @@ internal class WolfFilamentShotRenderer(
                 if (frameIndex == 0 || frameIndex == 30) {
                     val readBack = FloatArray(16)
                     engine.transformManager.getTransform(root, readBack)
+                    val assetReadBack = FloatArray(16)
+                    if (asset.root != 0) {
+                        engine.transformManager.getTransform(asset.root, assetReadBack)
+                    }
                     val hasComponent = engine.transformManager.hasComponent(root)
                     // The biggest renderable in the asset, not the first one: the first is a
                     // joint node with a centimetre box, which says nothing about where the
@@ -1796,6 +1802,19 @@ internal class WolfFilamentShotRenderer(
         }
         Log.i(TAG, "stage: entity material=$entityMaterialName coat=not-applied")
         val root = asset.root
+        // The animal hangs from an anchor of our own.
+        //
+        // A gltfio asset root cannot be re-transformed after it loads on this backend: setting it
+        // again leaves the skeleton where it was bound and the mesh disappears (runs 54-63, with
+        // the transform reading back correctly every frame). A plain entity above it has no such
+        // history - Filament composes the world transform down the hierarchy - so the animal's
+        // root is parented to an anchor and the anchor is what moves.
+        if (root != 0 && perFrameEntityStaging) {
+            val anchor = entityManager.create()
+            engine.transformManager.create(anchor)
+            engine.transformManager.setParent(engine.transformManager.getInstance(root), anchor)
+            entityAnchor = anchor
+        }
         if (root != 0) {
             val s = entityScale
             // The animal is turned toward the side the figure comes from, not left facing
