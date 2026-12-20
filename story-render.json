@@ -7,6 +7,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 25: the sleeve hem rings are pulled 12% onto the arm as well as rolled inwards, so the cloth stops standing proud of the skin beside the forearm. Full asset chain rebuilt from the shipped file: approved cloth colour, closed collar holes, generated hair, face, sleeve weights, seam slivers removed. Five places, 72 frames each.",
-  "run": 25
+  "note": "test sequence, run 26: the asset chain is rebuilt and verified before the push this time (8 primitives: body, trousers, shirt with 63 seam slivers removed, hair, eyes, brows, nose, mouth). The diagnostic run with the bare body showed no sliver at all, so the pale mark beside the forearm is the shirt - the next step is the armhole gap between the sleeve and the shirt's body. Five places, 72 frames each.",
+  "run": 26
 }
