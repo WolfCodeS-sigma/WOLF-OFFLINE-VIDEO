@@ -148,7 +148,6 @@ internal class WolfFilamentShotRenderer(
         // same gain with 88 to 146. The radius is therefore the throw plus a third, and only
         // grows where the throw is longer than the old constant, so rooms and the roof keep
         // exactly the falloff they were graded with.
-        keyFalloff = kotlin.math.max(KEY_FALLOFF, (distance * 1.35).toFloat())
 
         // Where the key is aimed: the vector from the lamp to the figure's chest. The key moves
         // with the figure and the figure keeps the same offset from it, so this vector is the
@@ -186,6 +185,13 @@ internal class WolfFilamentShotRenderer(
                 (fillY - figureY) * (fillY - figureY) +
                 (fillZ - framing.figureZ.toFloat()) * (fillZ - framing.figureZ.toFloat())).toDouble()
         )
+
+        // The radius the lamp actually has to reach is the throw to the chest - the aim length,
+        // not the distance to the room's centre line, which under-read the street as 3.6 m when
+        // the chest is 4.9 m away. Falloff stays at its graded 5 m wherever the throw already
+        // fits inside it (the roof at 3.3 m, a room at 2.7 m), and grows to throw + 35% only
+        // where it does not (the street: 4.9 m -> 6.6 m).
+        keyFalloff = kotlin.math.max(KEY_FALLOFF, (keyAimLength * 1.35).toFloat())
         val fillRatio = (fillDistance / distance) * (fillDistance / distance)
         fillIntensity = (FILL_TO_KEY_RATIO * KEY_LEVELS[0] * keyIntensityScale * fillRatio).toFloat()
         Log.i(

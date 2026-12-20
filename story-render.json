@@ -1,9 +1,10 @@
 {
   "segments": [
+    1,
     2,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 43: same as run 42 (key falloff = max(5 m, throw*1.35), MOONLIGHT_LUX 140) after the compile fix that made keyFalloff a property. Segments 2 and 5 to measure the street and prove the roof is unchanged.",
-  "run": 43
+  "note": "run 44: key falloff now based on the aim length (the real throw to the chest) instead of the distance to the room centre line, which read the street as 3.6 m when the chest is 4.9 m away - that is why run 43 logged falloff=5.0 in the street and nothing moved. Street 4.9 -> 6.6 m; roof 3.3 and house 3.7 stay at 5.0. Segments 1, 2 and 5 so the house and roof can be diffed against run 37 frame for frame.",
+  "run": 44
 }
