@@ -2993,11 +2993,15 @@ internal class WolfFilamentShotRenderer(
         /**
          * How fast the walk clip has to play for the animal to keep up with the narrator.
          *
-         * Measured off the clip rather than guessed: at the drawn scale its paw travels
-         * 0.54 m during a stance, which is 1.03 m/s with the clip at rate 1. The narrator
-         * walks at 1.32 m/s, so the clip runs at 1.32 / 1.03 = 1.28.
+         * Measured off the clip, not guessed (scripts in the map's entry for 20/12): the
+         * animal's paw swings 0.47 m through the cycle in the asset's own units, which is
+         * 0.165 m at the drawn scale, and the cycle is 1.042 s with two steps - so the clip
+         * carries the body 0.33 m per second at rate 1. The narrator walks at 1.32 m/s, so
+         * the clip runs at 1.32 / 0.33 = 4.0. That is a trot cadence, which is what a wolf
+         * keeping pace with a walking man does; the alternative is a walk clip that drags its
+         * paws, and Mostafa's rule is no sliding.
          */
-        const val ENTITY_WALK_RATE = 1.28f
+        const val ENTITY_WALK_RATE = 4.0f
 
         /**
          * The follow faces the way it walks; the ambush is turned toward the approach.
