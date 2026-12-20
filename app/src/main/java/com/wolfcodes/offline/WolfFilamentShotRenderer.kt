@@ -922,6 +922,29 @@ internal class WolfFilamentShotRenderer(
                         entityXNow, 0f, entityZNow, 1f
                     )
                 )
+                // Diagnostics for the animal that will not draw: is the root transformable, what
+                // does it hold after the set, and where is its first renderable's box?
+                if (frameIndex == 0 || frameIndex == 30) {
+                    val readBack = FloatArray(16)
+                    engine.transformManager.getTransform(root, readBack)
+                    val hasComponent = engine.transformManager.hasComponent(root)
+                    val first = asset.entities.firstOrNull {
+                        engine.renderableManager.getInstance(it) != 0
+                    } ?: 0
+                    val box = FloatArray(6)
+                    if (first != 0) {
+                        val ri = engine.renderableManager.getInstance(first)
+                        engine.renderableManager.getAxisAlignedBoundingBox(ri, box)
+                    }
+                    Log.i(
+                        TAG,
+                        "stage: entity diag frame=$frameIndex hasTransform=$hasComponent " +
+                            "set=(" + entityXNow + "," + entityZNow + ") " +
+                            "read=(" + readBack[12] + "," + readBack[13] + "," + readBack[14] + ") " +
+                            "aabb=(" + box[0] + "," + box[1] + "," + box[2] + "," +
+                            box[3] + "," + box[4] + "," + box[5] + ")"
+                    )
+                }
             }
         }
         val frameTimeNanos = frameIndex.toLong() * 1_000_000_000L / fps.toLong()

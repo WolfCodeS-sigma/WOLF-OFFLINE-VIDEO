@@ -1,9 +1,8 @@
 {
   "segments": [
-    2,
-    5
+    2
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 56: the animal's transform is applied after the animator (the animator was overwriting the armature root, which is why runs 54 and 55 drew the animal in frame on paper and absent on screen), and its light is built where the animal actually stands because this backend cannot move a light.",
-  "run": 56
+  "note": "run 57: diagnostics for the animal that will not draw - the root's transform component, the transform read back after the set, and the first renderable's bounding box at frames 0 and 30. Roof only.",
+  "run": 57
 }
