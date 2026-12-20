@@ -1,12 +1,8 @@
 {
   "segments": [
-    1,
-    2,
-    3,
-    4,
-    5
+    1
   ],
   "plan": "story/sequence-plan.json",
-  "note": "test sequence, run 26: the asset chain is rebuilt and verified before the push this time (8 primitives: body, trousers, shirt with 63 seam slivers removed, hair, eyes, brows, nose, mouth). The diagnostic run with the bare body showed no sliver at all, so the pale mark beside the forearm is the shirt - the next step is the armhole gap between the sleeve and the shirt's body. Five places, 72 frames each.",
-  "run": 26
+  "note": "diagnostic, run 27: segment 1 with the shirt primitive removed. The pale sliver beside the forearm survives every shirt fix, so this settles whether it is the shirt at all. Diagnostic asset only, reverted next run.",
+  "run": 27
 }
