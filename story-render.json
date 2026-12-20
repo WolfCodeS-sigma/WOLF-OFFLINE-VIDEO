@@ -1,10 +1,9 @@
 {
   "segments": [
     2,
-    4,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 55: the animal gets its own shadowless light. Run 54 drew both entity shots with the animal in frame and invisible - its near-black coat sits outside the key's cone at the 2.5 m standoff the separation rule now demands. The roof, the cellar (interior) and the street.",
-  "run": 55
+  "note": "run 56: the animal's transform is applied after the animator (the animator was overwriting the armature root, which is why runs 54 and 55 drew the animal in frame on paper and absent on screen), and its light is built where the animal actually stands because this backend cannot move a light.",
+  "run": 56
 }

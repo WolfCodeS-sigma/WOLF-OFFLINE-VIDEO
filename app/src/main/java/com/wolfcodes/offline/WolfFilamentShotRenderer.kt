@@ -867,28 +867,6 @@ internal class WolfFilamentShotRenderer(
                 }
                 entityXNow = ex
                 entityZNow = ez
-                val s = entityScale
-                // In the follow the animal faces the way it walks; in the ambush it is turned
-                // toward the side the narrator comes from, watching.
-                val yaw = if (follow) ENTITY_FOLLOW_YAW_RADIANS else ENTITY_YAW_RADIANS
-                val cos = kotlin.math.cos(yaw)
-                val sin = kotlin.math.sin(yaw)
-                engine.transformManager.setTransform(
-                    root,
-                    floatArrayOf(
-                        s * cos, 0f, -s * sin, 0f,
-                        0f, s, 0f, 0f,
-                        s * sin, 0f, s * cos, 0f,
-                        ex, 0f, ez, 1f
-                    )
-                )
-                // The animal's light rides with it, a little above and on the camera side.
-                engine.lightManager.setPosition(
-                    entityLightEntity,
-                    ex,
-                    1.4f,
-                    ez + ENTITY_LIGHT_FORWARD_METRES
-                )
                 val gap = bodyGap(ex, ez, figureXf, framing.figureZ.toFloat())
                 entityStaging.add(doubleArrayOf(ex.toDouble(), ez.toDouble(), gap.toDouble()))
                 val pathDistance = distanceToFigurePath(ex, ez)
@@ -918,6 +896,32 @@ internal class WolfFilamentShotRenderer(
                 } else 0f
                 animator.applyAnimation(clip, clipTime)
                 animator.updateBoneMatrices()
+            }
+        }
+        // The transform goes in AFTER the animator, not before it.
+        //
+        // gltfio's animator writes the armature root on every update, so a transform set earlier
+        // in the frame is overwritten by the clip and the animal is drawn wherever the clip's
+        // own root track puts it - which is the origin, off the mark and out of the shot. Runs
+        // 54 and 55 drew both entity shots with the animal in frame on paper and absent on the
+        // screen for exactly this reason.
+        entityAsset?.let { asset ->
+            val root = asset.root
+            if (root != 0) {
+                val follow = entityMotion == ENTITY_MOTION_FOLLOW
+                val s = entityScale
+                val yaw = if (follow) ENTITY_FOLLOW_YAW_RADIANS else ENTITY_YAW_RADIANS
+                val cos = kotlin.math.cos(yaw)
+                val sin = kotlin.math.sin(yaw)
+                engine.transformManager.setTransform(
+                    root,
+                    floatArrayOf(
+                        s * cos, 0f, -s * sin, 0f,
+                        0f, s, 0f, 0f,
+                        s * sin, 0f, s * cos, 0f,
+                        entityXNow, 0f, entityZNow, 1f
+                    )
+                )
             }
         }
         val frameTimeNanos = frameIndex.toLong() * 1_000_000_000L / fps.toLong()
@@ -1772,12 +1776,24 @@ internal class WolfFilamentShotRenderer(
         val animator = asset.instance.animator
         // The animal's own light. Built here, after the asset is known to exist, so a shot with
         // no animal pays nothing for it.
+        // Where the animal will actually be. A light cannot be moved after it is built on this
+        // backend - the renderer's own note on the key says so - so it is built on the animal's
+        // own mark: the fixed mark in the ambush, the middle of its path in the follow.
+        val animalX = if (entityMotion == ENTITY_MOTION_FOLLOW) {
+            (figureTravelStart + figureTravelStop) / 2f + entityLateralMetres
+        } else {
+            entityMarkX
+        }
+        val animalZ = if (entityMotion == ENTITY_MOTION_FOLLOW) {
+            framing.figureZ.toFloat() + entityDepthMetres
+        } else {
+            framing.figureZ.toFloat() + entityMarkZ
+        }
         val animalLight = entityManager.create()
         LightManager.Builder(LightManager.Type.POINT)
             .color(0.86f, 0.90f, 1.0f)
             .intensity(ENTITY_LIGHT_LUMENS)
-            .position(entityMarkX, 1.4f, (framing.figureZ + entityMarkZ).toFloat())
-            .falloff(ENTITY_LIGHT_FALLOFF)
+            .position(animalX, 1.4f, animalZ)
             .castShadows(false)
             .build(engine, animalLight)
         scene.addEntity(animalLight)
@@ -3073,8 +3089,12 @@ internal class WolfFilamentShotRenderer(
          * second key. Measured against the figure: 1,700 lux on a 0.5 albedo reads 85 luma, so
          * a 0.055 albedo needs about 7,000 lux for 40 - which is this lamp at 1.3 m.
          */
-        const val ENTITY_LIGHT_LUMENS = 150_000f
-        const val ENTITY_LIGHT_FALLOFF = 2.5f
+        const val ENTITY_LIGHT_LUMENS = 60_000f
+        /**
+         * Short enough to die before it reaches the narrator, who stands 2.2 m from the animal's
+         * path: the light is the animal's, not a second key on the scene.
+         */
+        const val ENTITY_LIGHT_FALLOFF = 1.8f
         const val ENTITY_LIGHT_FORWARD_METRES = 0.8f
 
         const val TAG = "WolfFilamentShot"
