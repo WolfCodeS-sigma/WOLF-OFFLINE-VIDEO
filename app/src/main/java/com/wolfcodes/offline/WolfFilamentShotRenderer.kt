@@ -917,41 +917,6 @@ internal class WolfFilamentShotRenderer(
                         entityXNow, 0f, entityZNow, 1f
                     )
                 )
-                // Diagnostics for the animal that will not draw: is the root transformable, what
-                // does it hold after the set, and where is its first renderable's box?
-                if (frameIndex == 0 || frameIndex == 30) {
-                    val readBack = FloatArray(16)
-                    engine.transformManager.getTransform(root, readBack)
-                    val hasComponent = engine.transformManager.hasComponent(root)
-                    // The biggest renderable in the asset, not the first one: the first is a
-                    // joint node with a centimetre box, which says nothing about where the
-                    // animal's own geometry is.
-                    var biggest = 0
-                    var biggestVolume = 0f
-                    val box = com.google.android.filament.Box()
-                    for (entity in asset.entities) {
-                        val ri = engine.renderableManager.getInstance(entity)
-                        if (ri == 0) continue
-                        engine.renderableManager.getAxisAlignedBoundingBox(ri, box)
-                        val volume = box.halfExtent[0] * box.halfExtent[1] * box.halfExtent[2]
-                        if (volume > biggestVolume) {
-                            biggestVolume = volume
-                            biggest = ri
-                        }
-                    }
-                    if (biggest != 0) {
-                        engine.renderableManager.getAxisAlignedBoundingBox(biggest, box)
-                    }
-                    Log.i(
-                        TAG,
-                        "stage: entity diag frame=$frameIndex hasTransform=$hasComponent " +
-                            "set=(" + entityXNow + "," + entityZNow + ") " +
-                            "read=(" + readBack[12] + "," + readBack[13] + "," + readBack[14] + ") " +
-                            "centre=(" + box.center[0] + "," + box.center[1] + "," + box.center[2] + ") " +
-                            "half=(" + box.halfExtent[0] + "," + box.halfExtent[1] + "," +
-                            box.halfExtent[2] + ")"
-                    )
-                }
             }
         }
         val frameTimeNanos = frameIndex.toLong() * 1_000_000_000L / fps.toLong()

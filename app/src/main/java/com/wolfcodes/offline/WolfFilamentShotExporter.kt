@@ -298,7 +298,17 @@ internal object WolfFilamentShotExporter {
                 spec.entityLateralMetres,
                 spec.entityDepthMetres,
                 spec.cameraMovement,
-                true,
+                // Staged once, at load, and never again (run 64).
+                //
+                // Setting the animal's transform on a frame does not move it on this backend:
+                // the transform reads back correct and the mesh stops being drawn (runs 54 to
+                // 63). Hanging it from an anchor entity of our own and moving the anchor does
+                // not solve it either - run 64 sat in the render step for 19 minutes against
+                // the 6 min 47 s the same step took in run 62, and was cancelled. Staging once
+                // at load is what run 62 measured as drawn: the animal stands on its mark for
+                // the whole shot, the idle clip plays, and the shot's own camera movement is
+                // what carries the approach.
+                false,
                 place
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
