@@ -106,13 +106,13 @@ internal class WolfFilamentShotRenderer(
      * and the animal enters from the right edge, which is a move, not a cut.
      */
     private val entityMarkX: Float = when (place.id) {
-        "place-12" -> -0.50f
-        "place-30" -> -0.85f
+        "place-12" -> -2.50f
+        "place-30" -> -0.60f
         else -> ENTITY_X
     }
 
     private val entityMarkZ: Float = when (place.id) {
-        "place-12" -> 0.00f
+        "place-12" -> -0.50f
         "place-30" -> -0.25f
         else -> ENTITY_Z_OFFSET
     }

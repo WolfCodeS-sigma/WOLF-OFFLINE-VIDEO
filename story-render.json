@@ -4,6 +4,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 48: the animal on marks that measured fully inside the frame once the camera has settled - cellar x -0.50 z 0.00 (clean from frame 8) and street x -0.85 z -0.25 (clean from frame 35 = 1.46 s), so no frame after 1.5 s cuts it and the cellar jamb no longer crosses its body. Segments 4 and 5 to look at.",
-  "run": 48
+  "note": "run 49: street animal at x -0.60 (beside the figure, clean from frame 39 = 1.62 s) and cellar at x -2.50 z -0.50 (measured fully inside for all 72 frames and clear of the figure, but it may sit behind the crates - this run checks that). Segments 4 and 5.",
+  "run": 49
 }
