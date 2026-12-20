@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 38 calibration sweep: MOONLIGHT_LUX = 980 lux (was 140), segment 5 (street) only, measuring the figure torso against the walls.",
-  "run": 38
+  "note": "run 39: street calibration, MOONLIGHT_LUX 330 lux (the sweep 280/560/980 all checked out the branch tip, so they measured one value: 980 lux, chest luma 117 and wall 122 - moonlight raises the figure and the wall together). 330 is the interpolated value for a chest around 50. Segment 5 only.",
+  "run": 39
 }
