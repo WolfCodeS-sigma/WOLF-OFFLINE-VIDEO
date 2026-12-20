@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 67: the street's wolf stands 2.2 m behind the narrator's plane instead of across his legs (body gap 1.08 m at the closest approach), it faces the side he ends on, the manifest now reports the mode that was actually applied, and the separation rule is the body gap. Rack focus from run 66 stays on. Street only.",
-  "run": 67
+  "note": "run 68: the street's wolf stands 0.15 m behind the narrator's plane instead of 0.25 m in front of it (the run-67 mark at -2.20 was behind the wall and drew nothing), so the narrator occludes it and then walks off it. The separation rule now guards the side that can actually break: in front of the plane the bodies may not touch. Street only.",
+  "run": 68
 }

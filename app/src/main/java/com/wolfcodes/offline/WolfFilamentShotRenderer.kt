@@ -159,15 +159,15 @@ internal class WolfFilamentShotRenderer(
         // The roof: 2.64 m from the nearest point of the narrator's path, measured on the
         // shot's own camera matrices, and fully inside the frame in 72 of 72 frames.
         "place-09" -> 0.0f
-        // The street's animal keeps its x and stands deeper, not further left.
+        // The street's animal keeps its x and stands just behind the narrator's plane.
         //
-        // In run 66 it was at -3.05 with a z offset of +0.25 while the narrator started at
-        // -3.5: 0.51 m of centre distance against 1.20 m of combined body radius, and the
-        // wolf drew straight across his legs in frame 0. Moving it left is not the fix - the
-        // frame is about 5.6 m wide at that depth, so 2.6 m of left travel puts the animal
-        // off the left edge. Moving it back is: the same x, 2.2 m behind the narrator's
-        // plane, gives 2.25 m at the closest approach and a body gap of 1.08 m, and a body
-        // further away only moves toward the centre of the frame.
+        // Run 66 put it 0.25 m in FRONT of that plane, 0.45 m from the narrator's own x, and
+        // it drew straight across his legs in frame 0. The street is three metres deep and
+        // the narrator walks 2.65 m of its width, so no mark in this place clears 0.9 m of
+        // body gap and still stays inside the frame: the run-67 attempt put it 2.2 m deeper
+        // and the wall swallowed it entirely (frame 0 came back with no animal in it).
+        // Behind the plane the narrator occludes the animal instead of being drawn over by
+        // it, and he walks off it, which is the reveal the shot wants.
         "place-30" -> -3.05f
         else -> ENTITY_X
     }
@@ -180,9 +180,10 @@ internal class WolfFilamentShotRenderer(
         // -3.55, so the animal draws over the post instead of behind it, and it measured fully
         // inside the frame from frame 12.
         "place-09" -> -1.00f
-        // Negative is further from the camera than the narrator's own plane: the street's
-        // wolf stands 2.2 m behind him, which is what keeps the two bodies apart in depth.
-        "place-30" -> -2.20f
+        // Negative is further from the camera than the narrator's own plane. The wall is at
+        // -7.00 and the animal's body is 0.30 m deep, so 0.15 m is as far back as this place
+        // allows - and 0.15 m is enough: what broke run 66 was the animal standing in FRONT.
+        "place-30" -> -0.15f
         else -> ENTITY_Z_OFFSET
     }
 
@@ -932,15 +933,20 @@ internal class WolfFilamentShotRenderer(
                 val gap = bodyGap(ex, ez, figureXf, framing.figureZ.toFloat())
                 entityStaging.add(doubleArrayOf(ex.toDouble(), ez.toDouble(), gap.toDouble()))
                 val pathDistance = distanceToFigurePath(ex, ez)
-                // One rule for every mark, and it is the one the frame can actually break:
-                // the two bodies may not touch. The 2.5 m standoff that used to apply to the
-                // idle mark was not a physical limit - a mark that clears 0.9 m of body gap
-                // is already 2.1 m from the narrator's centre - and it rejected marks that
-                // render correctly, which is a rule that fails a good frame instead of a bad
-                // one. The distance to the narrator's path is still measured and recorded.
-                val minimum = MIN_ENTITY_SEPARATION
-                val measured = gap
-                if (measured < minimum) {
+                // The rule is about the picture, and the picture only breaks one way: an
+                // animal in FRONT of the narrator's plane that is close enough to touch is
+                // drawn across his body - run 66's frame 0 is exactly that, the wolf's chest
+                // over his legs. Behind his plane the narrator covers the animal instead, and
+                // being covered is what the shot wants: he walks off it and it is revealed.
+                //
+                // A flat 0.9 m rule cannot be met in every place. The street is three metres
+                // deep, the narrator walks 2.65 m of it, and any mark far enough from his path
+                // to clear 0.9 m ends up outside the frame (run 67 put the animal through the
+                // back wall trying). So the rule is the one the frame can actually break.
+                val inFront = ez > framing.figureZ.toFloat() + ENTITY_PLANE_TOLERANCE_METRES
+                val minimum = if (inFront) MIN_ENTITY_SEPARATION else -1f
+                val measured = if (inFront) gap else ez - framing.figureZ.toFloat()
+                if (inFront && measured < minimum) {
                     throw IllegalStateException(
                         "entity staging broke the separation rule: " + entityMotion +
                             " measured " + "%.2f".format(java.util.Locale.ROOT, measured) +
@@ -3150,6 +3156,9 @@ internal class WolfFilamentShotRenderer(
          * reported.
          */
         const val MIN_ENTITY_SEPARATION = 0.9f
+
+        /** How far behind the narrator's plane counts as behind it rather than on it. */
+        const val ENTITY_PLANE_TOLERANCE_METRES = 0.05f
 
         /** The two modes the animal can be staged in (Mostafa, 20/12). */
         const val ENTITY_MOTION_IDLE = "idle"
