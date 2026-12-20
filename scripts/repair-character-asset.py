@@ -507,6 +507,12 @@ def tuck_sleeve_hems(gltf, binary, writer):
         if abs(centre[0]) < 0.15:
             continue
         inward = np.array([centre[0] - points[:, 0].mean() * 0.0, 0.0, 0.0])
+        # The hem ring itself is pulled 12% onto the arm as well: left at its authored radius it
+        # stands a centimetre proud of the skin and reads as a pale capsule hanging beside the
+        # forearm when the arm hangs down. The ring moves, the arm does not.
+        tightened = centre + (points - centre) * 0.88
+        position[loop] = tightened.astype(position.dtype)
+        points = tightened
         first_new = len(position)
         inner = points.copy()
         # Pull the rim towards the arm's axis and a centimetre up into the sleeve.
