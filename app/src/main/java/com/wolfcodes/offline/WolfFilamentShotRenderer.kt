@@ -1869,6 +1869,29 @@ internal class WolfFilamentShotRenderer(
                 )
             )
         }
+        // The animal's own light, built at its mark.
+        //
+        // Run 68 put the animal 0.15 m behind the narrator's plane, where the narrator covers
+        // it instead of it drawing across his body - but its legs went black. The key is aimed
+        // at the figure's chest and its falloff is measured from there, so a body standing
+        // deeper than the narrator falls out of it and the legs disappear into the floor. This
+        // is a punctual fill at the mark, no shadows (item 4's rule: one shadow-casting light
+        // only), on the subject channel so it touches the animal and not the room.
+        if (root != 0) {
+            val entityLight = entityManager.create()
+            LightManager.Builder(LightManager.Type.POINT)
+                .color(0.94f, 0.88f, 0.82f)
+                .intensity(ENTITY_LIGHT_LUMENS)
+                .position(entityMarkX, ENTITY_LIGHT_HEIGHT, (framing.figureZ + entityMarkZ).toFloat())
+                .falloff(ENTITY_LIGHT_RADIUS)
+                .castShadows(false)
+                .build(engine, entityLight)
+            scene.addEntity(entityLight)
+            setLightChannel(entityLight, SUBJECT_CHANNEL, true)
+            setLightChannel(entityLight, ROOM_CHANNEL, false)
+            lights += entityLight
+            Log.i(TAG, "stage: entity light built at " + entityMarkX + ", " + (framing.figureZ + entityMarkZ))
+        }
         val animator = asset.instance.animator
         entityAnimator = animator
         var idle = 0
@@ -3159,6 +3182,11 @@ internal class WolfFilamentShotRenderer(
 
         /** How far behind the narrator's plane counts as behind it rather than on it. */
         const val ENTITY_PLANE_TOLERANCE_METRES = 0.05f
+
+        /** The animal's own fill: no shadows, short radius, so it lifts the animal only. */
+        const val ENTITY_LIGHT_LUMENS = 42000f
+        const val ENTITY_LIGHT_HEIGHT = 1.10f
+        const val ENTITY_LIGHT_RADIUS = 2.20f
 
         /** The two modes the animal can be staged in (Mostafa, 20/12). */
         const val ENTITY_MOTION_IDLE = "idle"
