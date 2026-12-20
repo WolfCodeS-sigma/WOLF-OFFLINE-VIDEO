@@ -528,6 +528,20 @@ internal object WolfFilamentShotExporter {
                 "rgba max=$best at ($bestX,$bestY) bright=$bright " +
                 "y420 max=$bestY420 at ($bestX420,$bestYy420) map=$map"
         )
+        if (frame == 36) {
+            val digits = "0123456789abcdef"
+            for (y in top until bottom) {
+                val row = StringBuilder()
+                for (x in left until right) {
+                    val index = (y * width + x) * 4
+                    val luma = ((rgba.get(index).toInt() and 0xFF) +
+                        (rgba.get(index + 1).toInt() and 0xFF) +
+                        (rgba.get(index + 2).toInt() and 0xFF)) / 3
+                    row.append(digits[(luma / 16).coerceIn(0, 15)])
+                }
+                Log.i(TAG, "stage: fine frame 36 y=$y $row")
+            }
+        }
     }
 
     /** Writes one read-back frame to the app's own files, so the pixels can be looked at. */
