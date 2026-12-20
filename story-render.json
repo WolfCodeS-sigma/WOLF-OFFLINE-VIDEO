@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 65: the animal is staged once, at load, and the shot's own camera movement carries the approach - the only configuration measured as drawn (run 62). Per-frame staging and the anchor entity are both gone: run 64 sat 19 min in the render step against run 62's 6 min 47 s and was cancelled. Street only.",
-  "run": 65
+  "note": "run 66: item 20 landed - rack focus from 1.5 m to the entity over 22 frames with cocScale 0.6, and the manifest now carries the focus distance that reached the camera. Street only, animal staged once.",
+  "run": 66
 }
