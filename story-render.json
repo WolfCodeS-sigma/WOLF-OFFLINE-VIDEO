@@ -1,8 +1,12 @@
 {
   "segments": [
+    1,
+    2,
+    3,
+    4,
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 39: street calibration, MOONLIGHT_LUX 330 lux (the sweep 280/560/980 all checked out the branch tip, so they measured one value: 980 lux, chest luma 117 and wall 122 - moonlight raises the figure and the wall together). 330 is the interpolated value for a chest around 50. Segment 5 only.",
-  "run": 39
+  "note": "run 40: the delivery run. MOONLIGHT_LUX 330 (the figure torso reads 53.9 luma, inside the 45-60 band the parent asked for; the walls come to 56.1 with it, because moonlight lifts the figure and the wall by the same factor - measured at 140, 330 and 980 lux). The left foot is planted in the standing clip (ankle roll +5 degrees: left sole 0.0144 -> 0.0020 m, whole figure lowest vertex +0.0004). Five segments.",
+  "run": 40
 }
