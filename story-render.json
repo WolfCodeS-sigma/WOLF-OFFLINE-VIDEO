@@ -1,9 +1,12 @@
 {
   "segments": [
     1,
-    2
+    2,
+    3,
+    4,
+    5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 34: the standing pose's arms now hang at the sides (scripts/lower-stand-arms.py rotated the two upper-arm bones of WolfStand only; hands went from y=0.991 to 0.867/0.850). Segments 1 (house) and 2 (roof) render in parallel to prove the pale sliver beside the forearm is gone, with the read-back probe still logging the band.",
-  "run": 34
+  "note": "run 35: the delivery run. The standing pose's arms hang at the sides now, and the pale sliver beside the forearm is gone - proved on segments 1 and 2 in run 34 (the read-back probe went from rgba max 212 at (1363,544) to max 40 and 45 with zero bright pixels in the band, and the arm region of both frames is clean). Five segments, the shipped asset, the read-back probe left in the code until the parent says otherwise.",
+  "run": 35
 }
