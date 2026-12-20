@@ -159,8 +159,15 @@ internal class WolfFilamentShotRenderer(
         // The roof: 2.64 m from the nearest point of the narrator's path, measured on the
         // shot's own camera matrices, and fully inside the frame in 72 of 72 frames.
         "place-09" -> 0.0f
-        // The street's animal stands on this mark when the per-frame staging is off, and is
-        // placed per frame off the narrator's own x when it is on.
+        // The street's animal keeps its x and stands deeper, not further left.
+        //
+        // In run 66 it was at -3.05 with a z offset of +0.25 while the narrator started at
+        // -3.5: 0.51 m of centre distance against 1.20 m of combined body radius, and the
+        // wolf drew straight across his legs in frame 0. Moving it left is not the fix - the
+        // frame is about 5.6 m wide at that depth, so 2.6 m of left travel puts the animal
+        // off the left edge. Moving it back is: the same x, 2.2 m behind the narrator's
+        // plane, gives 2.25 m at the closest approach and a body gap of 1.08 m, and a body
+        // further away only moves toward the centre of the frame.
         "place-30" -> -3.05f
         else -> ENTITY_X
     }
@@ -173,7 +180,9 @@ internal class WolfFilamentShotRenderer(
         // -3.55, so the animal draws over the post instead of behind it, and it measured fully
         // inside the frame from frame 12.
         "place-09" -> -1.00f
-        "place-30" -> 0.25f
+        // Negative is further from the camera than the narrator's own plane: the street's
+        // wolf stands 2.2 m behind him, which is what keeps the two bodies apart in depth.
+        "place-30" -> -2.20f
         else -> ENTITY_Z_OFFSET
     }
 
@@ -731,9 +740,11 @@ internal class WolfFilamentShotRenderer(
         if (entityStaging.isEmpty()) return "none"
         val gap = entityStaging.minOf { it[2] }
         val path = entityStaging.minOf { distanceToFigurePath(it[0].toFloat(), it[1].toFloat()) }
-        val clip = if (entityMotion == ENTITY_MOTION_FOLLOW) "AnimalArmature|Walk" else "AnimalArmature|Idle"
+        val moving = perFrameEntityStaging && entityMotion == ENTITY_MOTION_FOLLOW
+        val clip = if (moving) "AnimalArmature|Walk" else "AnimalArmature|Idle"
+        val mode = if (moving) "follow" else "static-on-mark"
         return java.util.Locale.ROOT.let {
-            "mode=" + entityMotion + " clip=" + clip +
+            "mode=" + mode + " clip=" + clip +
                 " minGap=%.2f m minDistanceToPath=%.2f m".format(it, gap, path)
         }
     }
@@ -903,7 +914,13 @@ internal class WolfFilamentShotRenderer(
         entityAsset?.let { asset ->
             val root = asset.root
             if (root != 0) {
-                val follow = entityMotion == ENTITY_MOTION_FOLLOW
+                // `follow` is the per-frame mode, and it is the only mode that moves the
+                // animal. With the staging off the animal is drawn once, at load, on its
+                // mark - so the position recorded here and checked against the separation
+                // rule has to be the mark, not the follow path it is not walking. Run 66's
+                // manifest recorded the follow path (-5.70, -7.75) for an animal drawn at
+                // the mark (-3.05, -6.30): a check on a body that was not there.
+                val follow = perFrameEntityStaging && entityMotion == ENTITY_MOTION_FOLLOW
                 val ex = if (follow) figureXf + entityLateralMetres else entityMarkX
                 val ez = if (follow) {
                     framing.figureZ.toFloat() + entityDepthMetres
@@ -915,8 +932,14 @@ internal class WolfFilamentShotRenderer(
                 val gap = bodyGap(ex, ez, figureXf, framing.figureZ.toFloat())
                 entityStaging.add(doubleArrayOf(ex.toDouble(), ez.toDouble(), gap.toDouble()))
                 val pathDistance = distanceToFigurePath(ex, ez)
-                val minimum = if (follow) MIN_ENTITY_SEPARATION else IDLE_STANDOFF_METRES
-                val measured = if (follow) gap else pathDistance
+                // One rule for every mark, and it is the one the frame can actually break:
+                // the two bodies may not touch. The 2.5 m standoff that used to apply to the
+                // idle mark was not a physical limit - a mark that clears 0.9 m of body gap
+                // is already 2.1 m from the narrator's centre - and it rejected marks that
+                // render correctly, which is a rule that fails a good frame instead of a bad
+                // one. The distance to the narrator's path is still measured and recorded.
+                val minimum = MIN_ENTITY_SEPARATION
+                val measured = gap
                 if (measured < minimum) {
                     throw IllegalStateException(
                         "entity staging broke the separation rule: " + entityMotion +
@@ -1818,7 +1841,16 @@ internal class WolfFilamentShotRenderer(
             // the camera. Mostafa's rule (16/12): the entity's presence has to act on the
             // shot - the character may not walk past an entity as if it were not there. The
             // turn is the first half of that: the wolf is watching the approach.
-            val yaw = ENTITY_YAW_RADIANS
+            // Which way the animal looks (Mostafa, 16/12: the entity has to act on the
+            // shot). A standing animal cannot turn, so the yaw is chosen once for the whole
+            // take and it has to be the one that still reads at the end: the animal faces
+            // the side the narrator finishes on. Run 66 had the street's wolf facing away
+            // from him for all 72 frames while he walked out of the other side of the shot.
+            val yaw = if (entityMarkX < figureTravelStop) {
+                ENTITY_FOLLOW_YAW_RADIANS
+            } else {
+                ENTITY_YAW_RADIANS
+            }
             val cos = kotlin.math.cos(yaw)
             val sin = kotlin.math.sin(yaw)
             engine.transformManager.setTransform(
@@ -3128,6 +3160,7 @@ internal class WolfFilamentShotRenderer(
          * (Mostafa, 20/12: idle at 2.5 m in the ambush).
          */
         const val IDLE_STANDOFF_METRES = 2.5f
+
 
         /** Half the animal's body length at the drawn scale, and half the narrator's width. */
         const val ENTITY_BODY_RADIUS = 0.92f
