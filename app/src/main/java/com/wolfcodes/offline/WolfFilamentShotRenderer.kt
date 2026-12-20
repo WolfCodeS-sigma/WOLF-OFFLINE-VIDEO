@@ -85,6 +85,15 @@ internal class WolfFilamentShotRenderer(
      */
     private val cameraMovement: String = WolfPlaceFraming.MOVEMENT_PUSH_IN,
     /**
+     * Whether this shot's floor is a reflective PBR surface (item 18).
+     *
+     * The owner's rule is a material with Roughness 0.05-0.15 and a matching Metallic, with no
+     * Screen-Space Reflections. Filament 1.56 has no planar reflection without SSR, so the
+     * reveal this floor carries is the IBL's own reflection plus the shadow proxy under the
+     * animal - two of the three routes the owner named.
+     */
+    private val floorReflective: Boolean = false,
+    /**
      * Bisect switch for the animal that stopped drawing. With this false the renderer stages the
      * animal exactly the way the run that drew it did - the transform set once when the asset
      * loads, the idle clip only - so the two changes made since can be told apart from the rest
@@ -1134,11 +1143,15 @@ internal class WolfFilamentShotRenderer(
         val halfWidth = framing.halfWidth.toFloat()
         val halfDepth = framing.halfDepth.toFloat()
         val ceiling = framing.ceilingMeters.toFloat()
+        // Item 18: on a reflective shot the floor is a PBR surface in the owner's band -
+        // Roughness 0.10 (inside 0.05-0.15) with a Metallic that lets the IBL show in it.
+        val floorRoughness = if (floorReflective) REFLECTIVE_FLOOR_ROUGHNESS else framing.floorRoughness.toFloat()
+        val floorMetallic = if (floorReflective) REFLECTIVE_FLOOR_METALLIC else 0f
         addRenderable(
             boxMesh(0f, -0.05f, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f),
             floorColor,
-            framing.floorRoughness.toFloat(),
-            0f
+            floorRoughness,
+            floorMetallic
         )
         // The walls sit just outside the floor so their inner faces are what the camera sees.
         // The walls and the ceiling sit on the room's own light channel: the key lights the
@@ -1218,6 +1231,25 @@ internal class WolfFilamentShotRenderer(
                 place.floorKind == PlaceFloorKind.GRAVEL -> buildRuralProps(halfWidth, halfDepth, ceiling)
             place.category == PlaceCategory.ABANDONED_OR_DARK -> buildAbandonedProps(halfWidth, halfDepth)
             else -> buildInteriorProps(halfWidth, halfDepth, ceiling)
+        }
+        // Item 18's second half: the shadow proxy. A body that is not there yet still
+        // darkens the floor where it will stand, which is what the reflective surface shows
+        // before the reveal. It is a flat box on the floor at the animal's own mark, so it
+        // cannot disagree with where the animal later stands.
+        if (floorReflective && entityPayload != null) {
+            addRenderable(
+                boxMesh(
+                    entityMarkX,
+                    SHADOW_PROXY_HEIGHT,
+                    (framing.figureZ + entityMarkZ).toFloat(),
+                    SHADOW_PROXY_LENGTH,
+                    SHADOW_PROXY_THICKNESS,
+                    SHADOW_PROXY_WIDTH
+                ),
+                floatArrayOf(0.012f, 0.010f, 0.009f, 1f),
+                0.10f,
+                0.55f
+            )
         }
         buildSignatureProps(halfWidth, halfDepth)
         // Every box is declared by now, so the merged meshes are built here - once, before
@@ -3199,15 +3231,23 @@ internal class WolfFilamentShotRenderer(
         /** How far behind the narrator's plane counts as behind it rather than on it. */
         const val ENTITY_PLANE_TOLERANCE_METRES = 0.05f
 
+        /** Item 18: the reflective floor's PBR values, inside the owner's 0.05-0.15 band. */
+        const val REFLECTIVE_FLOOR_ROUGHNESS = 0.10f
+        const val REFLECTIVE_FLOOR_METALLIC = 0.65f
+        const val SHADOW_PROXY_LENGTH = 2.40f
+        const val SHADOW_PROXY_WIDTH = 0.90f
+        const val SHADOW_PROXY_THICKNESS = 0.012f
+        const val SHADOW_PROXY_HEIGHT = 0.008f
+
         /** The animal's own fill: no shadows, short radius, so it lifts the animal only. */
-        const val ENTITY_LIGHT_LUMENS = 26000f
+        const val ENTITY_LIGHT_LUMENS = 14000f
         const val ENTITY_LIGHT_HEIGHT = 1.75f
         const val ENTITY_LIGHT_RADIUS = 3.20f
         /** How far in front of the animal the lamp stands, on the camera side. */
         const val ENTITY_LIGHT_STANDOFF_METRES = 1.60f
         /** Degrees, the same unit the key's cone is given in. */
-        const val ENTITY_LIGHT_CONE_INNER = 28f
-        const val ENTITY_LIGHT_CONE_OUTER = 48f
+        const val ENTITY_LIGHT_CONE_INNER = 22f
+        const val ENTITY_LIGHT_CONE_OUTER = 34f
 
         /** The two modes the animal can be staged in (Mostafa, 20/12). */
         const val ENTITY_MOTION_IDLE = "idle"

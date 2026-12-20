@@ -67,7 +67,8 @@
       "entityScale": 0.35,
       "entityMotion": "follow",
       "entityLateral": -2.2,
-      "entityDepth": -1.2
+      "entityDepth": -1.2,
+      "floorReflective": true
     }
   ],
   "narration": false

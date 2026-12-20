@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 70: the animal's fill is a spot from the camera side instead of a point at its mark - the point sat 0.30 m from the back wall and put a glowing disc on it (run 69). Street only.",
-  "run": 70
+  "note": "run 71: item 18 - the street's floor is a reflective PBR surface (Roughness 0.10, Metallic 0.65) with a shadow proxy at the animal's mark, no SSR. The animal's spot is narrowed to 22/34 degrees at 14000 lumens so the wall wash from run 70 goes back down. Street only.",
+  "run": 71
 }
