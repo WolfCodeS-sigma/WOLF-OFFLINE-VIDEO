@@ -3,6 +3,6 @@
     1
   ],
   "plan": "story/sequence-plan.json",
-  "note": "diagnostic, run 29: the read-back frame itself is written out as a PNG at frames 30 and 36 (frame-probe-30.png, frame-probe-36.png) and the probe logs a coarse luma map of the sliver's own band, so the pre-encode pixels can be compared with the same frame decoded from the MP4. If the capsule is in the PNG it is the renderer; if only in the MP4 it is the encode path.",
-  "run": 29
+  "note": "diagnostic, run 30 (same probe as run 29, which failed to compile: a single-quoted Kotlin char literal): the read-back frame is written out as a PNG at frames 30 and 36 and the probe logs a coarse luma map of the sliver band, so the pre-encode pixels can be compared with the same frame decoded from the MP4.",
+  "run": 30
 }

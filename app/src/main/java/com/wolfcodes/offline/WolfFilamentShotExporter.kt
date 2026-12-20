@@ -519,7 +519,7 @@ internal object WolfFilamentShotExporter {
                 val luma = ((rgba.get(index).toInt() and 0xFF) +
                     (rgba.get(index + 1).toInt() and 0xFF) +
                     (rgba.get(index + 2).toInt() and 0xFF)) / 3
-                map.append('%02d'.format(luma / 10))
+                map.append(("%02d").format(luma / 10))
             }
         }
         Log.i(
