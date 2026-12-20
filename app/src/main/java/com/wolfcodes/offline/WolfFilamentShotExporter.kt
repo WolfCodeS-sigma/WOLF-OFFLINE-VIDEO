@@ -297,6 +297,7 @@ internal object WolfFilamentShotExporter {
                 spec.entityMotion,
                 spec.entityLateralMetres,
                 spec.entityDepthMetres,
+                spec.cameraMovement,
                 place
             )
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")

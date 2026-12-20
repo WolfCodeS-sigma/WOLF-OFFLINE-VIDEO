@@ -91,6 +91,23 @@ object WolfPlaceFraming {
     const val PUSH_IN_END_METRES = 3.0
 
     /**
+     * How the camera is allowed to move (Mostafa, 20/12, items 2 and 17 of the research pack).
+     *
+     * LOCKED holds the camera still for the anticipation and the build-up: a slow push on every
+     * shot is a camera that announces the scare, and the research's own reading is that the
+     * held frame is what makes the cut land. PUSH_IN is kept for the peak and the reveal.
+     * TRUCK_LATERAL slides the camera sideways with the look-at pinned to the same world point,
+     * which shows the real depth between a foreground barrier and the figure - a pan would
+     * rotate the whole frame and flatten it, which is exactly what the reference measures.
+     */
+    const val MOVEMENT_LOCKED = "LOCKED"
+    const val MOVEMENT_PUSH_IN = "PUSH_IN"
+    const val MOVEMENT_TRUCK_LATERAL = "TRUCK_LATERAL"
+
+    /** How far the camera slides in a lateral truck, in metres, and how it is eased. */
+    const val TRUCK_TRAVEL_METRES = 0.55
+
+    /**
      * How fast the figure actually walks, in metres per second.
      *
      * Measured from the clip itself, not guessed: the exported GLB's left ankle travels
@@ -268,7 +285,8 @@ object WolfPlaceFraming {
     fun cameraFor(
         place: PlaceParameters,
         progress: Double,
-        figureX: Double = 0.0
+        figureX: Double = 0.0,
+        movement: String = MOVEMENT_PUSH_IN
     ): Camera {
         val room = roomFor(place)
         val furthest = maxDistanceFor(place.radiusMeters)
@@ -277,20 +295,45 @@ object WolfPlaceFraming {
         // and says so in the log; nothing here invents a distance the map does not name.
         val start = minOf(PUSH_IN_START_METRES, furthest)
         val end = minOf(PUSH_IN_END_METRES, furthest)
-        val distance = start + (end - start) * progress.coerceIn(0.0, 1.0)
+        val eased = progress.coerceIn(0.0, 1.0)
+        // A locked shot does not push: it holds the distance the shot opens on. A lateral truck
+        // holds its distance too and moves sideways instead, so the depth between the near
+        // barrier and the figure changes on screen without the frame rotating.
+        val distance = when (movement) {
+            MOVEMENT_LOCKED, MOVEMENT_TRUCK_LATERAL -> start
+            else -> start + (end - start) * eased
+        }
         val fov = verticalFovFor(distance)
         val frameHeight = frameHeightAt(distance, fov)
         val halfWidth = frameWidthAt(distance, fov) / 2.0
         val eyeZ = room.figureZ + distance
         // The camera follows the figure part of the way, so the room sweeps past it instead
-        // of the figure walking on the spot in front of a still picture.
-        val eyeX = figureX * CAMERA_TRACK
+        // of the figure walking on the spot in front of a still picture. A locked shot keeps
+        // the follow - the figure would otherwise walk out of a frame that never moves - and
+        // only drops the push, which is the movement the note is about.
+        val track = CAMERA_TRACK
+        val truck = if (movement == MOVEMENT_TRUCK_LATERAL) {
+            // Eased so the slide starts and ends still: a linear truck reads as a dolly that
+            // is switched on and off.
+            val ease = eased * eased * (3.0 - 2.0 * eased)
+            TRUCK_TRAVEL_METRES * (ease - 0.5)
+        } else {
+            0.0
+        }
+        val eyeX = figureX * track + truck
+        // In a truck the look-at is pinned to the same world point for the whole shot, which is
+        // what makes the foreground move against the background. Everywhere else it sits left
+        // of the figure so the figure lands on the right third.
+        val lookAtX = if (movement == MOVEMENT_TRUCK_LATERAL) {
+            -LOOK_AT_LEFT_FRACTION * halfWidth
+        } else {
+            eyeX + (figureX - eyeX) - LOOK_AT_LEFT_FRACTION * halfWidth
+        }
         return Camera(
             eyeX = eyeX,
             eyeY = EYE_HEIGHT,
             eyeZ = eyeZ,
-            // Left of the figure, so the figure lands on the right third.
-            lookAtX = eyeX + (figureX - eyeX) - LOOK_AT_LEFT_FRACTION * halfWidth,
+            lookAtX = lookAtX,
             lookAtY = (FIGURE_FEET_FRACTION - 0.5) * frameHeight,
             lookAtZ = room.figureZ,
             distanceToFigure = distance,

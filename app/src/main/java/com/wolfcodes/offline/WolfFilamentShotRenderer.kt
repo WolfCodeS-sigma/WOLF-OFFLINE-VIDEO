@@ -79,6 +79,12 @@ internal class WolfFilamentShotRenderer(
     private val entityLateralMetres: Float = -2.20f,
     private val entityDepthMetres: Float = -1.20f,
     /**
+     * How the camera may move in this shot: locked, push-in, or a lateral truck
+     * (Mostafa, 20/12, items 2 and 17). The renderer only obeys; which shot gets which
+     * movement is the director's decision, carried in the plan.
+     */
+    private val cameraMovement: String = WolfPlaceFraming.MOVEMENT_PUSH_IN,
+    /**
      * The place this shot happens in. One builder reads its parameters (R-3.7): the room,
      * the floor material, the fog and the camera all come from the place, so a different
      * location is different data, never different code.
@@ -2482,7 +2488,12 @@ internal class WolfFilamentShotRenderer(
         // narrow place ends up tight, an open field puts the figure at two thirds.
         // The look-at sits to the left of the figure so it lands on the right third with its
         // shadow running into frame.
-        val solved = WolfPlaceFraming.cameraFor(place, progress.toDouble(), figureX)
+        val solved = WolfPlaceFraming.cameraFor(
+            place,
+            progress.toDouble(),
+            figureX,
+            cameraMovement
+        )
         camera.lookAt(
             solved.eyeX,
             solved.eyeY,
