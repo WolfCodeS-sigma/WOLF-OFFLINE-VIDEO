@@ -3,6 +3,6 @@
     1
   ],
   "plan": "story/sequence-plan.json",
-  "note": "diagnostic, run 33: run 32 proved the pale capsule is the character's far (left) hand drawn by wolf_skin. This run keeps the shipped asset and turns the rim light off for the shot, to see whether the far hand is only visible because the rim light picks it out. The probe reads the same band.",
+  "note": "run 33 not pushed: the sliver turned out to be the character's far (left) hand, lit while its arm stays in the torso's shadow, so a rim-light experiment would not answer anything. The plan and this file are back to the shipped asset and segment 1 until the pose/lighting decision comes back.",
   "run": 33
 }
