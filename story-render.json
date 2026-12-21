@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 88: the app main entry now calls WolfStoryFilmEngine (plan reader -> Filament exporter at 1920x1080/24 -> on-device assembler), the assembly moved out of the test into production code, the teaser copies both tracks, and the assembly job also runs the engine on a one-second plan.",
-  "run": 88
+  "note": "run 89: the effects bus is a shelf pair now, so 250-3000 Hz sits at -6.5 to -7.8 dB instead of -3.7 at the edges, the teaser carries both tracks, and the app main entry runs the same engine.",
+  "run": 89
 }
