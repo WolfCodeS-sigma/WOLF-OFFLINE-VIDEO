@@ -503,7 +503,7 @@
       "warmth": 0.15,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "attack",
+      "entityMotion": "walk",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
       "floorReflective": false,
@@ -522,7 +522,7 @@
       "warmth": 0.15,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "attack",
+      "entityMotion": "walk",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
       "floorReflective": false,
@@ -541,7 +541,7 @@
       "warmth": 0.15,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "attack",
+      "entityMotion": "walk",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
       "floorReflective": false,
@@ -552,5 +552,5 @@
   ],
   "locationsNote": "Each scene names the place its narration happens in, taken from what the text says happens there; the reason is stored with the scene so the choice is reviewable. The renderer builds every room from its place's parameters.",
   "note": "الفيلم الكامل: ٣٠ سيجمنت، ٦٨٧٦ فريم (٢٨٦ ثانية). البنود الـ٢٢ موزعة على الأفعال الثلاثة: الفصل الأول بلا كيان ودافي، الفصل الثاني انعكاس على الأرضية العاكسة (البند ١٨)، الفصل الثالث الجسم كامل وبارد. الكاميرا truck على أماكن الحواجز (١٧)، والوثيقة في ٢٢ (٨ و٢٢)، وإطار المراقبة في ٢٤–٢٧ (١٩).",
-  "entityMotionNote": "الذئب بيلعب كليب مبايت من مجسّمه: walk في ١٠–٢٣، idle في ٢٤–٢٧، attack في ٢٨–٣٠. قبل كده كان بيلعب Idle بس في كل لقطة لأن الـstaging لكل فريم متعطّل على الباك-إند ده (تشغيلات ٥٤–٦٤)."
+  "entityMotionNote": "الذئب بيلعب كليب مبايت من مجسّمه: walk في ١٠–٢٣ و٢٨–٣٠، idle في ٢٤–٢٧. الـattack اتجرب في تشغيل ٩٣ وطلع المجسّم برّه الكادر (بقايا بيضا على الأرضية)، فاتشال."
 }

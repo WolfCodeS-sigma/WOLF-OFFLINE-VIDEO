@@ -1,9 +1,8 @@
 {
   "segments": [
-    1,
     28
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 93 is the two-segment check again: the previous attempt named the gltfio Animator by the wrong package and could not compile. Same two shots - segment 1 on the shared narrator asset with the garment weights, segment 28 on the animal baked Attack clip.",
-  "run": 93
+  "note": "run 94: one segment, to see whether the animal Walk clip keeps it on its mark. The Attack clip in run 93 moved the model out of the shot.",
+  "run": 94
 }
