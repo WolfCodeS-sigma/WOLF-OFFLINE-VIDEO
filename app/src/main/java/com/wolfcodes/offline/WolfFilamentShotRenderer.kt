@@ -500,7 +500,7 @@ internal class WolfFilamentShotRenderer(
     /** The baked clip this shot plays on the animal (idle, walk, gallop or attack). */
     private var entityClipIndex: Int = 0
 
-    private fun findAnimation(animator: com.google.android.filament.utils.Animator, name: String): Int {
+    private fun findAnimation(animator: Animator, name: String): Int {
         for (index in 0 until animator.animationCount) {
             val candidate = animator.getAnimationName(index) ?: continue
             if (candidate.contains(name, ignoreCase = true)) return index

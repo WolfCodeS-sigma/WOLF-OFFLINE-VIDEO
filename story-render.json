@@ -4,6 +4,6 @@
     28
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 92 is a two-segment check: segment 1 now uses the same narrator asset as the other twenty-nine (the run asset was a different, naked model) with the garments carrying the body weights, and segment 28 plays the animal baked Attack clip instead of Idle.",
-  "run": 92
+  "note": "run 93 is the two-segment check again: the previous attempt named the gltfio Animator by the wrong package and could not compile. Same two shots - segment 1 on the shared narrator asset with the garment weights, segment 28 on the animal baked Attack clip.",
+  "run": 93
 }
