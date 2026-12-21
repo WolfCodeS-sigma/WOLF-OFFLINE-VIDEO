@@ -3328,7 +3328,7 @@ internal class WolfFilamentShotRenderer(
         const val THREAT_MARK_WIDTH = 0.35f
         const val THREAT_MARK_THICKNESS = 0.012f
         const val THREAT_MARK_HEIGHT = 0.006f
-        const val THREAT_MARK_STANDOFF_METRES = 0.55
+        const val THREAT_MARK_STANDOFF_METRES = 0.55f
 
         /** Item 13: how far the key and the fill move between warm and cold. */
         const val WARMTH_KEY_SHIFT = 0.10f

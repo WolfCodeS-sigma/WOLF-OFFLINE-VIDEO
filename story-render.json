@@ -3,6 +3,6 @@
     5
   ],
   "plan": "story/sequence-plan.json",
-  "note": "run 77: items 4 and 13 - a warm mark on the floor in front of the animal (a colour, not a light) and the shot graded cold through the key and the fill.",
-  "run": 77
+  "note": "run 78: same as run 77 - items 4 and 13 - after fixing the compile error (a Double constant added to a Float).",
+  "run": 78
 }
