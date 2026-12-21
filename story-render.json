@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 90: run 89 stopped at compile time on two type errors in the new production classes (a Float returned where a Double was declared, and a public object exposing the exporter internal ShotSpec). Both fixed; the same thirty segments.",
-  "run": 90
+  "note": "run 91: the assemble job read the pushed plan as an asset and threw FileNotFoundException; the plan reader now falls back to the file the CI pushes into the app directory. The thirty segments render again because the assembly needs them in its own run.",
+  "run": 91
 }

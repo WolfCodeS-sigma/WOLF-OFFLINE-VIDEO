@@ -1,6 +1,7 @@
 package com.wolfcodes.offline
 
 import android.content.Context
+import java.io.File
 import org.json.JSONObject
 
 /**
@@ -38,9 +39,17 @@ internal object WolfStoryFilmPlan {
     }
 
     fun read(context: Context, planAsset: String = DEFAULT_PLAN_ASSET): Plan {
-        val root = JSONObject(
+        // The app reads the plan from its assets. A run that pushes a plan onto the device - the
+        // CI assemble job does, so the same code assembles the film and a test sequence - names a
+        // file in the app's own directory instead, and that file is read when the asset is absent.
+        val text = runCatching {
             context.assets.open(planAsset).use { it.readBytes() }.toString(Charsets.UTF_8)
-        )
+        }.getOrElse {
+            val file = File(context.getExternalFilesDir(null) ?: context.filesDir, planAsset)
+            require(file.isFile) { "الخطة $planAsset مش في الأصول ولا في مجلد التطبيق" }
+            file.readText(Charsets.UTF_8)
+        }
+        val root = JSONObject(text)
         val fps = root.getInt("fps")
         val totalFrames = root.getInt("totalFrames")
         val aspectRatio = root.getString("aspectRatio")
