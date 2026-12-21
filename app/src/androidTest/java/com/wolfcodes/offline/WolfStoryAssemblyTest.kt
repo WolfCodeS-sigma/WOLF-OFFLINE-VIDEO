@@ -7,6 +7,7 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -72,10 +73,30 @@ class WolfStoryAssemblyTest {
         }
         assertTrue("the narration is missing at ${narration.absolutePath}", narration.exists())
         val mixedAudio = File(dir, "assembly-audio.m4a")
+        // The effects bed (items 7 and 11): the film's own SFX engine writes it for the film's
+        // own length, one scene per segment, and the mixer filters it through the SFX bus -
+        // 250 to 3000 Hz down by 7.5 dB, the 45 to 150 Hz horror band untouched - and leaves
+        // two and a half seconds of silence before the peak.
+        val effectsBed = File(dir, "sfx-bed.m4a")
+        runCatching {
+            val sceneTexts = (0 until segments.length()).map { index ->
+                segments.getJSONObject(index).optString("locationId", "place")
+            }
+            val sceneFrames = (0 until segments.length()).map { index ->
+                segments.getJSONObject(index).getInt("frames")
+            }
+            WolfSoundFxEngine.renderAac(
+                scenes = sceneTexts,
+                durationSeconds = (totalFrames / fps).coerceAtLeast(1),
+                output = effectsBed,
+                sceneFrameCounts = sceneFrames,
+                framesPerSecond = fps
+            )
+        }.onFailure { Log.w("WolfStoryAssembly", "the effects bed failed; the film keeps its voice", it) }
         WolfAudioMixer.mix(
             context = context,
             narrationUri = Uri.fromFile(narration),
-            effectsFile = null,
+            effectsFile = effectsBed.takeIf { it.isFile && it.length() > 0L },
             outputFile = mixedAudio,
             maxDurationUs = totalFrames * 1_000_000L / fps
         )

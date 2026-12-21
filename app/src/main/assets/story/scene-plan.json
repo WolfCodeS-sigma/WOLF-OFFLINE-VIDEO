@@ -9,9 +9,17 @@
       "index": 1,
       "scene": 1,
       "frames": 299,
-      "characterAsset": "character/wolf-character-walk.glb",
+      "characterAsset": "character/wolf-character-run.glb",
       "locationId": "place-15",
-      "locationReason": "الراوي رجع بيت ستّه في آخر الحارة، بابه خشب وسطوحه عالي"
+      "locationReason": "الراوي رجع بيت ستّه في آخر الحارة، بابه خشب وسطوحه عالي",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": true,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 2,
@@ -19,7 +27,15 @@
       "frames": 298,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-15",
-      "locationReason": "الراوي رجع بيت ستّه في آخر الحارة، بابه خشب وسطوحه عالي"
+      "locationReason": "الراوي رجع بيت ستّه في آخر الحارة، بابه خشب وسطوحه عالي",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 3,
@@ -27,7 +43,15 @@
       "frames": 226,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "نمت بدري وسمعت الخطوات فوق السطوح وهي في أوضة النوم"
+      "locationReason": "نمت بدري وسمعت الخطوات فوق السطوح وهي في أوضة النوم",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 4,
@@ -35,7 +59,15 @@
       "frames": 226,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "نمت بدري وسمعت الخطوات فوق السطوح وهي في أوضة النوم"
+      "locationReason": "نمت بدري وسمعت الخطوات فوق السطوح وهي في أوضة النوم",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 5,
@@ -43,7 +75,15 @@
       "frames": 225,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "نمت بدري وسمعت الخطوات فوق السطوح وهي في أوضة النوم"
+      "locationReason": "نمت بدري وسمعت الخطوات فوق السطوح وهي في أوضة النوم",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 6,
@@ -51,7 +91,15 @@
       "frames": 205,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-09",
-      "locationReason": "الصبح طلعت السطوح تدوّر على أثر"
+      "locationReason": "الصبح طلعت السطوح تدوّر على أثر",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 7,
@@ -59,7 +107,15 @@
       "frames": 205,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-09",
-      "locationReason": "الصبح طلعت السطوح تدوّر على أثر"
+      "locationReason": "الصبح طلعت السطوح تدوّر على أثر",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 8,
@@ -67,7 +123,15 @@
       "frames": 204,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-09",
-      "locationReason": "الصبح طلعت السطوح تدوّر على أثر"
+      "locationReason": "الصبح طلعت السطوح تدوّر على أثر",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 9,
@@ -75,7 +139,15 @@
       "frames": 207,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت رجع ووقف فوق أوضتها والخطوات بتقرب من الشباك"
+      "locationReason": "الصوت رجع ووقف فوق أوضتها والخطوات بتقرب من الشباك",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 10,
@@ -83,7 +155,18 @@
       "frames": 207,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت رجع ووقف فوق أوضتها والخطوات بتقرب من الشباك"
+      "locationReason": "الصوت رجع ووقف فوق أوضتها والخطوات بتقرب من الشباك",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": true,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 11,
@@ -91,7 +174,18 @@
       "frames": 207,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت رجع ووقف فوق أوضتها والخطوات بتقرب من الشباك"
+      "locationReason": "الصوت رجع ووقف فوق أوضتها والخطوات بتقرب من الشباك",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 12,
@@ -99,7 +193,18 @@
       "frames": 231,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-04",
-      "locationReason": "نزلت كلمت عمي في البيت"
+      "locationReason": "نزلت كلمت عمي في البيت",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 13,
@@ -107,7 +212,18 @@
       "frames": 230,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-04",
-      "locationReason": "نزلت كلمت عمي في البيت"
+      "locationReason": "نزلت كلمت عمي في البيت",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 14,
@@ -115,7 +231,18 @@
       "frames": 211,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "سابت النور مفتوح في الأوضة وسمعت الصوت تاني"
+      "locationReason": "سابت النور مفتوح في الأوضة وسمعت الصوت تاني",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 15,
@@ -123,7 +250,18 @@
       "frames": 210,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "سابت النور مفتوح في الأوضة وسمعت الصوت تاني"
+      "locationReason": "سابت النور مفتوح في الأوضة وسمعت الصوت تاني",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 16,
@@ -131,7 +269,18 @@
       "frames": 264,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها"
+      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 17,
@@ -139,7 +288,18 @@
       "frames": 264,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها"
+      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 18,
@@ -147,7 +307,18 @@
       "frames": 264,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها"
+      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 19,
@@ -155,7 +326,18 @@
       "frames": 264,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها"
+      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 20,
@@ -163,7 +345,18 @@
       "frames": 264,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-03",
-      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها"
+      "locationReason": "الصوت جاي من فوق قريب من الشباك وبينادي اسمها",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.5,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 21,
@@ -171,7 +364,18 @@
       "frames": 207,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-07",
-      "locationReason": "نزلت تجري على الباب في الطرقة"
+      "locationReason": "نزلت تجري على الباب في الطرقة",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": true,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 22,
@@ -179,7 +383,18 @@
       "frames": 207,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-07",
-      "locationReason": "نزلت تجري على الباب في الطرقة"
+      "locationReason": "نزلت تجري على الباب في الطرقة",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": true
     },
     {
       "index": 23,
@@ -187,7 +402,18 @@
       "frames": 207,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-07",
-      "locationReason": "نزلت تجري على الباب في الطرقة"
+      "locationReason": "نزلت تجري على الباب في الطرقة",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 24,
@@ -195,7 +421,18 @@
       "frames": 281,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-07",
-      "locationReason": "لفّيت وشافت المراية — لسه عند الباب"
+      "locationReason": "لفّيت وشافت المراية — لسه عند الباب",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": true,
+      "diegeticDocument": false
     },
     {
       "index": 25,
@@ -203,7 +440,18 @@
       "frames": 281,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-07",
-      "locationReason": "لفّيت وشافت المراية — لسه عند الباب"
+      "locationReason": "لفّيت وشافت المراية — لسه عند الباب",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": true,
+      "diegeticDocument": false
     },
     {
       "index": 26,
@@ -211,7 +459,18 @@
       "frames": 204,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-07",
-      "locationReason": "طلعت السلم والمية بتقطر من درجة لدرجة"
+      "locationReason": "طلعت السلم والمية بتقطر من درجة لدرجة",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": true,
+      "diegeticDocument": false
     },
     {
       "index": 27,
@@ -219,7 +478,18 @@
       "frames": 203,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-07",
-      "locationReason": "طلعت السلم والمية بتقطر من درجة لدرجة"
+      "locationReason": "طلعت السلم والمية بتقطر من درجة لدرجة",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": true,
+      "diegeticDocument": false
     },
     {
       "index": 28,
@@ -227,7 +497,18 @@
       "frames": 247,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-09",
-      "locationReason": "السطوح كان مليان ناس واقفين"
+      "locationReason": "السطوح كان مليان ناس واقفين",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 29,
@@ -235,7 +516,18 @@
       "frames": 247,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-09",
-      "locationReason": "السطوح كان مليان ناس واقفين"
+      "locationReason": "السطوح كان مليان ناس واقفين",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     },
     {
       "index": 30,
@@ -243,8 +535,20 @@
       "frames": 81,
       "characterAsset": "character/wolf-character-walk.glb",
       "locationId": "place-09",
-      "locationReason": "الوشوش كلها كانت وشها"
+      "locationReason": "الوشوش كلها كانت وشها",
+      "cameraMovement": "TRUCK_LATERAL",
+      "warmth": 0.15,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "idle",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false
     }
   ],
-  "locationsNote": "Each scene names the place its narration happens in, taken from what the text says happens there; the reason is stored with the scene so the choice is reviewable. The renderer builds every room from its place's parameters."
+  "locationsNote": "Each scene names the place its narration happens in, taken from what the text says happens there; the reason is stored with the scene so the choice is reviewable. The renderer builds every room from its place's parameters.",
+  "note": "الفيلم الكامل: ٣٠ سيجمنت، ٦٨٧٦ فريم (٢٨٦ ثانية). البنود الـ٢٢ موزعة على الأفعال الثلاثة: الفصل الأول بلا كيان ودافي، الفصل الثاني انعكاس على الأرضية العاكسة (البند ١٨)، الفصل الثالث الجسم كامل وبارد. الكاميرا truck على أماكن الحواجز (١٧)، والوثيقة في ٢٢ (٨ و٢٢)، وإطار المراقبة في ٢٤–٢٧ (١٩)."
 }

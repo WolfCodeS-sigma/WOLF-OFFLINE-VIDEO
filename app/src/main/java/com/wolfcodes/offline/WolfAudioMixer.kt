@@ -26,6 +26,10 @@ object WolfAudioMixer {
     private const val MIME = "audio/mp4a-latm"
     private const val CHUNK_SAMPLES = 2048
 
+    /** Item 7: where the silence sits, as a fraction of the film, and how long it lasts. */
+    private const val SILENCE_BEFORE_PEAK_FRACTION = 0.90
+    private const val SILENCE_BEFORE_PEAK_US = 2_500_000L
+
     internal fun noiseGateGain(voiceEnvelope: Double): Double {
         val amount = ((voiceEnvelope - 0.0008) / 0.0042).coerceIn(0.0, 1.0)
         return amount * amount * (3.0 - 2.0 * amount)
@@ -275,6 +279,18 @@ object WolfAudioMixer {
                     var previousVoiceInput = 0.0
                     var previousVoiceOutput = 0.0
                     var voiceEnvelope = 0.0
+                    // Item 11: the effects bus's own filter, state carried across chunks.
+                    val sfxCoefficients = WolfSfxBus.peaking(SAMPLE_RATE)
+                    var sfxX1 = 0.0
+                    var sfxX2 = 0.0
+                    var sfxY1 = 0.0
+                    var sfxY2 = 0.0
+                    // Item 7: the silence before the peak. The peak is the last tenth of the
+                    // film, and the two and a half seconds before it carry nothing at all -
+                    // no narration, no effects, no music, because there is no music anywhere
+                    // in this film.
+                    val silenceEndUs = (maxDurationUs * SILENCE_BEFORE_PEAK_FRACTION).toLong()
+                    val silenceStartUs = (silenceEndUs - SILENCE_BEFORE_PEAK_US).coerceAtLeast(0L)
                     while (offset < maxBytes) {
                         val count = minOf(voiceBuffer.size.toLong(), maxBytes - offset).toInt()
                         val aligned = count - count % 2
@@ -303,10 +319,25 @@ object WolfAudioMixer {
                             previousVoiceOutput = highPassedVoice
                             voiceEnvelope = maxOf(kotlin.math.abs(highPassedVoice), voiceEnvelope * 0.9992)
                             val cleanedVoice = highPassedVoice * noiseGateGain(voiceEnvelope)
-                            val sample = mixSample(
-                                cleanedVoice, e, narrationGain, effectsGain,
-                                effectsDuckingGain(voiceEnvelope)
-                            ).toInt()
+                            // The effects go through the bus filter: 250-3000 Hz down by
+                            // 7.5 dB, the 45-150 Hz horror band untouched.
+                            val sfxFiltered = sfxCoefficients.b0 * e +
+                                sfxCoefficients.b1 * sfxX1 + sfxCoefficients.b2 * sfxX2 -
+                                sfxCoefficients.a1 * sfxY1 - sfxCoefficients.a2 * sfxY2
+                            sfxX2 = sfxX1
+                            sfxX1 = e
+                            sfxY2 = sfxY1
+                            sfxY1 = sfxFiltered
+                            val sampleTimeUs = (offset + i * 2L) * 1_000_000L / (SAMPLE_RATE * 2L)
+                            val inSilence = sampleTimeUs in silenceStartUs until silenceEndUs
+                            val sample = if (inSilence) {
+                                0
+                            } else {
+                                mixSample(
+                                    cleanedVoice, sfxFiltered, narrationGain, effectsGain,
+                                    effectsDuckingGain(voiceEnvelope)
+                                ).toInt()
+                            }
                             bytes[i * 2] = sample.toByte()
                             bytes[i * 2 + 1] = (sample shr 8).toByte()
                         }
