@@ -340,8 +340,15 @@ object WolfPlaceFraming {
         // In a truck the look-at is pinned to the same world point for the whole shot, which is
         // what makes the foreground move against the background. Everywhere else it sits left
         // of the figure so the figure lands on the right third.
+        // The truck's pinned look-at is measured from the figure's own start, not from the
+        // room's centre. Pinned to the centre it put the figure on the left third for the
+        // opening frames of every trucked shot - run 83's segment 6 measured centreX 0.399
+        // against an accepted 0.50..0.86, and thirteen frames of it failed the gate. The point
+        // is still fixed for the whole shot, so the foreground still moves against the
+        // background; it is just fixed on the right place.
+        val truckLookAt = WolfPlaceFraming.figureXFor(place, 0.0) - LOOK_AT_LEFT_FRACTION * halfWidth
         val lookAtX = if (movement == MOVEMENT_TRUCK_LATERAL) {
-            -LOOK_AT_LEFT_FRACTION * halfWidth
+            truckLookAt
         } else {
             eyeX + (figureX - eyeX) - LOOK_AT_LEFT_FRACTION * halfWidth
         }

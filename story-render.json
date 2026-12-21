@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "الفيلم الكامل run 83: 30 سيجمنت، 6876 فريم، 286 ثانية، راوي + SFX، والبنود الـ22 موزعة على الأفعال الثلاثة. المشي ١.٤٠ م، الدولاب في الأوض الواسعة بس، والترابيزة ورا مستوى الراوي.",
-  "run": 83
+  "note": "run 84: the truck shots pinned their look-at to the room centre, which put the narrator on the left third for the opening frames (centreX 0.399 against 0.50..0.86). The look-at is now measured from his own start. All thirty segments.",
+  "run": 84
 }
