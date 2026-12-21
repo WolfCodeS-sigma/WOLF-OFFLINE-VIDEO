@@ -5,7 +5,6 @@ import android.media.MediaExtractor
 import android.media.MediaMetadataRetriever
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,72 +37,16 @@ class WolfStorySceneExportTest {
         // reads its own plan, so one test drives both without a second render path.
         val planAsset = arguments.getString("plan") ?: "story/scene-plan.json"
 
-        val plan = JSONObject(
-            context.assets.open(planAsset).use { it.readBytes() }
-                .toString(Charsets.UTF_8)
-        )
-        val fps = plan.getInt("fps")
-        val aspectRatio = plan.getString("aspectRatio")
-        val scenes = plan.getJSONArray("segments")
-        require(sceneIndex in 1..scenes.length()) {
-            "طلب مقطع $sceneIndex من خطة فيها ${scenes.length()} مقطع"
+        // The plan is read by the app's own reader, the same one MainActivity's run path uses,
+        // so a segment rendered here and a segment rendered by the app are the same shot.
+        val plan = WolfStoryFilmPlan.read(context, planAsset)
+        val fps = plan.fps
+        require(sceneIndex in 1..plan.segments.size) {
+            "طلب مقطع $sceneIndex من خطة فيها ${plan.segments.size} مقطع"
         }
-        val segment = scenes.getJSONObject(sceneIndex - 1)
-        val frames = segment.getInt("frames")
-        val characterAsset = segment.getString("characterAsset")
-        // The place is data: the renderer builds the room and the camera from it.
-        val locationId = segment.optString("locationId", WolfFilamentShotExporter.DEFAULT_LOCATION_ID)
-        // Who shares the room with the narrator is data too. The film plan carries no
-        // entity, so its shots render the narrator alone, exactly as before; a plan entry
-        // that names an entity asset gets one, and the renderer has carried that path since
-        // the probe. The test sequence is the first caller that uses it.
-        val entityAsset = segment.optString("entityAsset", "")
-        val entityScale = segment.optDouble("entityScale", 0.35).toFloat()
-        // What the animal does here (Mostafa, 20/12): the ambush holds it on a mark at a
-        // standoff, the follow walks it on a path that never crosses the narrator's.
-        val entityMotion = segment.optString("entityMotion", "idle")
-        val entityLateral = segment.optDouble("entityLateral", -2.20).toFloat()
-        val entityDepth = segment.optDouble("entityDepth", -1.20).toFloat()
-        val cameraMovement = segment.optString("cameraMovement", "PUSH_IN")
-        val floorReflective = segment.optBoolean("floorReflective", false)
-        val foregroundElement = segment.optBoolean("foregroundElement", false)
-        val surveillanceFrame = segment.optBoolean("surveillanceFrame", false)
-        val diegeticDocument = segment.optBoolean("diegeticDocument", false)
-        val warmth = segment.optDouble("warmth", 0.5).toFloat()
-        // The lines that belong to this slice of the scene, in the segment's own frames.
-        // A plan without narration (the test sequence) declares `subtitles: false` and
-        // carries no lines, because there is no voice to line them up with.
-        val textCues = if (segment.optBoolean("subtitles", true)) {
-            cuesForSegment(context, scenes, sceneIndex - 1, segment.optInt("scene", 1), frames)
-        } else {
-            emptyList()
-        }
-
-        val spec = WolfFilamentShotExporter.ShotSpec(
-            shotId = "STORY-S%02d".format(sceneIndex),
-            clipId = "STORY_CLIP_%02d".format(sceneIndex),
-            entityId = "entity-01",
-            seriesNumber = sceneIndex,
-            shotRevealLevel = 1,
-            cameraMovement = cameraMovement,
-            floorReflective = floorReflective,
-            foregroundElement = foregroundElement,
-            surveillanceFrame = surveillanceFrame,
-            diegeticDocument = diegeticDocument,
-            warmth = warmth,
-            durationMs = frames * 1000 / fps,
-            seed = 20261214L + sceneIndex,
-            aspectRatio = aspectRatio,
-            characterAsset = characterAsset,
-            frames = frames,
-            locationId = locationId,
-            textCues = textCues,
-            entityAsset = entityAsset,
-            entityScale = entityScale,
-            entityMotion = entityMotion,
-            entityLateralMetres = entityLateral,
-            entityDepthMetres = entityDepth
-        )
+        val segment = plan.segments[sceneIndex - 1]
+        val frames = segment.frames
+        val spec = segment.spec
 
         val outputDir = context.getExternalFilesDir(null) ?: context.filesDir
         outputDir.mkdirs()
@@ -139,14 +82,14 @@ class WolfStorySceneExportTest {
         report.appendLine("segment: $sceneIndex")
         report.appendLine("frames requested: $frames")
         report.appendLine("plan: $planAsset")
-        report.appendLine("character asset: $characterAsset")
-        report.appendLine("location: $locationId")
+        report.appendLine("character asset: ${spec.characterAsset}")
+        report.appendLine("location: ${spec.locationId}")
         report.appendLine(
-            "entity: " + if (entityAsset.isEmpty()) {
+            "entity: " + if (spec.entityAsset.isEmpty()) {
                 "none"
             } else {
-                "$entityAsset at scale $entityScale, motion=$entityMotion, " +
-                    "lateral=$entityLateral m, depth=$entityDepth m"
+                "${spec.entityAsset} at scale ${spec.entityScale}, motion=${spec.entityMotion}, " +
+                    "lateral=${spec.entityLateralMetres} m, depth=${spec.entityDepthMetres} m"
             }
         )
         // The lens and the framed figure height come from the place, so a segment that had
@@ -154,7 +97,7 @@ class WolfStorySceneExportTest {
         val catalog = WolfPlaceCatalogReader.parse(
             context.assets.open("story/places.json").use { it.readBytes().toString(Charsets.UTF_8) }
         )
-        val place = catalog.byId(locationId) ?: error("المكان $locationId مش في الكتالوج")
+        val place = catalog.byId(spec.locationId) ?: error("المكان ${spec.locationId} مش في الكتالوج")
         report.appendLine("framing: " + WolfPlaceFraming.describe(place, 1.0))
         report.appendLine("mp4: ${result.file.absolutePath}")
         report.appendLine("bytes: ${result.file.length()}")
@@ -235,47 +178,6 @@ class WolfStorySceneExportTest {
      * covers part of a scene, and it carries only the lines the narration says while it is on
      * screen.
      */
-    private fun cuesForSegment(
-        context: Context,
-        segments: org.json.JSONArray,
-        segmentIndex: Int,
-        sceneNumber: Int,
-        segmentFrames: Int
-    ): List<WolfHorrorTypographyEngine.Cue> {
-        val paragraphs = context.assets.open("story/story-ar.txt")
-            .use { it.readBytes().toString(Charsets.UTF_8) }
-            .split("\n")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-        val perScene = sortedMapOf<Int, Int>()
-        for (index in 0 until segments.length()) {
-            val record = segments.getJSONObject(index)
-            val scene = record.getInt("scene")
-            perScene[scene] = (perScene[scene] ?: 0) + record.getInt("frames")
-        }
-        val sceneFrames = perScene.values.toList()
-        if (paragraphs.size != sceneFrames.size) {
-            // Without a paragraph for every scene there is no honest timing, so no text is
-            // drawn rather than text on the wrong words.
-            return emptyList()
-        }
-        val plan = WolfStoryTextCues.plan(paragraphs, sceneFrames)
-        // How far into its scene this segment starts.
-        var startInScene = 0
-        for (index in 0 until segmentIndex) {
-            val record = segments.getJSONObject(index)
-            if (record.getInt("scene") == sceneNumber) startInScene += record.getInt("frames")
-        }
-        val sceneIndex = perScene.keys.toList().indexOf(sceneNumber)
-        if (sceneIndex < 0) return emptyList()
-        return WolfStoryTextCues.forSegment(
-            plan = plan,
-            sceneIndex = sceneIndex,
-            sceneFrames = sceneFrames,
-            segmentStartInScene = startInScene,
-            segmentFrames = segmentFrames
-        )
-    }
 
     private fun publishToDownloads(context: Context, file: File) {
         if (!file.exists()) return

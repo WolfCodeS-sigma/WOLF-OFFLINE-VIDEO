@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 87: segment 1 cleared the framing gate completely (0 of 299) with the solved lens, and then failed the floor check because the run clip has a real flight phase (26 of 299 frames, up to 0.155 m). The gate now demands contact in 60% of frames instead of all of them, which still catches a floating figure (24 of 26 off).",
-  "run": 87
+  "note": "run 88: the app main entry now calls WolfStoryFilmEngine (plan reader -> Filament exporter at 1920x1080/24 -> on-device assembler), the assembly moved out of the test into production code, the teaser copies both tracks, and the assembly job also runs the engine on a one-second plan.",
+  "run": 88
 }

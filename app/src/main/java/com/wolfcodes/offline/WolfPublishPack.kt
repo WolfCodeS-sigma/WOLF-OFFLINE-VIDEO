@@ -149,55 +149,88 @@ object WolfPublishPack {
      *
      * The samples are copied as they are, so the teaser's picture is bit-for-bit the film's,
      * and the only work is finding the keyframe at or before [startMillis] and stopping when
-     * the duration is up.
+     * the duration is up. Both tracks are copied: the teaser used to carry the picture alone,
+     * which threw away the narrator and the effects bed on the one clip that is meant to sell
+     * the film, and a social upload with no audio reads as a broken file.
      */
     fun teaser(video: File, output: File, startMillis: Long, durationMillis: Long = TEASER_MILLIS): Long {
         val extractor = MediaExtractor()
         extractor.setDataSource(video.absolutePath)
-        var trackIndex = -1
-        var format: MediaFormat? = null
+        var videoIndex = -1
+        var videoFormat: MediaFormat? = null
+        var audioIndex = -1
+        var audioFormat: MediaFormat? = null
         for (index in 0 until extractor.trackCount) {
             val candidate = extractor.getTrackFormat(index)
             val mime = candidate.getString(MediaFormat.KEY_MIME) ?: continue
-            if (mime.startsWith("video/")) {
-                trackIndex = index
-                format = candidate
-                break
+            if (videoIndex < 0 && mime.startsWith("video/")) {
+                videoIndex = index
+                videoFormat = candidate
+            } else if (audioIndex < 0 && mime.startsWith("audio/")) {
+                audioIndex = index
+                audioFormat = candidate
             }
         }
-        require(trackIndex >= 0 && format != null) { "لا يوجد مسار فيديو في الملف" }
-        extractor.selectTrack(trackIndex)
-        extractor.seekTo(startMillis * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        require(videoIndex >= 0 && videoFormat != null) { "لا يوجد مسار فيديو في الملف" }
+        if (output.exists()) output.delete()
         val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        val outTrack = muxer.addTrack(format!!)
+        val outVideo = muxer.addTrack(videoFormat!!)
+        val outAudio = if (audioFormat != null) muxer.addTrack(audioFormat) else -1
         muxer.start()
-        val bufferSize = format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(1 shl 20)
+        val bufferSize = maxOf(
+            videoFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE),
+            audioFormat?.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) ?: 0
+        ).coerceAtLeast(1 shl 20)
         val buffer = ByteBuffer.allocateDirect(bufferSize)
         val info = android.media.MediaCodec.BufferInfo()
-        val startedAt = extractor.sampleTime
-        var written = 0L
         var lastPresentation = 0L
-        while (true) {
-            val size = extractor.readSampleData(buffer, 0)
-            if (size < 0) break
-            val presentation = extractor.sampleTime
-            if (presentation - startedAt > durationMillis * 1000L) break
-            info.offset = 0
-            info.size = size
-            info.presentationTimeUs = (presentation - startedAt).coerceAtLeast(0L)
-            info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
-                android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
-            } else {
-                0
+        try {
+            extractor.selectTrack(videoIndex)
+            extractor.seekTo(startMillis * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val startedAt = extractor.sampleTime
+            while (true) {
+                val size = extractor.readSampleData(buffer, 0)
+                if (size < 0) break
+                val presentation = extractor.sampleTime
+                if (presentation - startedAt > durationMillis * 1000L) break
+                info.offset = 0
+                info.size = size
+                info.presentationTimeUs = (presentation - startedAt).coerceAtLeast(0L)
+                info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                    android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
+                } else {
+                    0
+                }
+                muxer.writeSampleData(outVideo, buffer, info)
+                lastPresentation = info.presentationTimeUs
+                extractor.advance()
             }
-            muxer.writeSampleData(outTrack, buffer, info)
-            lastPresentation = info.presentationTimeUs
-            written++
-            extractor.advance()
+            if (outAudio >= 0) {
+                extractor.unselectTrack(videoIndex)
+                extractor.selectTrack(audioIndex)
+                extractor.seekTo(startedAt, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                while (true) {
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    val presentation = extractor.sampleTime - startedAt
+                    if (presentation > durationMillis * 1000L) break
+                    info.offset = 0
+                    info.size = size
+                    info.presentationTimeUs = presentation.coerceAtLeast(0L)
+                    info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    muxer.writeSampleData(outAudio, buffer, info)
+                    extractor.advance()
+                }
+            }
+        } finally {
+            runCatching { muxer.stop() }
+            runCatching { muxer.release() }
+            extractor.release()
         }
-        runCatching { muxer.stop() }
-        muxer.release()
-        extractor.release()
         return lastPresentation / 1000L
     }
 

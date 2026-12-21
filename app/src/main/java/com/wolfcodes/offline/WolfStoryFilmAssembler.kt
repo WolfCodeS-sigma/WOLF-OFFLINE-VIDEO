@@ -1,0 +1,382 @@
+package com.wolfcodes.offline
+
+import android.content.ContentValues
+import android.content.Context
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.media.MediaMuxer
+import android.net.Uri
+import android.provider.MediaStore
+import java.io.File
+import java.nio.ByteBuffer
+
+/**
+ * Turns the plan's rendered segments into the delivered film and its publish pack.
+ *
+ * This was the body of the instrumentation test: the film could only be assembled by a test,
+ * which is why the app's own entry point never produced the delivered file. It is production
+ * code now, called by [WolfStoryFilmEngine] (the app's run path) and by the test that holds it
+ * to its numbers.
+ *
+ * Nothing outside the Android platform touches the delivered file: the join is MediaMuxer, the
+ * voice is the project's own mixer, the effects bed is the app's own SFX engine, and the covers
+ * and the teaser are cut from the film that was just written.
+ */
+object WolfStoryFilmAssembler {
+
+    data class Result(
+        val film: File,
+        val frames: Long,
+        val durationMs: Long,
+        val hasAudio: Boolean,
+        val report: File,
+        val packFiles: List<File>,
+        val teaserMillis: Long,
+        val subjectCentreX: Double
+    )
+
+    fun assemble(
+        context: Context,
+        dir: File,
+        plan: WolfStoryFilmPlan.Plan,
+        segmentFiles: List<File>,
+        output: File,
+        narration: File?,
+        publishToDownloads: Boolean = false,
+        onProgress: ((String) -> Unit)? = null
+    ): Result {
+        require(segmentFiles.isNotEmpty()) { "مفيش مقاطع مجمّعة" }
+        segmentFiles.forEach { require(it.isFile && it.length() > 0L) { "المقطع ${it.name} مش موجود" } }
+        val fps = plan.fps
+        require(fps > 0) { "معدل الإطارات غير صالح" }
+
+        val mixedAudio = if (narration != null && narration.isFile) {
+            onProgress?.invoke("تجهيز الصوت")
+            mixAudio(context, dir, plan, narration)
+        } else {
+            null
+        }
+
+        onProgress?.invoke("تجميع الفيلم")
+        if (output.exists()) output.delete()
+        val writtenFrames = if (mixedAudio == null) {
+            joinVideoOnly(dir, segmentFiles, fps, plan.totalFrames, output)
+        } else {
+            joinWithAudio(segmentFiles, mixedAudio, fps, output)
+        }
+
+        val retriever = MediaMetadataRetriever()
+        retriever.setDataSource(output.absolutePath)
+        val durationMs = retriever
+            .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            ?.toLongOrNull() ?: 0L
+        val hasAudio = retriever
+            .extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
+        retriever.release()
+
+        val report = File(dir, "assembly-report.txt")
+        report.writeText(
+            "segments: ${segmentFiles.size}\n" +
+                "frames: $writtenFrames\n" +
+                "expected frames: ${plan.totalFrames}\n" +
+                "duration: ${durationMs}ms\n" +
+                "fps: $fps\n" +
+                "audio track: $hasAudio\n" +
+                "output: ${output.absolutePath}\n",
+            Charsets.UTF_8
+        )
+
+        onProgress?.invoke("حزمة النشر")
+        val pack = buildPublishPack(context, dir, output, durationMs, publishToDownloads)
+        if (publishToDownloads) {
+            publish(context, output)
+            publish(context, report)
+        }
+        return Result(
+            film = output,
+            frames = writtenFrames,
+            durationMs = durationMs,
+            hasAudio = hasAudio,
+            report = report,
+            packFiles = pack.first,
+            teaserMillis = pack.second,
+            subjectCentreX = pack.third
+        )
+    }
+
+    /**
+     * The voice, the effects bed and the bus filter.
+     *
+     * The bed is written for the film's own length, one scene per segment, and the mixer takes
+     * it through the SFX bus: 250 to 3000 Hz down by 7.5 dB, the 45 to 150 Hz band untouched,
+     * and two and a half seconds of silence before the peak (items 7 and 11).
+     */
+    private fun mixAudio(
+        context: Context,
+        dir: File,
+        plan: WolfStoryFilmPlan.Plan,
+        narration: File
+    ): File {
+        val effectsBed = File(dir, "sfx-bed.m4a")
+        runCatching {
+            WolfSoundFxEngine.renderAac(
+                scenes = plan.segments.map { it.spec.locationId },
+                durationSeconds = plan.durationSeconds.coerceAtLeast(1),
+                output = effectsBed,
+                sceneFrameCounts = plan.segments.map { it.frames },
+                framesPerSecond = plan.fps
+            )
+        }.onFailure {
+            android.util.Log.w("WolfStoryAssembly", "the effects bed failed; the film keeps its voice", it)
+        }
+        val mixed = File(dir, "assembly-audio.m4a")
+        if (mixed.exists()) mixed.delete()
+        WolfAudioMixer.mix(
+            context = context,
+            narrationUri = Uri.fromFile(narration),
+            effectsFile = effectsBed.takeIf { it.isFile && it.length() > 0L },
+            outputFile = mixed,
+            maxDurationUs = plan.totalFrames * 1_000_000L / plan.fps
+        )
+        check(mixed.isFile && mixed.length() > 0L) { "المازج ما طلّعش صوت" }
+        return mixed
+    }
+
+    /** One video track from every segment, plus the mixed audio track. */
+    private fun joinWithAudio(
+        segmentFiles: List<File>,
+        mixedAudio: File,
+        fps: Int,
+        output: File
+    ): Long {
+        val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        val buffer = ByteBuffer.allocateDirect(2 * 1024 * 1024)
+        val info = MediaCodec.BufferInfo()
+        var writtenFrames = 0L
+        val audioExtractor = MediaExtractor()
+        audioExtractor.setDataSource(mixedAudio.absolutePath)
+        val audioInputTrack = firstTrack(audioExtractor, "audio/")
+            ?: error("الصوت الممزوج مفيهوش مسار صوت")
+        audioExtractor.selectTrack(audioInputTrack)
+        try {
+            val firstExtractor = MediaExtractor()
+            firstExtractor.setDataSource(segmentFiles.first().absolutePath)
+            val firstVideoTrack = firstTrack(firstExtractor, "video/")
+                ?: error("${segmentFiles.first().name} مفيهوش مسار فيديو")
+            val videoFormat = firstExtractor.getTrackFormat(firstVideoTrack)
+            firstExtractor.release()
+            val videoTrack = muxer.addTrack(videoFormat)
+            val audioTrack = muxer.addTrack(audioExtractor.getTrackFormat(audioInputTrack))
+            muxer.start()
+
+            var startUs = 0L
+            for (file in segmentFiles) {
+                val extractor = MediaExtractor()
+                extractor.setDataSource(file.absolutePath)
+                val track = firstTrack(extractor, "video/") ?: error("${file.name} مفيهوش مسار فيديو")
+                extractor.selectTrack(track)
+                var lastUs = startUs
+                while (true) {
+                    buffer.clear()
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    info.offset = 0
+                    info.size = size
+                    info.presentationTimeUs = startUs + extractor.sampleTime
+                    info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    muxer.writeSampleData(videoTrack, buffer, info)
+                    lastUs = info.presentationTimeUs
+                    writtenFrames++
+                    extractor.advance()
+                }
+                // The next segment starts one frame after this one's last sample, so the join
+                // never repeats or drops a frame.
+                startUs = lastUs + 1_000_000L / fps
+                extractor.release()
+            }
+
+            var audioSamples = 0L
+            while (true) {
+                buffer.clear()
+                val size = audioExtractor.readSampleData(buffer, 0)
+                if (size < 0) break
+                info.offset = 0
+                info.size = size
+                info.presentationTimeUs = audioExtractor.sampleTime
+                info.flags = if (audioExtractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                    MediaCodec.BUFFER_FLAG_KEY_FRAME
+                } else {
+                    0
+                }
+                muxer.writeSampleData(audioTrack, buffer, info)
+                audioSamples++
+                audioExtractor.advance()
+            }
+            check(audioSamples > 0L) { "مفيش عينات صوت اتكتبت" }
+        } finally {
+            runCatching { muxer.stop() }
+            runCatching { muxer.release() }
+            audioExtractor.release()
+        }
+        return writtenFrames
+    }
+
+    /**
+     * The pictures joined, then the app's own silent AAC track on the result.
+     *
+     * A plan without narration has no voice to mux; the delivered file still carries both
+     * tracks, exactly as R-11.1 asks.
+     */
+    private fun joinVideoOnly(
+        dir: File,
+        segmentFiles: List<File>,
+        fps: Int,
+        totalFrames: Int,
+        output: File
+    ): Long {
+        val videoOnly = File(dir, "sequence-video-only.mp4")
+        if (videoOnly.exists()) videoOnly.delete()
+        val muxer = MediaMuxer(videoOnly.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        val buffer = ByteBuffer.allocateDirect(2 * 1024 * 1024)
+        val info = MediaCodec.BufferInfo()
+        var writtenFrames = 0L
+        try {
+            val firstExtractor = MediaExtractor()
+            firstExtractor.setDataSource(segmentFiles.first().absolutePath)
+            val firstTrack = firstTrack(firstExtractor, "video/")
+                ?: error("${segmentFiles.first().name} مفيهوش مسار فيديو")
+            val videoFormat = firstExtractor.getTrackFormat(firstTrack)
+            firstExtractor.release()
+            val videoTrack = muxer.addTrack(videoFormat)
+            muxer.start()
+            var startUs = 0L
+            for (file in segmentFiles) {
+                val extractor = MediaExtractor()
+                extractor.setDataSource(file.absolutePath)
+                val track = firstTrack(extractor, "video/") ?: error("${file.name} مفيهوش مسار فيديو")
+                extractor.selectTrack(track)
+                var lastUs = startUs
+                while (true) {
+                    buffer.clear()
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    info.offset = 0
+                    info.size = size
+                    info.presentationTimeUs = startUs + extractor.sampleTime
+                    info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    muxer.writeSampleData(videoTrack, buffer, info)
+                    lastUs = info.presentationTimeUs
+                    writtenFrames++
+                    extractor.advance()
+                }
+                startUs = lastUs + 1_000_000L / fps
+                extractor.release()
+            }
+        } finally {
+            runCatching { muxer.stop() }
+            runCatching { muxer.release() }
+        }
+        val expectedMs = (totalFrames * 1000L / fps).toInt()
+        WolfSilentAudioTrack.addSilence(videoOnly, output, expectedMs)
+        videoOnly.delete()
+        return writtenFrames
+    }
+
+    /**
+     * The publish pack (items 10, 12 and 16): two covers, a 15-second teaser and the text.
+     *
+     * It is built from the film that was just written, so the pack and the film can never
+     * disagree, and the teaser is a stream copy - no frame of the film is re-rendered.
+     */
+    private fun buildPublishPack(
+        context: Context,
+        dir: File,
+        film: File,
+        durationMs: Long,
+        publishFiles: Boolean
+    ): Triple<List<File>, Long, Double> {
+        // The peak is where the film is tensest, which is the last quarter of it: the grade's
+        // own peak window starts at 72%, so the teaser starts there and the covers are taken
+        // from inside it.
+        val peakMillis = (durationMs * 0.72).toLong().coerceAtLeast(0L)
+        val coverFrame = WolfPublishPack.frameAt(film, (peakMillis + 1500L).coerceAtMost(durationMs - 1000L))
+            ?: WolfPublishPack.frameAt(film, peakMillis)
+        if (coverFrame == null) return Triple(emptyList(), 0L, 0.0)
+        val landscape = WolfPublishPack.landscapeCover(coverFrame)
+        File(dir, "cover_landscape.png").outputStream().use { out ->
+            landscape.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
+        if (landscape !== coverFrame) landscape.recycle()
+        val subject = WolfPublishPack.subjectCentreFraction(coverFrame)
+        val vertical = WolfPublishPack.verticalCover(coverFrame, subject)
+        File(dir, "cover_vertical.png").outputStream().use { out ->
+            vertical.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+        }
+        vertical.recycle()
+        coverFrame.recycle()
+        val teaser = File(dir, "teaser_15s.mp4")
+        if (teaser.exists()) teaser.delete()
+        val teaserMillis = WolfPublishPack.teaser(film, teaser, peakMillis)
+        File(dir, "publish_pack.txt").writeText(
+            WolfPublishPack.packText(
+                title = "اللي واقف في آخر الطريق",
+                durationSeconds = (durationMs / 1000L).toInt(),
+                placeName = "شارع ٧ م",
+                horrorType = "رعب الكيان"
+            ) + "\nsubject centre X: %.3f\nteaser: %d ms from %d ms\n".format(
+                subject, teaserMillis, peakMillis
+            ),
+            Charsets.UTF_8
+        )
+        val files = listOf(
+            File(dir, "cover_landscape.png"),
+            File(dir, "cover_vertical.png"),
+            teaser,
+            File(dir, "publish_pack.txt")
+        )
+        if (publishFiles) files.forEach { publish(context, it) }
+        return Triple(files, teaserMillis, subject)
+    }
+
+    /** Connected tests uninstall the app when the run ends, so the CI pulls files from here. */
+    private fun publish(context: Context, file: File) {
+        if (!file.exists() || file.length() == 0L) return
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(
+                    MediaStore.MediaColumns.MIME_TYPE,
+                    when (file.extension.lowercase()) {
+                        "mp4" -> "video/mp4"
+                        "png" -> "image/png"
+                        else -> "text/plain"
+                    }
+                )
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/WolfStory")
+            }
+            val uri = context.contentResolver.insert(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                values
+            ) ?: return
+            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                file.inputStream().use { it.copyTo(stream) }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun firstTrack(extractor: MediaExtractor, mimePrefix: String): Int? =
+        (0 until extractor.trackCount).firstOrNull {
+            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith(mimePrefix) == true
+        }
+}
