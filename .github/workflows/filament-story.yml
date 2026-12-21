@@ -52,7 +52,10 @@ jobs:
       WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
     strategy:
       fail-fast: false
-      max-parallel: 30
+      # Thirty jobs started together all asked Maven Central for the same artifacts at the same
+      # second and were answered 429; run 83 lost nine segments and run 84 lost two. Ten at a
+      # time still fills the runner pool and no longer trips the limit.
+      max-parallel: 10
       matrix:
         segment: ${{ fromJSON(needs.prepare.outputs.segments) }}
     steps:

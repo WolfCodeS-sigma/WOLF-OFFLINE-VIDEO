@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 84: the truck shots pinned their look-at to the room centre, which put the narrator on the left third for the opening frames (centreX 0.399 against 0.50..0.86). The look-at is now measured from his own start. All thirty segments.",
-  "run": 84
+  "note": "run 85: the truck now tracks the figure instead of pinning the look-at to a point in the room (run 83 opened on the left third at 0.399, run 84 drifted to 0.912). Maven Central mirror first, max-parallel 10, so the matrix stops answering 429.",
+  "run": 85
 }

@@ -337,21 +337,18 @@ object WolfPlaceFraming {
             0.0
         }
         val eyeX = figureX * track + truck
-        // In a truck the look-at is pinned to the same world point for the whole shot, which is
-        // what makes the foreground move against the background. Everywhere else it sits left
-        // of the figure so the figure lands on the right third.
-        // The truck's pinned look-at is measured from the figure's own start, not from the
-        // room's centre. Pinned to the centre it put the figure on the left third for the
-        // opening frames of every trucked shot - run 83's segment 6 measured centreX 0.399
-        // against an accepted 0.50..0.86, and thirteen frames of it failed the gate. The point
-        // is still fixed for the whole shot, so the foreground still moves against the
-        // background; it is just fixed on the right place.
-        val truckLookAt = WolfPlaceFraming.figureXFor(place, 0.0) - LOOK_AT_LEFT_FRACTION * halfWidth
-        val lookAtX = if (movement == MOVEMENT_TRUCK_LATERAL) {
-            truckLookAt
-        } else {
-            eyeX + (figureX - eyeX) - LOOK_AT_LEFT_FRACTION * halfWidth
-        }
+        // The look-at sits left of the figure so the figure lands on the right third, and it
+        // travels with him: what stays fixed is his place in the frame, not a point in the room.
+        // A look-at pinned to the room was tried twice and measured wrong both times. Pinned to
+        // the room's centre (run 83) the trucked shots opened with the figure on the left third -
+        // segment 6 read centreX 0.399 against an accepted 0.50..0.86 and failed thirteen frames.
+        // Pinned to his own starting point (run 84) the whole shot drifted the other way - the
+        // same segment read 0.870 at frame 24 and 0.912 by frame 28, and 181 of its 205 frames
+        // failed, because a 0.55 m truck across the frame moves him further than the bound's
+        // 0.36 of width allows. Tracking him holds the composition the pushed shots already pass
+        // with, and the truck still translates the camera, so the near foreground still sweeps
+        // against the room.
+        val lookAtX = figureX - LOOK_AT_LEFT_FRACTION * halfWidth
         // The shake is the peak's, not the shot's: it only exists inside the same window as
         // the push, it is deterministic (two sines at different rates, so no two frames repeat
         // the same offset), and its amplitude is small enough to read as a held camera rather
