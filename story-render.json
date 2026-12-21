@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 85: the truck now tracks the figure instead of pinning the look-at to a point in the room (run 83 opened on the left third at 0.399, run 84 drifted to 0.912). Maven Central mirror first, max-parallel 10, so the matrix stops answering 429.",
-  "run": 85
+  "note": "run 86: the lens is solved at the distance each shot opens on and narrowed so the rendered silhouette clears R-7.6 (segment 1, the only run-clip shot, measured 0.382 at the 50 degree lens). Deep rooms go from 50 to 43.6 degrees; closer rooms keep their lens.",
+  "run": 86
 }

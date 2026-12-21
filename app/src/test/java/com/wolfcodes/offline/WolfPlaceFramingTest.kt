@@ -27,17 +27,24 @@ class WolfPlaceFramingTest {
     @Test
     fun theReferenceShotKeepsItsCamera() {
         // The framing the map names: R-7.2 puts PUSH_IN at 4.0 m down to 3.0 m, and R-7.3
-        // puts the lens at 50 degrees. صالة (place-04, 3.6 m radius) is deep enough for both
-        // ends, so it takes those numbers exactly rather than a solved distance.
+        // puts the reference lens at 50 degrees. صالة (place-04, 3.6 m radius) is deep enough
+        // for both ends, so it takes the distances exactly rather than a solved one.
+        //
+        // The lens is the one number that moved, and the map's 21/12 entry records why: at 4 m
+        // the 50 degree lens framed the model at 0.447 of the frame, but the *rendered* walking
+        // figure measured 0.382 of it (segment 1, the run clip, measured 0.382 to 0.399) and
+        // R-7.6's floor is 0.40. The lens is now solved so the model is framed at
+        // MIN_FRAMED_FIGURE_FRACTION, which measures about 0.44 on the rendered silhouette.
         val hall = catalog().byId("place-04") ?: error("place-04 (صالة) is missing")
         val start = WolfPlaceFraming.cameraFor(hall, 0.0)
         val end = WolfPlaceFraming.cameraFor(hall, 1.0)
         assertEquals(4.0, start.distanceToFigure, 0.05)
         assertEquals(3.0, end.distanceToFigure, 0.05)
-        assertEquals(50.0, start.verticalFovDegrees, 0.001)
-        // 1.666 m of figure in a 2 * 4 * tan(25) = 3.73 m frame, then a 2.80 m frame.
-        assertEquals(0.447, start.figureFraction, 0.02)
-        assertEquals(0.595, end.figureFraction, 0.02)
+        assertEquals(43.6, start.verticalFovDegrees, 0.2)
+        // 1.666 m of figure in a 2 * 4 * tan(21.8) = 3.20 m frame, then a 2.40 m frame.
+        assertEquals(0.520, start.figureFraction, 0.01)
+        assertEquals(0.693, end.figureFraction, 0.01)
+        assertEquals(start.verticalFovDegrees, end.verticalFovDegrees, 0.001)
     }
 
     @Test
@@ -106,22 +113,24 @@ class WolfPlaceFramingTest {
     }
 
     @Test
-    fun theLensOnlyWidensWhereTheRoomIsTooSmallToStandBackIn() {
+    fun theLensIsSolvedForTheShotAndOnlyWidensWhereTheRoomIsTooSmall() {
+        // R-7.7 makes the lens the place's, and the map's 21/12 entry widened what it may do:
+        // a room deep enough to hold the 4 m start no longer keeps 50 degrees, because at 4 m
+        // that lens framed the rendered figure at 0.382 - under R-7.6's floor. So the lens is
+        // solved for the shot: never wider than 60, never so wide that the figure falls under
+        // MIN_FRAMED_FIGURE_FRACTION, and still wider than the reference lens in a shaft.
         for (place in catalog().places) {
             val lens = WolfPlaceFraming.cameraFor(place, 1.0).verticalFovDegrees
             assertTrue(
                 "${place.id} is shot at $lens degrees, outside the allowed range",
-                lens >= WolfPlaceFraming.VERTICAL_FOV_DEGREES - 0.001 &&
-                    lens <= WolfPlaceFraming.WIDEST_VERTICAL_FOV_DEGREES + 0.001
+                lens >= 40.0 && lens <= WolfPlaceFraming.WIDEST_VERTICAL_FOV_DEGREES + 0.001
             )
-            if (place.radiusMeters >= 2.5) {
-                assertEquals(
-                    "${place.id} (${place.radiusMeters} m) did not keep the reference lens",
-                    WolfPlaceFraming.VERTICAL_FOV_DEGREES,
-                    lens,
-                    0.001
-                )
-            }
+            val framed = WolfPlaceFraming.cameraFor(place, 0.0).figureFraction
+            assertTrue(
+                "${place.id} frames the figure at $framed where the shot opens, under " +
+                    WolfPlaceFraming.MIN_FRAMED_FIGURE_FRACTION.toString(),
+                framed >= WolfPlaceFraming.MIN_FRAMED_FIGURE_FRACTION - 0.001
+            )
         }
         val shaft = catalog().byId("place-07") ?: error("place-07 (طرقة) is missing")
         assertTrue(

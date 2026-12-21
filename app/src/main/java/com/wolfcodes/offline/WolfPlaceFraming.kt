@@ -48,6 +48,17 @@ object WolfPlaceFraming {
     /** The share of the frame height the figure is framed at when the room forces the lens. */
     const val FRAMED_FIGURE_FRACTION = 0.72
 
+    /**
+     * What the lens has to frame so the rendered figure clears R-7.6's 0.40 floor.
+     *
+     * R-7.6 is measured on the character's projected vertices, and the walk clip's silhouette
+     * stands lower than the model's 1.666 m: on segment 1's own manifest a lens that framed
+     * 0.447 of the frame height measured 0.382 of it, and that segment failed 278 of its 299
+     * frames by a hair (frame 2 read 0.399). The ratio is 0.855, so a 0.52 target measures
+     * 0.44 - inside the bound with room for the pose to swing.
+     */
+    const val MIN_FRAMED_FIGURE_FRACTION = 0.52
+
     /** 16:9 for the film. */
     const val ASPECT = 16.0 / 9.0
 
@@ -210,12 +221,35 @@ object WolfPlaceFraming {
         val needed = 2.0 * Math.toDegrees(
             atan(FIGURE_HEIGHT / (2.0 * distanceMeters * FRAMED_FIGURE_FRACTION))
         )
-        return needed.coerceIn(VERTICAL_FOV_DEGREES, WIDEST_VERTICAL_FOV_DEGREES)
+        val clamped = needed.coerceIn(VERTICAL_FOV_DEGREES, WIDEST_VERTICAL_FOV_DEGREES)
+        // A room deep enough to hold the whole 4 m start was being shot on the 50 degree floor,
+        // and there the figure measured 0.382 of the frame height - under R-7.6's 0.40. The lens
+        // narrows as far as it must to keep the figure inside the bound. Rooms closer than about
+        // 3.5 m are already framed larger than this, so their lens does not move.
+        val framingFloor = 2.0 * Math.toDegrees(
+            atan(FIGURE_HEIGHT / (2.0 * distanceMeters * MIN_FRAMED_FIGURE_FRACTION))
+        )
+        return minOf(clamped, framingFloor)
     }
 
-    /** The lens for [place], solved at the closest point of its push-in. */
-    fun verticalFovFor(place: PlaceParameters): Double =
-        verticalFovFor(cameraFor(place, 1.0).distanceToFigure)
+    /** The distance the shot opens on: R-7.2's 4.0 m, or the room's own limit. */
+    fun openingDistanceFor(place: PlaceParameters): Double =
+        minOf(PUSH_IN_START_METRES, maxDistanceFor(place.radiusMeters))
+
+    /**
+     * The lens for [place], solved once at the distance the shot opens on and then held.
+     *
+     * It used to be solved at the closest point of the push-in, which is the wrong end of the
+     * move for a room that can hold the whole 4 m start: the lens was sized for 3 m and held
+     * while the camera stood at 4 m, so the opening frames of those shots framed the figure
+     * smaller than every other shot in the film. Solving at the opening distance sizes the lens
+     * for the widest framing the shot actually uses. The renderer sets the projection once from
+     * this and never moves it, so the camera math here uses the same single lens.
+     */
+    fun lensFor(place: PlaceParameters): Double = verticalFovFor(openingDistanceFor(place))
+
+    /** The lens [place] is shot with. */
+    fun verticalFovFor(place: PlaceParameters): Double = lensFor(place)
 
     /**
      * The distance the camera would like, from the preferred figure fraction.
@@ -299,7 +333,7 @@ object WolfPlaceFraming {
         // R-7.2 fixes PUSH_IN at 4.0 m down to 3.0 m over the shot. R-7.7 keeps the camera
         // inside the place's geometry, so a room too shallow to stand 4 m back starts closer
         // and says so in the log; nothing here invents a distance the map does not name.
-        val start = minOf(PUSH_IN_START_METRES, furthest)
+        val start = openingDistanceFor(place)
         val end = minOf(PUSH_IN_END_METRES, furthest)
         val eased = progress.coerceIn(0.0, 1.0)
         // A locked shot does not push: it holds the distance the shot opens on. A lateral truck
@@ -319,7 +353,7 @@ object WolfPlaceFraming {
             MOVEMENT_LOCKED, MOVEMENT_TRUCK_LATERAL -> start
             else -> start + (end - start) * push
         }
-        val fov = verticalFovFor(distance)
+        val fov = lensFor(place)
         val frameHeight = frameHeightAt(distance, fov)
         val halfWidth = frameWidthAt(distance, fov) / 2.0
         val eyeZ = room.figureZ + distance
