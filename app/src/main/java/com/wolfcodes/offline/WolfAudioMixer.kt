@@ -280,11 +280,10 @@ object WolfAudioMixer {
                     var previousVoiceOutput = 0.0
                     var voiceEnvelope = 0.0
                     // Item 11: the effects bus's own filter, state carried across chunks.
-                    val sfxCoefficients = WolfSfxBus.peaking(SAMPLE_RATE)
-                    var sfxX1 = 0.0
-                    var sfxX2 = 0.0
-                    var sfxY1 = 0.0
-                    var sfxY2 = 0.0
+                    // Two shelf stages (250-3000 Hz down, the horror band and the top of the
+                    // spectrum left alone), each with its own biquad state: x1, x2, y1, y2.
+                    val sfxStages = WolfSfxBus.bandCut(SAMPLE_RATE)
+                    val sfxState = Array(sfxStages.size) { DoubleArray(4) }
                     // Item 7: the silence before the peak. The peak is the last tenth of the
                     // film, and the two and a half seconds before it carry nothing at all -
                     // no narration, no effects, no music, because there is no music anywhere
@@ -321,13 +320,18 @@ object WolfAudioMixer {
                             val cleanedVoice = highPassedVoice * noiseGateGain(voiceEnvelope)
                             // The effects go through the bus filter: 250-3000 Hz down by
                             // 7.5 dB, the 45-150 Hz horror band untouched.
-                            val sfxFiltered = sfxCoefficients.b0 * e +
-                                sfxCoefficients.b1 * sfxX1 + sfxCoefficients.b2 * sfxX2 -
-                                sfxCoefficients.a1 * sfxY1 - sfxCoefficients.a2 * sfxY2
-                            sfxX2 = sfxX1
-                            sfxX1 = e
-                            sfxY2 = sfxY1
-                            sfxY1 = sfxFiltered
+                            var sfxFiltered = e
+                            for (stage in sfxStages.indices) {
+                                val c = sfxStages[stage]
+                                val state = sfxState[stage]
+                                val y = c.b0 * sfxFiltered + c.b1 * state[0] + c.b2 * state[1] -
+                                    c.a1 * state[2] - c.a2 * state[3]
+                                state[1] = state[0]
+                                state[0] = sfxFiltered
+                                state[3] = state[2]
+                                state[2] = y
+                                sfxFiltered = y
+                            }
                             val sampleTimeUs = (offset + i * 2L) * 1_000_000L / (SAMPLE_RATE * 2L)
                             val inSilence = sampleTimeUs in silenceStartUs until silenceEndUs
                             val sample = if (inSilence) {
