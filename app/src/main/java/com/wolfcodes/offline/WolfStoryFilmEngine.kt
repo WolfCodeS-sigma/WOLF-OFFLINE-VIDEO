@@ -16,7 +16,7 @@ import java.io.File
  * ([OfflineProductionEngine]) is no longer on any run path: it is kept in the source tree only
  * as the previous generation's code, and nothing in the app reaches it.
  */
-object WolfStoryFilmEngine {
+internal object WolfStoryFilmEngine {
 
     data class Result(
         val film: File,

@@ -24,7 +24,7 @@ import java.nio.ByteBuffer
  * voice is the project's own mixer, the effects bed is the app's own SFX engine, and the covers
  * and the teaser are cut from the film that was just written.
  */
-object WolfStoryFilmAssembler {
+internal object WolfStoryFilmAssembler {
 
     data class Result(
         val film: File,
@@ -345,7 +345,7 @@ object WolfStoryFilmAssembler {
             File(dir, "publish_pack.txt")
         )
         if (publishFiles) files.forEach { publish(context, it) }
-        return Triple(files, teaserMillis, subject)
+        return Triple(files, teaserMillis, subject.toDouble())
     }
 
     /** Connected tests uninstall the app when the run ends, so the CI pulls files from here. */

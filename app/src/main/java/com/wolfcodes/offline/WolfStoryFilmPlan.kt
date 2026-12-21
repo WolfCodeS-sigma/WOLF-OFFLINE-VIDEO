@@ -13,7 +13,7 @@ import org.json.JSONObject
  * production code, and the exporter, the assembler and the app all take the same plan through
  * the same [WolfStoryFilmEngine] path.
  */
-object WolfStoryFilmPlan {
+internal object WolfStoryFilmPlan {
 
     const val DEFAULT_PLAN_ASSET = "story/scene-plan.json"
     const val STORY_TEXT_ASSET = "story/story-ar.txt"
