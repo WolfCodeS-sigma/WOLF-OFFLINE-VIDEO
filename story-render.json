@@ -1,8 +1,37 @@
 {
   "segments": [
-    1
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 96 proves the assembly contract: with one segment rendered the assemble job must report the assembly as skipped, not fail on a missing segment, and the engine smoke test must still pass.",
-  "run": 96
+  "note": "run 97 repeats the delivery run on the final tree: the report is committed with it, and the only code change since run 95 is the assembly contract guard (a subset run now skips instead of failing).",
+  "run": 97
 }
