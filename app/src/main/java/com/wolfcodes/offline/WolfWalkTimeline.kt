@@ -54,8 +54,22 @@ object WolfWalkTimeline {
      * behind where the figure started - a place too small to hold the walk leaves the figure
      * standing instead of stepping backwards.
      */
-    fun stopMark(startX: Double, wallLimit: Double, preferredMark: Double): Double =
-        max(startX, min(preferredMark, wallLimit))
+    fun stopMark(startX: Double, wallLimit: Double, preferredMark: Double): Double {
+        // The mark is the shorter of the preferred travel and the room's own width.
+        //
+        // It used to be `max(startX, min(preferredMark, wallLimit))`, with preferredMark an
+        // absolute x of -0.85. In a place whose start is already past that x - place-03 at
+        // radius 2.0 starts at -1.0, place-07 at radius 1.5 starts at -0.75 - the mark clamped
+        // to the start, so the narrator did not walk at all: run 79 rendered 207 frames of a
+        // standing figure and the framing gate's own self-test caught it. The mark is now a
+        // distance from the start, so every room gets the walk it has room for.
+        val room = (wallLimit - startX).coerceAtLeast(0.0)
+        val wanted = minOf(PREFERRED_TRAVEL_METRES, room)
+        return startX + wanted
+    }
+
+    /** How far the narrator walks when the room is wide enough for it. */
+    const val PREFERRED_TRAVEL_METRES = 2.65
 
     /**
      * How far the body travels while it brakes to a stop.

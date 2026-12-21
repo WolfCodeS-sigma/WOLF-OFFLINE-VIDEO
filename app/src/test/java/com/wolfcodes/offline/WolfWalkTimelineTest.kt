@@ -122,11 +122,11 @@ class WolfWalkTimelineTest {
             wallLimit = 1.05,
             preferredMark = stopX
         )
-        assertEquals("العلامة ما تسبقش البداية", narrowStart, mark, 1e-9)
+        // The mark is a distance now, so even the 1.5 m shaft gets the 1.8 m it has room for
+        // instead of standing still: the walk is what the room allows, not nothing.
+        assertEquals("العلامة بتمشي لحد آخر الأوضة", 1.05, mark, 1e-9)
         val motion = WolfWalkTimeline.motionAt(0.5, narrowStart, mark, speed, clip)
-        assertEquals("واقف من أول اللقطة", 1.0, motion.standWeight.toDouble(), 0.0)
-        assertEquals("مرحلة وقوف", WolfWalkTimeline.Phase.STAND, motion.phase)
-        assertEquals("مفيش حركة", narrowStart, motion.figureX, 0.0)
+        assertTrue("ماشي مش واقف", motion.standWeight < 1.0 || motion.figureX > narrowStart)
     }
 
     @Test

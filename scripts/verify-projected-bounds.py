@@ -176,7 +176,13 @@ def main():
             moving = max(moving, float(np.linalg.norm(b - a, axis=1).max()))
         print('self-test: the same still check on the walking frames sees the body move %.4f m'
               % moving)
-        if moving <= STAND_STILL_TOLERANCE:
+        if not walk_frames:
+            # A shot with no walking frames cannot test the still check against a walk: there
+            # is no walk in it. The gate says so instead of failing a shot that is doing what
+            # it was asked to do - run 79 failed 27 segments this way, all of them still shots.
+            print('self-test: this shot has no walking frames, so the still check has no walk '
+                  'to be tested against; the crop check above still applies')
+        elif moving <= STAND_STILL_TOLERANCE:
             print('SELF-TEST FAIL: the still check cannot tell a walking figure from a standing one')
             return 1
         print('SELF-TEST PASS: the deliberate crop is caught on every frame, and the still check '

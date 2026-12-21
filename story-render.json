@@ -1,37 +1,9 @@
 {
   "segments": [
-    1,
-    2,
     3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    22,
-    23,
-    24,
-    25,
-    26,
-    27,
-    28,
-    29,
-    30
+    21
   ],
   "plan": "story/scene-plan.json",
-  "note": "الفيلم الكامل: 30 سيجمنت (6876 فريم، 286 ثانية) بالراوي وSFX، والبنود الـ22 موزعة على الأفعال الثلاثة. run 79.",
-  "run": 79
+  "note": "run 80: a walk that is a distance now (place-03 and place-07 were standing still) and the framing gate no longer demands a walk in a still shot. Two segments, one from each of the two place kinds.",
+  "run": 80
 }
