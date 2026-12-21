@@ -1,9 +1,37 @@
 {
   "segments": [
+    1,
+    2,
     3,
-    21
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 82: the walk is 1.40 m so it ends in the room instead of against the far wall, and the cupboard is only built in rooms at least 1.80 m from the middle - in place-07 it took the whole right half and the narrator stood inside it.",
-  "run": 82
+  "note": "الفيلم الكامل run 83: 30 سيجمنت، 6876 فريم، 286 ثانية، راوي + SFX، والبنود الـ22 موزعة على الأفعال الثلاثة. المشي ١.٤٠ م، الدولاب في الأوض الواسعة بس، والترابيزة ورا مستوى الراوي.",
+  "run": 83
 }
