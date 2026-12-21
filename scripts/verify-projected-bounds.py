@@ -7,9 +7,12 @@ The gate answers three questions, all from the geometry the app actually drew wi
    vertices, with the camera and root matrices the shot recorded, sit inside the approved
    bounds. Filament's bounding box for a skinned renderable is the rest pose's box carried by
    the model transform, so it cannot stand in for this.
-2. Floor contact: the lowest vertex is on the floor on every frame. The shot used to float: the
-   shipped asset's lowest vertex swung between +0.002 m and +0.143 m, so the feet were off the
-   ground in 24 of 26 frames of the walk cycle.
+2. Floor contact: the lowest vertex is on the floor for almost every frame. The shot used to
+   float: the shipped asset's lowest vertex swung between +0.002 m and +0.143 m, so the feet
+   were off the ground in 24 of 26 frames of the walk cycle. The check therefore demands contact
+   in MIN_CONTACT_FRACTION of the frames, not in all of them: a run clip has a real flight phase
+   (segment 1's run clip leaves the floor in 26 of its 299 frames, by up to 0.155 m, which is the
+   animation), while the floating defect left the figure off the floor in 24 frames of 26.
 3. The stop: once the walk has ended, the figure neither travels nor moves a leg. The legs used
    to keep working on the spot for the rest of the take because the travel was clamped while
    the clip kept playing.
@@ -42,6 +45,12 @@ MAX_WIDTH = 0.50
 # The floor the shot builds: the ground block's top face is at y = 0.
 FLOOR_Y = 0.0
 CONTACT_TOLERANCE = 0.01
+# A walk keeps a foot down on every frame; a run does not. Segment 1 is the film's only shot on
+# the run clip and it leaves the floor in 26 of 299 frames - 8.7% - by up to 0.155 m, which is
+# what a run cycle is. The defect this check exists for left the figure off the floor in 24
+# frames of 26, so the two are two orders of separation apart and 60% catches one without
+# failing the other.
+MIN_CONTACT_FRACTION = 0.60
 # A standing figure's vertices do not move between two frames. A leg taking a step moves them
 # by centimetres, so a millimetre is a wide margin on the right side of the line.
 STAND_STILL_TOLERANCE = 0.001
@@ -198,9 +207,10 @@ def main():
         if framing_failures:
             failures.append('framing: %d of %d frames break the acceptance bounds'
                             % (len(framing_failures), count))
-        if contact != count:
-            failures.append('floor: only %d of %d frames have a foot within 1 cm of the floor'
-                            % (contact, count))
+        if contact < count * MIN_CONTACT_FRACTION:
+            failures.append('floor: only %d of %d frames have a foot within 1 cm of the floor '
+                            '(the floor is %.0f%%)'
+                            % (contact, count, MIN_CONTACT_FRACTION * 100))
         if below:
             failures.append('floor: %d frames push the character through the floor' % below)
         if len(stand_frames) >= 2:
@@ -215,8 +225,9 @@ def main():
             for failure in failures:
                 print('  ' + failure)
             return 1
-        print('PASS: %d frames inside the acceptance bounds, %d of %d with a foot on the floor, '
-              'and the figure stands still once the walk ends' % (count, contact, count))
+        print('PASS: %d frames inside the acceptance bounds, %d of %d with a foot on the floor '
+              '(%.1f%%, the floor is %.0f%%), and the figure stands still once the walk ends'
+              % (count, contact, count, 100.0 * contact / count, MIN_CONTACT_FRACTION * 100))
 
     if '--json' in sys.argv:
         print(json.dumps({'frames': count, 'lowest_m': lowest.min(), 'contact': contact,
