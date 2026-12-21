@@ -1,37 +1,9 @@
 {
   "segments": [
     1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    22,
-    23,
-    24,
-    25,
-    26,
-    27,
-    28,
-    29,
-    30
+    28
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 91: the assemble job read the pushed plan as an asset and threw FileNotFoundException; the plan reader now falls back to the file the CI pushes into the app directory. The thirty segments render again because the assembly needs them in its own run.",
-  "run": 91
+  "note": "run 92 is a two-segment check: segment 1 now uses the same narrator asset as the other twenty-nine (the run asset was a different, naked model) with the garments carrying the body weights, and segment 28 plays the animal baked Attack clip instead of Idle.",
+  "run": 92
 }

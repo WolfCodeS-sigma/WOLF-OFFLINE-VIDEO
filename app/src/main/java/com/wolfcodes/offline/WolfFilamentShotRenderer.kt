@@ -497,6 +497,16 @@ internal class WolfFilamentShotRenderer(
     private var entityResourceLoader: ResourceLoader? = null
     private var entityIdleAnimation: Int = 0
     private var entityWalkAnimation: Int = -1
+    /** The baked clip this shot plays on the animal (idle, walk, gallop or attack). */
+    private var entityClipIndex: Int = 0
+
+    private fun findAnimation(animator: com.google.android.filament.utils.Animator, name: String): Int {
+        for (index in 0 until animator.animationCount) {
+            val candidate = animator.getAnimationName(index) ?: continue
+            if (candidate.contains(name, ignoreCase = true)) return index
+        }
+        return -1
+    }
     /** The place's own lens in degrees, kept so the peak zoom can narrow it per frame. */
     private var lensDegrees: Double = 50.0
     /** The frame's own entity position, kept for the separation check and the manifest. */
@@ -990,7 +1000,7 @@ internal class WolfFilamentShotRenderer(
             if (animator.animationCount > 0) {
                 val follow = perFrameEntityStaging &&
                     entityMotion == ENTITY_MOTION_FOLLOW && entityWalkAnimation >= 0
-                val clip = if (follow) entityWalkAnimation else entityIdleAnimation
+                val clip = if (follow) entityWalkAnimation else entityClipIndex
                 val duration = animator.getAnimationDuration(clip)
                 // The walk plays at the rate its own stride needs for the ground it covers:
                 // measured off the clip, the animal's paw travels 0.54 m per stance at the
@@ -2045,6 +2055,21 @@ internal class WolfFilamentShotRenderer(
                 break
             }
         }
+        // The animal's own baked clips, chosen by the shot (Mostafa, 21/12: not the idle clip
+        // every time). The asset carries twelve: Attack, Death, Gallop, Idle, Walk and the rest.
+        // The clip is a behaviour, and which one plays is the shot's data, not a constant here.
+        entityClipIndex = when (entityMotion.lowercase()) {
+            ENTITY_MOTION_ATTACK -> findAnimation(animator, "Attack")
+            ENTITY_MOTION_GALLOP -> findAnimation(animator, "Gallop")
+            ENTITY_MOTION_WALK, ENTITY_MOTION_FOLLOW -> findAnimation(animator, "Walk")
+            else -> idle
+        }.coerceAtLeast(0)
+        Log.i(
+            TAG,
+            "stage: entity clip " + entityMotion + " -> " + entityClipIndex + " (" +
+                (animator.getAnimationName(entityClipIndex) ?: "none") + ", " +
+                "%.2f s)".format(java.util.Locale.ROOT, animator.getAnimationDuration(entityClipIndex))
+        )
         Log.i(
             TAG,
             "stage: entity loaded, ${asset.entities.size} entities, root=$root, " +
@@ -3402,6 +3427,9 @@ internal class WolfFilamentShotRenderer(
         /** The two modes the animal can be staged in (Mostafa, 20/12). */
         const val ENTITY_MOTION_IDLE = "idle"
         const val ENTITY_MOTION_FOLLOW = "follow"
+        const val ENTITY_MOTION_WALK = "walk"
+        const val ENTITY_MOTION_GALLOP = "gallop"
+        const val ENTITY_MOTION_ATTACK = "attack"
 
         /**
          * How far the animal stands from the narrator's path in the ambush, in metres
