@@ -1549,8 +1549,15 @@ internal class WolfFilamentShotRenderer(
         addRenderable(boxMesh(chairX, 0.44f, chairZ, 0.44f, 0.05f, 0.44f), woodColor, 0.95f, 0f)
         addRenderable(boxMesh(chairX, 0.70f, chairZ - 0.19f, 0.44f, 0.50f, 0.05f), woodColor, 0.95f, 0f)
 
+        // The table stands behind the narrator's plane, not in front of it.
+        //
+        // It was at figureZ + 0.35, on the left, with its top at 0.74 m - exactly knee height
+        // and exactly where the camera looks. Run 80's segment 3 came back with the narrator's
+        // legs cut off at the table's edge. The rule this protects: nothing stands between the
+        // camera and the figure. The catalogue's sizes are untouched; only the side of the
+        // plane the prop stands on changed.
         val tableX = -2.55f
-        val tableZ = framing.figureZ.toFloat() + 0.35f
+        val tableZ = framing.figureZ.toFloat() - 0.90f
         addRenderable(boxMesh(tableX, 0.74f, tableZ, 1.05f, 0.06f, 0.62f), woodColor, 0.95f, 0f)
         addRenderable(boxMesh(tableX, 0.36f, tableZ, 0.16f, 0.72f, 0.16f), woodColor, 0.95f, 0f)
 
@@ -1560,14 +1567,24 @@ internal class WolfFilamentShotRenderer(
         addRenderable(boxMesh(-0.85f, 0.004f, framing.figureZ.toFloat() + 2.3f, 0.26f, 0.006f, 0.34f), paperColor, 0.98f, 0f)
         addRenderable(boxMesh(1.75f, 0.004f, framing.figureZ.toFloat() + 0.55f, 0.22f, 0.006f, 0.30f), paperColor, 0.98f, 0f)
 
-        // A sheet hanging off the side wall, close to the camera, so something is always in
-        // the near field.
-        addRenderable(
-            boxMesh(halfWidth - 0.16f, 1.15f, framing.figureZ.toFloat() + 2.1f, 0.06f, 1.7f, 0.95f),
-            clothColor,
-            0.98f,
-            0f
-        )
+        // A sheet hanging off the side wall, in the near field - but only where the near field
+        // is a field and not the lens.
+        //
+        // It was pinned at figureZ + 2.1 whatever the room's size. In place-07 (radius 1.5 m)
+        // the camera stands at figureZ + 2.05, so the sheet was a wall across the lens: run
+        // 80's segment 21 shows the narrator's head and one arm coming out of it. It is now
+        // built only when it can hang at least 0.7 m in front of the camera, and it is put on
+        // the side the camera is not looking at.
+        val nearZ = framing.figureZ.toFloat() + 2.1f
+        val cameraZ = (WolfPlaceFraming.cameraFor(place, 0.0, WolfPlaceFraming.figureXFor(place, 0.0), cameraMovement).eyeZ).toFloat()
+        if (cameraZ - nearZ >= NEAR_FIELD_MIN_CLEARANCE_METRES) {
+            addRenderable(
+                boxMesh(halfWidth - 0.16f, 1.15f, nearZ, 0.06f, 1.7f, 0.95f),
+                clothColor,
+                0.98f,
+                0f
+            )
+        }
 
         // Damp coming through the back wall: the wall stops being a flat card.
         addRenderable(
@@ -3333,6 +3350,13 @@ internal class WolfFilamentShotRenderer(
         /** Item 13: how far the key and the fill move between warm and cold. */
         const val WARMTH_KEY_SHIFT = 0.10f
         const val WARMTH_FILL_SHIFT = 0.06f
+
+        /**
+         * How much room the near-field sheet needs between itself and the lens.
+         *
+         * Below this it is not a foreground element, it is a curtain over the camera.
+         */
+        const val NEAR_FIELD_MIN_CLEARANCE_METRES = 0.70f
 
         /** Item 3: the dark foreground mass, measured from the camera the shot opens on. */
         // Run 72 built it 1.80 m from the lens at 1.20 x 0.85 x 0.90 m, which is a wall across

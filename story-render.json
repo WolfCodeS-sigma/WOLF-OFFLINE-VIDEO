@@ -4,6 +4,6 @@
     21
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 80: a walk that is a distance now (place-03 and place-07 were standing still) and the framing gate no longer demands a walk in a still shot. Two segments, one from each of the two place kinds.",
-  "run": 80
+  "note": "run 81: the table no longer stands in front of the narrator (it was at figureZ+0.35 with its top at knee height, cutting his legs in run 80) and the near-field sheet is only built when it hangs at least 0.70 m in front of the lens (in place-07 it was a wall across the camera).",
+  "run": 81
 }
