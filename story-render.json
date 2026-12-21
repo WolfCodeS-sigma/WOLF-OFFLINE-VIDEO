@@ -1,8 +1,37 @@
 {
   "segments": [
-    28
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 94: one segment, to see whether the animal Walk clip keeps it on its mark. The Attack clip in run 93 moved the model out of the shot.",
-  "run": 94
+  "note": "run 95 is the delivery run: all thirty segments with the garments carrying the body weights, one narrator asset across the film, the animal on its baked Walk clip where it follows, and the corrected effects bus.",
+  "run": 95
 }
