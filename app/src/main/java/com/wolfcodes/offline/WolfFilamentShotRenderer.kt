@@ -2242,9 +2242,9 @@ internal class WolfFilamentShotRenderer(
                 // flat grey - that is why the figure read as white. The cold mood comes
                 // from the rim light instead of from the key.
                 .color(
-                    0.95f - WARMTH_KEY_SHIFT * (warmth - 0.5f) * 2f,
+                    0.95f + WARMTH_KEY_SHIFT * (warmth - 0.5f) * 2f,
                     0.90f,
-                    0.84f + WARMTH_KEY_SHIFT * (warmth - 0.5f) * 2f
+                    0.84f - WARMTH_KEY_SHIFT * (warmth - 0.5f) * 2f
                 )
                 .intensity(KEY_LEVELS[band] * keyIntensityScale)
                 .position(keyX, keyY, keyZ)
@@ -2315,7 +2315,7 @@ internal class WolfFilamentShotRenderer(
             .color(
                 1.0f,
                 0.96f - WARMTH_FILL_SHIFT * (warmth - 0.5f),
-                0.92f + WARMTH_FILL_SHIFT * (warmth - 0.5f) * 2f
+                0.92f - WARMTH_FILL_SHIFT * (warmth - 0.5f) * 2f
             )
             .intensity(fillIntensity)
             .position(fillX, fillY, fillZ)
