@@ -68,8 +68,16 @@ object WolfWalkTimeline {
         return startX + wanted
     }
 
-    /** How far the narrator walks when the room is wide enough for it. */
-    const val PREFERRED_TRAVEL_METRES = 2.65
+    /**
+     * How far the narrator walks when the room is wide enough for it.
+     *
+     * 1.40 m, not the 2.65 m the seven-metre street happened to allow: the walk has to end in
+     * the room, not against its far wall. Run 81 walked the narrator to the wall and he came
+     * back standing inside the cupboard - the framing gate saw a whole figure in the frame and
+     * the frame showed a torso behind a block. One and a half steps is a shot; the width of the
+     * room is a walk that ends in the furniture.
+     */
+    const val PREFERRED_TRAVEL_METRES = 1.40
 
     /**
      * How far the body travels while it brakes to a stop.

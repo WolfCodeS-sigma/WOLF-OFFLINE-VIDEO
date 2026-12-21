@@ -1512,8 +1512,16 @@ internal class WolfFilamentShotRenderer(
         // The shaft the window throws on the floor: a faint pool, so the light has a source.
         addRenderable(boxMesh(windowX + 0.7f, 0.006f, 0f, 1.3f, 0.012f, windowWidth * 0.9f), moonlight, 0.95f, 0f)
 
-        // The cupboard in the corner: a big block to appear from behind (R-3.19).
-        addRenderable(boxMesh(halfWidth - 0.55f, 0.95f, -halfDepth + 0.45f, 0.9f, 1.9f, 0.5f), doorColor, 0.95f, 0f)
+        // The cupboard in the corner: a big block to appear from behind (R-3.19) - but only in
+        // a room wide enough to hold it beside the narrator.
+        //
+        // It is 0.90 m wide and it stands 0.55 m in from the side wall. In place-07 the room is
+        // 1.50 m from the middle, so the cupboard took the whole right half of it and run 81
+        // showed the narrator standing inside it. The catalogue's size is untouched; a room
+        // that cannot hold the prop does not get the prop.
+        if (halfWidth >= CUPBOARD_MIN_ROOM_HALF_WIDTH) {
+            addRenderable(boxMesh(halfWidth - 0.55f, 0.95f, -halfDepth + 0.45f, 0.9f, 1.9f, 0.5f), doorColor, 0.95f, 0f)
+        }
 
         // The old dusty mirror on the other side wall (R-3.20: it does not reflect clearly).
         addRenderable(boxMesh(halfWidth - 0.04f, 1.55f, halfDepth * 0.15f, 0.04f, 1.1f, 0.7f), floatArrayOf(0.030f, 0.031f, 0.034f, 1f), 0.35f, 0.2f)
@@ -3350,6 +3358,9 @@ internal class WolfFilamentShotRenderer(
         /** Item 13: how far the key and the fill move between warm and cold. */
         const val WARMTH_KEY_SHIFT = 0.10f
         const val WARMTH_FILL_SHIFT = 0.06f
+
+        /** The narrowest room that can hold the cupboard without standing in the narrator. */
+        const val CUPBOARD_MIN_ROOM_HALF_WIDTH = 1.80f
 
         /**
          * How much room the near-field sheet needs between itself and the lens.

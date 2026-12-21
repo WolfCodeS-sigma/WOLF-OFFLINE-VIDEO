@@ -4,6 +4,6 @@
     21
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 81: the table no longer stands in front of the narrator (it was at figureZ+0.35 with its top at knee height, cutting his legs in run 80) and the near-field sheet is only built when it hangs at least 0.70 m in front of the lens (in place-07 it was a wall across the camera).",
-  "run": 81
+  "note": "run 82: the walk is 1.40 m so it ends in the room instead of against the far wall, and the cupboard is only built in rooms at least 1.80 m from the middle - in place-07 it took the whole right half and the narrator stood inside it.",
+  "run": 82
 }
