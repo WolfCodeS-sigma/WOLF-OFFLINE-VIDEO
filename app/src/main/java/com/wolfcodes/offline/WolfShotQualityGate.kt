@@ -53,8 +53,10 @@ internal object WolfShotQualityGate {
             issues += "المانيفست مفيهوش character_boxes"
         } else {
             var outside = 0
-            var leftmost = 1.0
-            var rightmost = 0.0
+            // Travel is measured from the figure's own centre per frame: the width of the union
+            // of its boxes would count a figure standing still as movement.
+            var lowestCentre = 1.0
+            var highestCentre = 0.0
             for (index in 0 until boxes.length()) {
                 val box = boxes.getJSONArray(index)
                 if (box.length() < 4) {
@@ -68,14 +70,15 @@ internal object WolfShotQualityGate {
                 if (left < FRAME_MARGIN || right > 1.0 - FRAME_MARGIN || top < 0.0 || bottom > 1.0 + FRAME_MARGIN) {
                     outside += 1
                 }
-                leftmost = minOf(leftmost, left)
-                rightmost = maxOf(rightmost, right)
+                val centre = (left + right) * 0.5
+                lowestCentre = minOf(lowestCentre, centre)
+                highestCentre = maxOf(highestCentre, centre)
             }
             if (outside > 0) {
                 issues += "الشخصية خرجت من الكادر في $outside إطار"
             }
             // 4. The shot moves: either the figure travels or the camera does.
-            val travel = rightmost - leftmost
+            val travel = highestCentre - lowestCentre
             val camera = root.optString("applied_camera_movement", "")
             if (travel < MIN_TRAVEL_FRACTION && camera.isBlank()) {
                 issues += "مفيش حركة: الشخصية ما اتحركتش والكاميرا مش محددة"
