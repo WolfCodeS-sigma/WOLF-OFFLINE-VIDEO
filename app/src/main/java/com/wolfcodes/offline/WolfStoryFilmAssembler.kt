@@ -8,6 +8,8 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import java.io.File
@@ -435,6 +437,21 @@ internal object WolfStoryFilmAssembler {
     /** Connected tests uninstall the app when the run ends, so the CI pulls files from here. */
     private fun publish(context: Context, file: File) {
         if (!file.exists() || file.length() == 0L) return
+        // MediaStore.Downloads arrived in API 29 and the app's minSdk is 26, so an older device
+        // takes the file into the app's own external Downloads directory instead of reaching a
+        // column that is not there. Without this the publish step is a NewApi lint error and a
+        // crash on Android 8 and 9.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            runCatching {
+                val target = File(
+                    context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir,
+                    "WolfStory"
+                )
+                target.mkdirs()
+                file.copyTo(File(target, file.name), overwrite = true)
+            }
+            return
+        }
         try {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
