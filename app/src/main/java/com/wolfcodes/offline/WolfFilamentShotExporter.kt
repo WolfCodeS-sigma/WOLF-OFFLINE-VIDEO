@@ -2,6 +2,7 @@ package com.wolfcodes.offline
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.Uri
 import android.graphics.Bitmap
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
@@ -52,6 +53,10 @@ internal object WolfFilamentShotExporter {
         val diegeticDocument: Boolean = false,
         /** Item 13: 1 warm, 0 cold - the same place twice, two different rooms. */
         val warmth: Float = 0.5f,
+        /** Item 9.10: a narration file produced by TTS or by the owner's recording. */
+        val narrationFile: String = "",
+        /** Item 9.10: which procedural effect starts where in this shot. */
+        val soundCues: List<WolfFilmAudioPlan.Cue> = emptyList(),
         val durationMs: Int,
         val seed: Long,
         val aspectRatio: String = "9:16",
@@ -223,7 +228,15 @@ internal object WolfFilamentShotExporter {
             // R-11.1: the delivered file carries AAC-LC 44.1 kHz audio as well as H.264
             // video. The track is silence until the audio phase fills it (Mostafa, 17/12);
             // a video-only file would be a partial export, not a final one.
-            WolfSilentAudioTrack.addSilence(output, output, spec.durationMs)
+            // Item 9.10: narration and procedural effects when the shot carries them, and the
+            // silent track it always had when it does not.
+            WolfFilmAudioPlan.attach(
+                context = context,
+                videoFile = output,
+                durationMs = spec.durationMs,
+                narrationUri = spec.narrationFile.takeIf { it.isNotBlank() }?.let { Uri.fromFile(File(it)) },
+                cues = spec.soundCues
+            )
         } finally {
             // The finished shot has been written to its own name; the resumable prefix is
             // only useful while the shot is unfinished (R-11.11).

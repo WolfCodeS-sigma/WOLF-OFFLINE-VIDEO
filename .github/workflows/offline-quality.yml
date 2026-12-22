@@ -47,3 +47,13 @@ jobs:
 
       - name: Verify offline runtime contract, Android lint and local unit tests
         run: gradle --no-daemon :app:verifyOfflineRuntime lintDebug testDebugUnitTest
+
+      # The sound effects are judged by ear before they go in the film (9.10), so every run of
+      # the unit tests publishes the WAVs it rendered.
+      - name: Upload the rendered sound-effect samples
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wolf-sfx-samples
+          path: app/build/sfx-samples/*.wav
+          if-no-files-found: warn
