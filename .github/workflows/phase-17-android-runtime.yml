@@ -82,7 +82,7 @@ jobs:
           profile: pixel_2
           disable-animations: true
           disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
           emulator-boot-timeout: 1800
           working-directory: ${{ github.workspace }}
           script: bash "$GITHUB_WORKSPACE/.github/scripts/phase-17-android-runtime-smoke.sh"
