@@ -175,6 +175,10 @@ internal object WolfFilamentShotExporter {
         bitRate: Int = 6_000_000,
         onProgress: ((Int, Int) -> Unit)? = null
     ): Result {
+        // Item 9.12: the export records its own production numbers - asset load, scene
+        // build, per-frame render and encode, and the whole wall clock - and writes them
+        // beside the film, so a performance claim is a number from a run.
+        WolfPerformanceLog.start()
         require(spec.durationMs > 0) { "مدة اللقطة لازم تكون أكبر من صفر" }
         require(fps > 0) { "معدل الإطارات غير صالح" }
         val (width, height) = dimensionsFor(spec.aspectRatio)
@@ -182,7 +186,9 @@ internal object WolfFilamentShotExporter {
         require(frameCount > 0) { "عدد إطارات اللقطة لازم يكون أكبر من صفر" }
         outputDir.mkdirs()
 
-        val materialPayload = context.assets.open(MATERIAL_ASSET).use { it.readBytes() }
+        val materialPayload = WolfPerformanceLog.measure("assets.load") {
+            context.assets.open(MATERIAL_ASSET).use { it.readBytes() }
+        }
         // The rigged character ships as a GLB inside the APK, so the shot has a real
         // model with a skeleton instead of primitives.
         val characterPayload = context.assets.open(spec.characterAsset).use { it.readBytes() }
@@ -224,6 +230,13 @@ internal object WolfFilamentShotExporter {
             complete.delete()
         }
 
+        // Item 9.12: the numbers land next to the film, under the same name.
+        val perfFile = File(outputDir, name.removeSuffix(".mp4") + ".perf.json")
+        runCatching {
+            perfFile.writeText(WolfPerformanceLog.summary(), Charsets.UTF_8)
+            Log.i(TAG, "stage: perf ${perfFile.absolutePath}")
+        }.onFailure { Log.w(TAG, "stage: could not write perf: ${it.message}") }
+
         val manifest = File(outputDir, name.removeSuffix(".mp4") + ".render_manifest.json")
         manifest.writeText(
             buildManifest(spec, width, height, fps, frameCount, output.length(), renderedFrames,
@@ -243,6 +256,7 @@ internal object WolfFilamentShotExporter {
                 spec.shotId
             )
         }
+        WolfPerformanceLog.record("export.total", System.nanoTime() - startedAtMs * 1_000_000L)
         return Result(output, manifest, width, height, frameCount, fps, spec.durationMs)
     }
 
@@ -306,7 +320,7 @@ internal object WolfFilamentShotExporter {
             muxer = MediaMuxer(segment.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val place = resolvePlace(context, spec.locationId)
             Log.i(TAG, "stage: place ${WolfPlaceFraming.describe(place, 0.0)}")
-            renderer = WolfFilamentShotRenderer(
+            renderer = WolfPerformanceLog.measure("scene.build") { WolfFilamentShotRenderer(
                 width,
                 height,
                 materialPayload,
@@ -334,7 +348,7 @@ internal object WolfFilamentShotExporter {
                 // what carries the approach.
                 false,
                 place
-            )
+            ) }
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
             val textOverlay = if (spec.textCues.isEmpty() && !spec.surveillanceFrame) {
@@ -348,7 +362,9 @@ internal object WolfFilamentShotExporter {
             for (frame in resumeFrom until frameCount) {
                 if (frame % (fps * 2) == 0) WolfResourceGuard.ensureSafeToContinue(context)
                 rgba.clear()
-                renderer.renderFrame(frame, frameCount, fps, rgba)
+                WolfPerformanceLog.measure("render.frame") {
+                    renderer.renderFrame(frame, frameCount, fps, rgba)
+                }
                 // The text goes into the frame the renderer just read back, so the encoder
                 // sees one finished picture (R-2.4).
                 val cue = if (textOverlay == null) null else WolfStoryTextCues.cueAt(spec.textCues, frame)
