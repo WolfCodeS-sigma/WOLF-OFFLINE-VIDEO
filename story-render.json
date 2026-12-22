@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 97 repeats the delivery run on the final tree: the report is committed with it, and the only code change since run 95 is the assembly contract guard (a subset run now skips instead of failing).",
-  "run": 97
+  "note": "run 98 is the film on the final tree that carries the report itself: all thirty segments, the assembly guard, the report in docs/. Its artifact is the one delivered.",
+  "run": 98
 }
