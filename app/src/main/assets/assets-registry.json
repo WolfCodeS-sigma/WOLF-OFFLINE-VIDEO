@@ -257,25 +257,6 @@
       "note": "نُزّل من مستودع Khronos glTF-Sample-Assets بترخيص موثّق مذكور في README الأصل"
     },
     {
-      "assetId": "character-cesium-man-ccby-glb",
-      "path": "character/cesium-man-ccby.glb",
-      "kind": "model",
-      "category": "character-or-entity",
-      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan",
-      "author": "Cesium",
-      "licence": "CC-BY-4.0",
-      "commercialUse": true,
-      "modificationAllowed": true,
-      "attributionRequired": true,
-      "attribution": "CesiumMan by Cesium — CC-BY 4.0",
-      "bytes": 438044,
-      "format": "glb",
-      "sha256": "b7001eaeea8254bd44773bcd247e78696d94169388fbb2a1800fc69434e777d9",
-      "engine": "filament-1.56.0",
-      "verifiedAt": "2026-12-22",
-      "note": "نُزّل من مستودع Khronos glTF-Sample-Assets بترخيص موثّق مذكور في README الأصل"
-    },
-    {
       "assetId": "background-forest-jpg",
       "path": "story/backgrounds/forest.jpg",
       "kind": "image",
@@ -388,6 +369,25 @@
       "engine": "2.5d-image",
       "verifiedAt": "2026-12-22",
       "note": "خلفية 2.5D للعائلة store من Poly Haven بترخيص CC0 (معاينة 1920)"
+    },
+    {
+      "assetId": "character-mpfb-human-mixamo-glb",
+      "path": "character/mpfb-human-mixamo.glb",
+      "kind": "model",
+      "category": "character-or-entity",
+      "source": "MPFB2 (MakeHuman) body + mixamorig rig, generated in Blender 4.2.1 headless; clips WolfWalk/WolfStand from the project's Mixamo clip asset",
+      "author": "Wolf Code S (body) / Mixamo clips",
+      "licence": "in-house+Mixamo-royalty-free",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": false,
+      "attribution": "",
+      "bytes": 5022664,
+      "format": "glb",
+      "sha256": "0627626f3d65853764a95f308c63547b9067cf8cb6f71f29f5de4b58ae23c77a",
+      "engine": "filament-1.56.0",
+      "verifiedAt": "2026-12-23",
+      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand بأسماء عظام متطابقة"
     }
   ]
 }
