@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 105 is the delivery candidate: 3.6 m / 50 degree opening, rigid hands, scenes 24-27 on Idle_2_HeadLow, and the app identity 'شفرة الذئب S' with the save folder Movies/WOLF OFFLINE VIDEO.",
-  "run": 105
+  "note": "run 106 is the delivery candidate: 3.6 m / 50 degree opening, rigid hands, scenes 24-27 on Idle_2_HeadLow, the film's own name 'شفرة الذئب S' with the burned watermark gone, and the save folder Movies/WOLF OFFLINE VIDEO. Run 105 stopped on a compile error in the cover place name.",
+  "run": 106
 }
