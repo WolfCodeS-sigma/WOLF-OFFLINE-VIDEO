@@ -233,7 +233,11 @@ internal object WolfFilamentShotExporter {
         // Item 9.12: the numbers land next to the film, under the same name.
         val perfFile = File(outputDir, name.removeSuffix(".mp4") + ".perf.json")
         runCatching {
-            perfFile.writeText(WolfPerformanceLog.summary(), Charsets.UTF_8)
+            val summary = WolfPerformanceLog.summary()
+            perfFile.writeText(summary, Charsets.UTF_8)
+            // The numbers also go to the log, because the evidence pull collects the files the
+            // test publishes to MediaStore, and the perf file is not one of them.
+            Log.i(TAG, "perf-json " + summary.replace("\n", " "))
             Log.i(TAG, "stage: perf ${perfFile.absolutePath}")
         }.onFailure { Log.w(TAG, "stage: could not write perf: ${it.message}") }
 
@@ -368,6 +372,8 @@ internal object WolfFilamentShotExporter {
                 WolfPerformanceLog.measure("render.frame") {
                     shotRenderer.renderFrame(frame, frameCount, fps, rgba)
                 }
+                // 9.7 part B: the contact shadow, on the read-back, under this frame's feet.
+                WolfContactShadow.apply(rgba, width, height, shotRenderer.lastSubjectBox())
                 // The text goes into the frame the renderer just read back, so the encoder
                 // sees one finished picture (R-2.4).
                 val cue = if (textOverlay == null) null else WolfStoryTextCues.cueAt(spec.textCues, frame)
