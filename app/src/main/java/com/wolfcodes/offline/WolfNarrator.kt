@@ -134,11 +134,4 @@ internal object WolfNarrator {
     }
 
     private const val UTTERANCE_ID = "wolf-narration"
-
-    /**
-     * The engine names a device offers, so a missing Arabic voice is a reported fact rather than a
-     * silent fallback to English.
-     */
-    fun engines(context: Context): List<String> =
-        runCatching { TextToSpeech.getEngines(context).orEmpty().toList() }.getOrDefault(emptyList())
 }
