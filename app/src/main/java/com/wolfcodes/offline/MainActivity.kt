@@ -79,7 +79,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         scroll.addView(root)
         root.addView(TextView(this).apply {
-            text = "🐺 WOLF CODE S\nWOLF OFFLINE VIDEO"
+            text = "🐺 شفرة الذئب S\nWOLF OFFLINE VIDEO"
             textSize = 25f
             gravity = Gravity.CENTER
             setTextColor(0xFFD3223C.toInt())
@@ -136,13 +136,35 @@ class MainActivity : Activity() {
         }
 
         introToggle = checkBox("إضافة مقدمة بصمة الذئب السينمائية", true)
-        watermarkToggle = checkBox("إضافة العلامة المائية WOLF CODE S", true)
+        watermarkToggle = checkBox("إضافة العلامة المائية شفرة الذئب S", true)
         soundEffectsToggle = checkBox("توليد المؤثرات الصوتية الإجرائية", true)
         root.addView(introToggle)
         root.addView(watermarkToggle)
         root.addView(soundEffectsToggle)
 
         root.addView(button("حفظ المشروع").apply { setOnClickListener { saveProject() } })
+        // The Filament render path, reachable from the app itself (Mostafa, 17/12, phase 1):
+        // it renders one 16:9 shot through the engine to MP4 in a foreground service, so the
+        // engine is no longer something only the instrumentation tests can drive.
+        root.addView(button("رندر لقطة فلمنت إلى MP4").apply {
+            setOnClickListener {
+                WolfFilamentExportService.start(
+                    context = this@MainActivity,
+                    shotId = "shot-app-${System.currentTimeMillis()}",
+                    clipId = "walk",
+                    entityId = "entity-01",
+                    seriesNumber = 1,
+                    aspectRatio = "16:9",
+                    frames = 48,
+                    durationMs = 2000,
+                    seed = 0L,
+                    locationId = WolfFilamentShotExporter.DEFAULT_LOCATION_ID,
+                    entityAsset = "entity/wolf-entity.glb",
+                    entityScale = 0.35f
+                )
+                progress.progress = 0
+            }
+        })
         root.addView(button("فتح WOLF OFFLINE STORY AI").apply {
             setOnClickListener {
                 startActivity(android.content.Intent(this@MainActivity, WolfOfflineStoryAiActivity::class.java))
@@ -1071,49 +1093,37 @@ class MainActivity : Activity() {
                                 File(approvedPath).isFile
                         }.getOrDefault(false)
                 } ?: false
-                // The selected project duration is the baseline; the production timeline
-                // extends it only when intro + the complete approved narration needs more time.
-                val shotAssignments = WolfSceneAssetStore.shotAssignments(this, project.id)
-                    .mapNotNull { (slot, value) ->
-                        runCatching { slot to Uri.parse(value) }.getOrNull()
-                    }.toMap()
-                val result = OfflineProductionEngine.render(
+                // The film runs through the app's one path (WolfStoryFilmEngine): the plan's
+                // segments are rendered by the Filament exporter at 1920x1080 and 24 frames per
+                // second, then joined, scored and packed on the device. The old 12 fps engine
+                // (OfflineProductionEngine) is not on any run path any more - the main entry
+                // point used to call it, which is how a 12 fps film could still be produced.
+                val filmDir = File(getExternalFilesDir(null) ?: filesDir, "story-film")
+                val narrationFile = if (approvedVoice) {
+                    (voiceSession?.voiceFilePath ?: project.audioUri?.let { Uri.parse(it).path })
+                        ?.let { File(it) }
+                        ?.takeIf { it.isFile }
+                } else {
+                    null
+                }
+                val produced = WolfStoryFilmEngine.produce(
                     context = this,
-                    story = project.story,
-                    seconds = project.durationSeconds,
-                    imageUris = project.imageUris.mapNotNull { value ->
-                        runCatching { Uri.parse(value) }.getOrNull()
-                    },
-                    audioUri = if (approvedVoice) Uri.parse(project.audioUri!!) else null,
-                    aspectRatio = project.aspectRatio,
-                    visualStyle = project.visualStyle,
-                    horrorType = project.horrorType,
-                    generateSoundEffects = project.soundEffectsEnabled,
-                    includeWatermark = project.includeWatermark,
-                    includeIntro = project.includeIntro,
-                    sceneImageAssignments = shotAssignments,
-                    projectId = project.id,
-                    audioDurationIsAuthoritative = approvedVoice,
-                    audioDurationMs = if (approvedVoice) voiceSession?.audioDurationMs else null,
-                    onSceneProgress = { current, total ->
+                    dir = filmDir,
+                    narration = narrationFile,
+                    onProgress = { percent, message ->
                         runOnUiThread {
-                            progress.progress = (current * 95 / total.coerceAtLeast(1)).coerceIn(0, 95)
-                            status.text = "تقدم الإنتاج $current من $total"
-                        }
-                    },
-                    onChapterProgress = { current, total, message ->
-                        runOnUiThread {
-                            // Shot progress is more granular and monotonic; chapter callbacks update text only.
-                            status.text = "الفصل $current من $total — $message"
+                            progress.progress = percent.coerceIn(0, 100)
+                            status.text = message
                         }
                     }
                 )
+                val savedLocation = produced.film.absolutePath
                 val projectStateSaved = runCatching {
                     WolfProjectStore.updateStatus(
                         this,
                         project.id,
                         "مكتمل",
-                        videoLocation = result.mediaUri ?: result.savedLocation,
+                        videoLocation = savedLocation,
                         lastError = null
                     ) != null
                 }.getOrDefault(false)
@@ -1122,11 +1132,11 @@ class MainActivity : Activity() {
                     progress.progress = 100
                     progress.visibility = View.GONE
                     status.text = if (projectStateSaved) {
-                        "تم حفظ الفيديو: " + result.savedLocation
+                        "تم حفظ الفيديو: " + savedLocation
                     } else {
-                        "تم حفظ الفيديو، لكن تعذر تحديث حالة المشروع: " + result.savedLocation
+                        "تم حفظ الفيديو، لكن تعذر تحديث حالة المشروع: " + savedLocation
                     }
-                    Toast.makeText(this, "تم حفظ الفيديو في Movies/WOLF CODE S", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "تم حفظ الفيديو في Movies/WOLF OFFLINE VIDEO", Toast.LENGTH_LONG).show()
                     refreshChapterStatus()
                 }
             } catch (error: Exception) {

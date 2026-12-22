@@ -1,0 +1,79 @@
+{
+  "kind": "test-sequence",
+  "outputName": "WOLF-sequence-16x9.mp4",
+  "storyAsset": "story/story-ar.txt",
+  "fps": 24,
+  "aspectRatio": "16:9",
+  "subtitles": false,
+  "totalFrames": 360,
+  "note": "تسلسل اختبار من خمس لقطات: بيت (place-15)، سطح مفتوح (place-09)، حظيرة (place-26)، قبو حجري (place-12)، وشارع واسع ٧ م (place-30) اللي كان مستبعد لأنه طلع فلات — دلوقتي داخل التسلسل بعد تنفيذ R-3.24 (سما سودة، MOONLIGHT_COLD على الطرف المنخفض، Rim من نفس الاتجاه) عشان الفرق يتقاس بنفس الأداة. كل لقطة ٧٢ فريم (٣ ثواني).",
+  "segments": [
+    {
+      "index": 1,
+      "scene": 1,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-15",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "",
+      "entityScale": 0.35
+    },
+    {
+      "index": 2,
+      "scene": 2,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-09",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "follow",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2
+    },
+    {
+      "index": 3,
+      "scene": 3,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-26",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "",
+      "entityScale": 0.35
+    },
+    {
+      "index": 4,
+      "scene": 5,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-12",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "",
+      "entityScale": 0.35
+    },
+    {
+      "index": 5,
+      "scene": 6,
+      "frames": 72,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-30",
+      "cameraMovement": "PUSH_IN",
+      "subtitles": false,
+      "entityAsset": "entity/wolf-entity.glb",
+      "entityScale": 0.35,
+      "entityMotion": "follow",
+      "entityLateral": -2.2,
+      "entityDepth": -1.2,
+      "floorReflective": true,
+      "foregroundElement": true,
+      "surveillanceFrame": true,
+      "diegeticDocument": true,
+      "warmth": 0.0
+    }
+  ],
+  "narration": false
+}

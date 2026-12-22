@@ -1,0 +1,294 @@
+name: Filament story to MP4
+
+# Renders the short story one segment at a time on parallel emulators, then assembles the
+# segments into the final film and muxes the narration.
+#
+# Why a matrix: the emulator renders a frame in about eleven seconds with shadows on, and
+# the narration is 6,876 frames at 24 fps. One job would run for a day. The scene plan in
+# assets/story/scene-plan.json cuts the timeline into segments of at most 299 frames, so the
+# slowest job here is around an hour, and the assembled result is exactly as long as the
+# voice - no segment is trimmed or stretched.
+
+on:
+  push:
+    branches:
+      - 'milestone/**'
+    paths:
+      - 'story-render.json'
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Read which segments to render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      segments: ${{ steps.read.outputs.segments }}
+      plan: ${{ steps.read.outputs.plan }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Read story-render.json
+        id: read
+        run: |
+          set -euo pipefail
+          segments=$(python3 -c "import json;print(json.dumps(json.load(open('story-render.json'))['segments']))")
+          # The plan is data: the film renders assets/story/scene-plan.json, and a test
+          # sequence names its own plan here. Nothing else about the job changes.
+          plan=$(python3 -c "import json;print(json.load(open('story-render.json')).get('plan','story/scene-plan.json'))")
+          echo "segments=$segments" >> "$GITHUB_OUTPUT"
+          echo "plan=$plan" >> "$GITHUB_OUTPUT"
+          echo "rendering $segments of $plan"
+
+  render-segment:
+    name: Render story segment ${{ matrix.segment }}
+    needs: [prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
+    strategy:
+      fail-fast: false
+      # Thirty jobs started together all asked Maven Central for the same artifacts at the same
+      # second and were answered 429; run 83 lost nine segments and run 84 lost two. Ten at a
+      # time still fills the runner pool and no longer trips the limit.
+      max-parallel: 10
+      matrix:
+        segment: ${{ fromJSON(needs.prepare.outputs.segments) }}
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Free disk space on the runner
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk || true
+          docker system prune -af || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-31;google_apis;x86_64
+
+      - name: Enable KVM acceleration for the Android emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "This runner does not expose the KVM device required for the emulator." >&2
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+          cache-provider: basic
+
+      - name: Build the debug APK
+        run: |
+          set -uo pipefail
+          # Maven Central answered 429 under the full matrix: two of the thirty segments
+          # died while resolving build dependencies, before any frame was rendered. A retry
+          # costs seconds; a lost segment costs the whole film.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug; then
+              exit 0
+            fi
+            echo "build attempt ${attempt} failed; retrying"
+            sleep $((attempt * 30))
+          done
+          echo "the build failed three times"
+          exit 1
+
+      - name: Render the segment on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
+          emulator-boot-timeout: 1800
+          working-directory: ${{ github.workspace }}
+          # The action runs its script one line at a time, so the gradle call has to live
+          # in a file: a backslash continuation reached gradle as a literal argument and
+          # the segment job died with "Task '\\' not found" before the test started.
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-story-segment.sh" ${{ matrix.segment }}
+
+      - name: Measure the character's framing from its own vertices
+        # The same gate the single-shot job runs, and the instrument Mostafa approved on 17/12:
+        # the projected bounds of the character's own vertices, recomputed from the matrices the
+        # shot recorded. It replaces the brightness mask this test used to assert on, which
+        # rejected three shots the camera had framed at 0.447-0.720 because a figure in the
+        # approved dark garment leaves too few warm pixels in a dark room.
+        if: always()
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          # MediaStore may still append a suffix to a published name, so both spellings count.
+          manifests=(evidence/story/*.render_manifest.json evidence/story/*.render_manifest.json.txt)
+          if [[ ${#manifests[@]} -eq 0 ]]; then
+            echo "no render manifest for segment ${{ matrix.segment }}" >&2
+            exit 1
+          fi
+          python3 -m pip install --quiet numpy
+          # Which baked clip this segment renders is the plan's data, not a constant here.
+          character=$(python3 -c "import json;p=json.load(open('app/src/main/assets/${WOLF_STORY_PLAN}'));print('app/src/main/assets/'+p['segments'][${{ matrix.segment }}-1]['characterAsset'])")
+          echo "character: ${character}"
+          status=0
+          for manifest in "${manifests[@]}"; do
+            echo "== ${manifest}"
+            python3 scripts/verify-projected-bounds.py "${character}" "${manifest}" --self-test || status=1
+            python3 scripts/verify-projected-bounds.py "${character}" "${manifest}" --assert || status=1
+          done
+          exit $status
+
+      - name: Upload the segment as an artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          # The MP4 goes up as an artifact instead of a branch commit. Thirty segments
+          # pushed 300 MB into the repository and every job raced the others for the
+          # branch tip, and a commit per segment is minutes of emulator time spent on
+          # nothing but git.
+          name: story-segment-${{ matrix.segment }}
+          path: |
+            evidence/story/segment-*.mp4
+            evidence/story/segment-*-report.txt
+            evidence/story/*.render_manifest.json*
+            evidence/story/*.png
+            evidence/story/logcat-segment-${{ matrix.segment }}.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+  assemble:
+    name: Assemble the film on the device
+    needs: [prepare, render-segment]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Check the delivery path for outside media tools
+        run: bash scripts/check-no-external-tools.sh
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Free disk space on the runner
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk || true
+          docker system prune -af || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-31;google_apis;x86_64
+
+      - name: Enable KVM acceleration for the Android emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "This runner does not expose the KVM device required for the emulator." >&2
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+          cache-provider: basic
+
+      - name: Build the debug APK
+        run: |
+          set -uo pipefail
+          # Maven Central answered 429 under the full matrix: two of the thirty segments
+          # died while resolving build dependencies, before any frame was rendered. A retry
+          # costs seconds; a lost segment costs the whole film.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug; then
+              exit 0
+            fi
+            echo "build attempt ${attempt} failed; retrying"
+            sleep $((attempt * 30))
+          done
+          echo "the build failed three times"
+          exit 1
+
+      - name: Download every rendered segment
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: story-segment-*
+          merge-multiple: true
+          path: evidence/story
+
+      - name: Assemble the film on the emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
+          emulator-boot-timeout: 1800
+          working-directory: ${{ github.workspace }}
+          # The film is joined by MediaMuxer on the device, so the join itself runs here.
+          # Nothing in this job calls ffmpeg or any other outside media tool.
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-story-assemble.sh"
+
+      - name: Upload the film as an artifact
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wolf-story-film
+          path: |
+            evidence/story/WOLF-story-16x9.mp4
+            evidence/story/WOLF-sequence-16x9.mp4
+            evidence/story/assembly-report.txt
+            evidence/story/sequence-assembly-report.txt
+            evidence/story/logcat-assembly.txt
+            evidence/story/cover_landscape.png
+            evidence/story/cover_vertical.png
+            evidence/story/teaser_15s.mp4
+            evidence/story/publish_pack.txt
+          if-no-files-found: warn
+          retention-days: 14
