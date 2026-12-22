@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 102 opens the shot at 3.6 m with the 50 degree lens kept (Mostafa, 22/12): the framing gate is the arbiter, and if any segment cannot hold R-7.6 at 50 degrees the documented exception is 43.6 degrees.",
-  "run": 102
+  "note": "run 103 carries the 3.6 m / 50 degree opening and rigid hands: the character's finger-dominant vertices are weighted to the hand bone at 1.0, so the hand cannot fold into spikes at the hip (scripts/rigid-hands.py).",
+  "run": 103
 }
