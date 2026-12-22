@@ -106,6 +106,17 @@ internal object WolfStoryPlanCompiler {
                     if (shotPosition == 0 && share < 0.67) "TRUCK_LATERAL" else "PUSH_IN"
                 )
                 record.put("warmth", warmth)
+                // Item 9.7: the frame size follows the beat. A scene opens wide so the place is
+                // read, holds at medium, and the last shot of the film comes close.
+                record.put(
+                    "shotSize",
+                    when {
+                        shotPosition == 0 -> WolfPlaceFraming.SHOT_WIDE
+                        scenePosition == scenes.size - 1 && shotPosition == shotFrames.lastIndex ->
+                            WolfPlaceFraming.SHOT_CLOSE
+                        else -> WolfPlaceFraming.SHOT_MEDIUM
+                    }
+                )
                 record.put("entityAsset", if (carriesEntity) "entity/wolf-entity.glb" else "")
                 record.put("entityScale", 0.35)
                 record.put("entityMotion", if (moving) "walk" else "idle_head")

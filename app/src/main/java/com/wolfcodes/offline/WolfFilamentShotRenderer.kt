@@ -84,6 +84,8 @@ internal class WolfFilamentShotRenderer(
      * movement is the director's decision, carried in the plan.
      */
     private val cameraMovement: String = WolfPlaceFraming.MOVEMENT_PUSH_IN,
+    /** The frame size this shot is composed at (item 9.7): wide, medium or close. */
+    private val shotSize: String = WolfPlaceFraming.SHOT_MEDIUM,
     /**
      * Whether this shot's floor is a reflective PBR surface (item 18).
      *
@@ -1305,7 +1307,7 @@ internal class WolfFilamentShotRenderer(
         }
         // Item 3: the dark foreground mass, placed from the camera this shot opens on.
         if (foregroundElement) {
-            val startCamera = WolfPlaceFraming.cameraFor(place, 0.0, WolfPlaceFraming.figureXFor(place, 0.0), cameraMovement)
+            val startCamera = WolfPlaceFraming.cameraFor(place, 0.0, WolfPlaceFraming.figureXFor(place, 0.0), cameraMovement, shotSize)
             val nearZ = (startCamera.eyeZ - FOREGROUND_STANDOFF_METRES).toFloat()
             val nearX = (startCamera.eyeX + FOREGROUND_LATERAL_METRES).toFloat()
             addRenderable(
@@ -1594,7 +1596,7 @@ internal class WolfFilamentShotRenderer(
         // built only when it can hang at least 0.7 m in front of the camera, and it is put on
         // the side the camera is not looking at.
         val nearZ = framing.figureZ.toFloat() + 2.1f
-        val cameraZ = (WolfPlaceFraming.cameraFor(place, 0.0, WolfPlaceFraming.figureXFor(place, 0.0), cameraMovement).eyeZ).toFloat()
+        val cameraZ = (WolfPlaceFraming.cameraFor(place, 0.0, WolfPlaceFraming.figureXFor(place, 0.0), cameraMovement, shotSize).eyeZ).toFloat()
         if (cameraZ - nearZ >= NEAR_FIELD_MIN_CLEARANCE_METRES) {
             addRenderable(
                 boxMesh(halfWidth - 0.16f, 1.15f, nearZ, 0.06f, 1.7f, 0.95f),

@@ -41,6 +41,7 @@ internal object WolfFilamentShotExporter {
         val seriesNumber: Int,
         val shotRevealLevel: Int,
         val cameraMovement: String,
+        val shotSize: String = WolfPlaceFraming.SHOT_MEDIUM,
         /** Item 18: a reflective PBR floor with a shadow proxy under the animal. */
         val floorReflective: Boolean = false,
         /** Item 3: a dark foreground mass close to the lens, the figure as the size reference. */
@@ -317,6 +318,7 @@ internal object WolfFilamentShotExporter {
                 spec.entityLateralMetres,
                 spec.entityDepthMetres,
                 spec.cameraMovement,
+                spec.shotSize,
                 spec.floorReflective,
                 spec.foregroundElement,
                 spec.warmth,

@@ -99,6 +99,7 @@ internal object WolfStoryFilmPlan {
             seriesNumber = sceneIndex,
             shotRevealLevel = 1,
             cameraMovement = record.optString("cameraMovement", "PUSH_IN"),
+            shotSize = record.optString("shotSize", WolfPlaceFraming.SHOT_MEDIUM),
             floorReflective = record.optBoolean("floorReflective", false),
             foregroundElement = record.optBoolean("foregroundElement", false),
             surveillanceFrame = record.optBoolean("surveillanceFrame", false),
