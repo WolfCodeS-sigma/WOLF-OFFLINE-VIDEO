@@ -164,6 +164,15 @@ internal object WolfSilentAudioTrack {
     }
 
     /** Copies the video track of [videoFile] and the audio track of [audioFile] into [outputFile]. */
+    /**
+     * Puts [audioFile]'s track into [videoFile] (item 9.10): the same muxer path the silent
+     * track uses, so a shot with sound and a shot without are the same file shape.
+     */
+    fun attachAudio(videoFile: File, audioFile: File, outputFile: File): File {
+        muxTogether(videoFile, audioFile, outputFile)
+        return outputFile
+    }
+
     private fun muxTogether(videoFile: File, audioFile: File, outputFile: File) {
         val videoExtractor = MediaExtractor()
         val audioExtractor = MediaExtractor()
