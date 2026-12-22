@@ -462,14 +462,24 @@ object WolfPublishPack {
     }
 
     /** The text that goes with the pack: what the film is, and what to say about it. */
-    fun packText(title: String, durationSeconds: Int, placeName: String, horrorType: String): String = buildString {
+    fun packText(
+        title: String,
+        durationSeconds: Int,
+        coverPlace: String,
+        horrorType: String,
+        verticalCover: String
+    ): String = buildString {
         appendLine("شفرة الذئب S — حزمة نشر")
         appendLine("========================")
         appendLine()
         appendLine("العنوان: $title")
         appendLine("المدة: $durationSeconds ثانية")
         appendLine("المقاس: 1920x1080 — 24 إطار/ثانية")
-        appendLine("المكان: $placeName")
+        // The covers are cut from one frame of the film, so the place they show is the place of
+        // that frame - not a summary of the twelve places the film walks through. The old line
+        // named the street while both covers came from the 1.5 m passage, which is exactly the
+        // contradiction a reviewer read in the pack.
+        appendLine("مكان الغلافين: $coverPlace")
         appendLine("نمط الرعب: $horrorType")
         appendLine()
         appendLine("الوصف:")
@@ -479,7 +489,10 @@ object WolfPublishPack {
         appendLine()
         appendLine("الملفات:")
         appendLine("- cover_landscape.png — 1920x1080")
-        appendLine("- cover_vertical.png — 1080x1920 (نافذة 608x1080 مضمونة على سطر الترجمة كامل)")
+        appendLine("- cover_vertical.png — 1080x1920")
+        for (line in verticalCover.lines()) {
+            appendLine("  $line")
+        }
         appendLine("- teaser_15s.mp4 — 15 ثانية من الذروة، قصّ بلا إعادة رندر")
         appendLine("- publish_pack.txt — الملف ده")
         appendLine()

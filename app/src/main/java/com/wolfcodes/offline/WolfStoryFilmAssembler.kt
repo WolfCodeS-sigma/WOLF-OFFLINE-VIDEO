@@ -12,6 +12,7 @@ import android.provider.MediaStore
 import android.util.Log
 import java.io.File
 import java.nio.ByteBuffer
+import kotlin.math.roundToInt
 
 /**
  * Turns the plan's rendered segments into the delivered film and its publish pack.
@@ -90,7 +91,7 @@ internal object WolfStoryFilmAssembler {
         )
 
         onProgress?.invoke("حزمة النشر")
-        val pack = buildPublishPack(context, dir, output, durationMs, publishToDownloads)
+        val pack = buildPublishPack(context, dir, output, durationMs, publishToDownloads, plan)
         if (publishToDownloads) {
             publish(context, output)
             publish(context, report)
@@ -304,7 +305,8 @@ internal object WolfStoryFilmAssembler {
         dir: File,
         film: File,
         durationMs: Long,
-        publishFiles: Boolean
+        publishFiles: Boolean,
+        plan: WolfStoryFilmPlan.Plan
     ): Triple<List<File>, Long, Double> {
         // The peak is where the film is tensest, which is the last quarter of it: the grade's
         // own peak window starts at 72%, so the teaser starts there and the covers are taken
@@ -337,6 +339,35 @@ internal object WolfStoryFilmAssembler {
         vertical.recycle()
         if (verticalSource !== coverFrame) verticalSource.recycle()
         coverFrame.recycle()
+        val verticalScale = WolfPublishPack.VERTICAL_COVER_WIDTH.toDouble() / WolfPublishPack.VERTICAL_WINDOW_WIDTH
+        val verticalCoverDetail = if (verticalPick == null) {
+            "القصّ: نافذة %dx%d من x %d، مكبّرة x%.3f — مفيش سطر ترجمة داخل الكادر"
+                .format(
+                    WolfPublishPack.VERTICAL_WINDOW_WIDTH,
+                    WolfPublishPack.VERTICAL_WINDOW_HEIGHT,
+                    verticalLeft,
+                    verticalScale
+                )
+        } else {
+            val spanLeft = verticalPick.span?.left ?: -1
+            val spanRight = verticalPick.span?.right ?: -1
+            val windowRight = verticalPick.windowLeft + WolfPublishPack.VERTICAL_WINDOW_WIDTH - 1
+            val leftMargin = ((spanLeft - verticalPick.windowLeft) * verticalScale).roundToInt()
+            val rightMargin = ((windowRight - spanRight) * verticalScale).roundToInt()
+            val windowCentre = (verticalPick.windowLeft + windowRight) / 2.0
+            val subjectX = (subject * frameWidth).toInt()
+            "القصّ: نافذة %dx%d من x %d إلى x %d، مكبّرة x%.3f\n".format(
+                WolfPublishPack.VERTICAL_WINDOW_WIDTH,
+                WolfPublishPack.VERTICAL_WINDOW_HEIGHT,
+                verticalPick.windowLeft,
+                windowRight,
+                verticalScale
+            ) +
+                "سطر الترجمة: x %d..%d (%d بكسل)، كامل جوّه الكادر بهامش %d بكسل شمال و%d بكسل يمين\n"
+                    .format(spanLeft, spanRight, verticalPick.span?.width ?: 0, leftMargin, rightMargin) +
+                "مركز الكيان: x %d — النافذة متزحزحة %d بكسل يمينه عشان السطر يدخل كامل"
+                    .format(subjectX, (windowCentre - subjectX).roundToInt())
+        }
         val verticalNote = if (verticalPick == null) {
             "vertical cover: no frame within %.1f s of the peak carries a line that fits the window; window on the subject at x %d"
                 .format(
@@ -359,12 +390,33 @@ internal object WolfStoryFilmAssembler {
         val teaser = File(dir, "teaser_15s.mp4")
         if (teaser.exists()) teaser.delete()
         val teaserMillis = WolfPublishPack.teaser(film, teaser, peakMillis)
+        val coverFrameIndex = (coverMillis * plan.fps / 1000L).toInt()
+        var coverSegment: WolfStoryFilmPlan.Segment? = null
+        var framesBefore = 0
+        for (segment in plan.segments) {
+            if (coverFrameIndex < framesBefore + segment.frames) {
+                coverSegment = segment
+                break
+            }
+            framesBefore += segment.frames
+        }
+        val coverPlace = coverSegment?.spec?.locationId.orEmpty()
+        val coverPlaceName = runCatching {
+            val json = context.assets.open("story/places.json").use { it.readBytes().toString(Charsets.UTF_8) }
+            WolfPlaceCatalogReader.parse(json).byId(coverPlace)?.arabic ?: ""
+        }.getOrDefault("")
+        val coverPlaceLine = if (coverPlaceName.isBlank()) {
+            "المقطع ${coverSegment?.index ?: -1} — $coverPlace"
+        } else {
+            "«$coverPlaceName» ($coverPlace، المقطع ${coverSegment?.index ?: -1})"
+        }
         File(dir, "publish_pack.txt").writeText(
             WolfPublishPack.packText(
                 title = "اللي واقف في آخر الطريق",
                 durationSeconds = (durationMs / 1000L).toInt(),
-                placeName = "شارع ٧ م",
-                horrorType = "رعب الكيان"
+                coverPlace = coverPlaceLine,
+                horrorType = "رعب الكيان",
+                verticalCover = verticalCoverDetail
             ) + "\nsubject centre X: %.3f\nteaser: %d ms from %d ms\n%s\n".format(
                 subject, teaserMillis, peakMillis, verticalNote
             ),
