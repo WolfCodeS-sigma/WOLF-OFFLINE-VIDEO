@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 98 is the film on the final tree that carries the report itself: all thirty segments, the assembly guard, the report in docs/. Its artifact is the one delivered.",
-  "run": 98
+  "note": "run 99 carries the vertical-cover fix: the 608 px window is placed so the whole burned subtitle line stays inside it (a frame whose line fits is chosen when the peak frame's line is wider than the window).",
+  "run": 99
 }

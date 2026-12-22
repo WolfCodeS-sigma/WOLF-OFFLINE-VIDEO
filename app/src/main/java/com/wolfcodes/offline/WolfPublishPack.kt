@@ -58,24 +58,147 @@ object WolfPublishPack {
         return out
     }
 
+    /** The band the film burns its subtitle line into, as fractions of the frame height. */
+    const val SUBTITLE_BAND_TOP_FRACTION = 0.72f
+    const val SUBTITLE_BAND_BOTTOM_FRACTION = 0.85f
+
+    /** Luma a burned-in glyph reaches; the band's own floor is far below it. */
+    private const val TEXT_LUMA = 170.0
+
+    /** Glyphs leave holes; a bright surface that fills its box is not a line. */
+    private const val MIN_GLYPH_DENSITY = 0.05
+
+    /** One line of text in the frame's own pixels. */
+    data class Span(val left: Int, val right: Int) {
+        val width: Int get() = right - left + 1
+    }
+
     /**
-     * The vertical cover (item 12): a 608x1080 window slid horizontally onto the subject's own
-     * X, then scaled to 1080x1920.
+     * The line the frame already carries in its subtitle band, or null when the band is empty.
      *
-     * [subjectCentreFraction] is the subject's bounding-box centre as a fraction of the frame
-     * width. The window is placed so that centre lands on its middle, then clamped so it never
-     * leaves the frame: a crop that runs off the edge would have to invent pixels.
+     * Measured off the frame rather than read from the cue plan, because the cover has to hold
+     * the pixels the film actually burned in: the plan and the picture can drift apart and
+     * nobody would see it until a cover came out with half a sentence on it.
+     *
+     * A lit wall is not a line. Bright pixels have to be no taller than one text line and no
+     * denser than glyphs, or the band is reported as empty instead of as a line in the wrong
+     * place - which is how a cover ends up cropped around a lamp.
      */
-    fun verticalCover(frame: Bitmap, subjectCentreFraction: Float): Bitmap {
-        val windowLeft = (subjectCentreFraction * frame.width - VERTICAL_WINDOW_WIDTH / 2f)
-            .roundToInt()
-            .coerceIn(0, (frame.width - VERTICAL_WINDOW_WIDTH).coerceAtLeast(0))
+    fun subtitleSpan(frame: Bitmap): Span? {
+        val top = (frame.height * SUBTITLE_BAND_TOP_FRACTION).toInt().coerceIn(0, frame.height)
+        val bottom = (frame.height * SUBTITLE_BAND_BOTTOM_FRACTION).toInt().coerceIn(top, frame.height)
+        val height = bottom - top
+        if (height <= 0) return null
+        val width = frame.width
+        val pixels = IntArray(width * height)
+        frame.getPixels(pixels, 0, width, 0, top, width, height)
+        // A text row is one that runs across the frame: the narrator's legs in the band are a
+        // few columns wide, so they never make a row look like a line of words.
+        val minimumSpread = (width * 0.10f).toInt().coerceAtLeast(32)
+        val rowBright = IntArray(height)
+        val rowLeft = IntArray(height) { Int.MAX_VALUE }
+        val rowRight = IntArray(height) { -1 }
+        for (y in 0 until height) {
+            val row = y * width
+            var bright = 0
+            var left = Int.MAX_VALUE
+            var right = -1
+            for (x in 0 until width) {
+                val pixel = pixels[row + x]
+                val luma = Color.red(pixel) * 0.299 + Color.green(pixel) * 0.587 + Color.blue(pixel) * 0.114
+                if (luma <= TEXT_LUMA) continue
+                bright++
+                if (x < left) left = x
+                if (x > right) right = x
+            }
+            rowBright[y] = bright
+            rowLeft[y] = left
+            rowRight[y] = right
+        }
+        fun isTextRow(y: Int): Boolean =
+            rowBright[y] >= 8 && rowRight[y] - rowLeft[y] + 1 >= minimumSpread
+        var bestStart = -1
+        var bestLength = 0
+        var start = -1
+        for (y in 0..height) {
+            val text = y < height && isTextRow(y)
+            if (text && start < 0) start = y
+            if (!text && start >= 0) {
+                val length = y - start
+                if (length > bestLength) {
+                    bestLength = length
+                    bestStart = start
+                }
+                start = -1
+            }
+        }
+        if (bestStart < 0 || bestLength < 8) return null
+        // One text line is 2.2 x 5.2% of the height; anything taller is a lit surface.
+        if (bestLength > (frame.height * 0.11f).toInt().coerceAtLeast(1)) return null
+        var left = Int.MAX_VALUE
+        var right = -1
+        var bright = 0
+        for (y in bestStart until bestStart + bestLength) {
+            if (rowLeft[y] < left) left = rowLeft[y]
+            if (rowRight[y] > right) right = rowRight[y]
+            bright += rowBright[y]
+        }
+        if (right < left) return null
+        val area = (right - left + 1) * bestLength
+        if (bright.toDouble() / area < MIN_GLYPH_DENSITY) return null
+        return Span(left, right)
+    }
+
+    /**
+     * Left edge of the vertical cover's crop window.
+     *
+     * The window is 608 px wide out of a 1920 px frame, so it can hold the subject or the line
+     * but not always both: the film centres its line on x = 1094 (the overlay's own 134 px
+     * margin plus half its 1920 px line bitmap), which is 239 px right of the frame's middle.
+     * A line up to 608 px wide is therefore placed inside the window and the window is slid off
+     * the subject's centre only as far as it must be to hold that line. A line wider than the
+     * window returns null: no crop can hold it, so the caller has to find another frame instead
+     * of shipping a cover with a cut sentence on it.
+     *
+     * [subjectCentreFraction] is the subject's centre as a fraction of the frame width.
+     */
+    fun verticalWindowLeft(
+        subjectCentreFraction: Float,
+        span: Span?,
+        frameWidth: Int,
+        windowWidth: Int = VERTICAL_WINDOW_WIDTH
+    ): Int? {
+        val widest = (frameWidth - windowWidth).coerceAtLeast(0)
+        val subjectX = (subjectCentreFraction * frameWidth).roundToInt()
+        val subjectLeft = (subjectX - windowWidth / 2).coerceIn(0, widest)
+        if (span == null) return subjectLeft
+        if (span.width > windowWidth) return null
+        // The window has to start no later than the line's left edge and no earlier than the
+        // offset that puts the line's right edge on the window's right edge.
+        val lowest = (span.right - windowWidth + 1).coerceIn(0, widest)
+        val highest = span.left.coerceIn(0, widest)
+        if (lowest > highest) return null
+        // ... and it still has to hold the subject, or the cover trades its subject for a line.
+        val lo = maxOf(lowest, (subjectX - windowWidth + 1).coerceAtLeast(0))
+        val hi = minOf(highest, subjectX.coerceAtMost(widest))
+        if (lo > hi) return null
+        return subjectLeft.coerceIn(lo, hi)
+    }
+
+    /**
+     * The vertical cover (item 12): the 608x1080 window at [windowLeft], scaled to 1080x1920.
+     *
+     * The window is placed by [verticalWindowLeft] and is never invented here: a crop that ran
+     * off the frame would have to make pixels up.
+     */
+    fun verticalCover(frame: Bitmap, windowLeft: Int): Bitmap {
+        val clampedLeft = windowLeft.coerceIn(0, (frame.width - VERTICAL_WINDOW_WIDTH).coerceAtLeast(0))
         val sourceTop = ((frame.height - VERTICAL_WINDOW_HEIGHT) / 2).coerceAtLeast(0)
         val source = Bitmap.createBitmap(
             frame,
-            windowLeft,
+            clampedLeft,
             sourceTop,
-            minOf(VERTICAL_WINDOW_WIDTH, frame.width - windowLeft),
+            minOf(VERTICAL_WINDOW_WIDTH, frame.width - clampedLeft),
             minOf(VERTICAL_WINDOW_HEIGHT, frame.height - sourceTop)
         )
         val out = Bitmap.createBitmap(VERTICAL_COVER_WIDTH, VERTICAL_COVER_HEIGHT, Bitmap.Config.ARGB_8888)
@@ -142,6 +265,100 @@ object WolfPublishPack {
         } finally {
             runCatching { retriever.release() }
         }
+    }
+
+    /**
+     * One exact frame at [atMillis], not the keyframe before it.
+     *
+     * [frameAt] asks for the nearest sync sample, which is the right answer for a cover that
+     * only has to be a strong frame. Choosing the frame *because of the line on it* needs the
+     * frame that is really there, or the scan would keep re-reading the same keyframe and
+     * report every line as steady.
+     */
+    private fun exactFrameAt(video: File, atMillis: Long): Bitmap? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(video.absolutePath)
+            retriever.getFrameAtTime(atMillis * 1000L, MediaMetadataRetriever.OPTION_CLOSEST)
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    /** How far either side of the peak the vertical cover looks for a frame whose line fits. */
+    const val VERTICAL_SCAN_STEP_MILLIS = 250L
+    const val VERTICAL_SCAN_STEPS = 40
+
+    /** The frame and window a vertical cover is cut from, and what put it there. */
+    data class VerticalPick(
+        val frame: Bitmap,
+        val windowLeft: Int,
+        val millis: Long,
+        val span: Span?,
+        val movedForLine: Boolean
+    )
+
+    /**
+     * The frame and window the vertical cover is cut from.
+     *
+     * The peak frame is used whenever its own line fits the window. When it does not - the
+     * film's lines run to about 990 px and the window is 608 - the nearest frame either side of
+     * the peak whose line does fit is used instead. A line only counts when it is the same a
+     * quarter of a second either side, because a line that is still typing is a shorter line and
+     * a cover may not show half a sentence.
+     *
+     * Returns null when nothing within the scan distance qualifies, so the caller falls back to
+     * the subject's own window and the pack text says so rather than pretending.
+     */
+    fun verticalPick(
+        film: File,
+        peakFrame: Bitmap,
+        peakMillis: Long,
+        durationMillis: Long
+    ): VerticalPick? {
+        val peakSpan = subtitleSpan(peakFrame)
+        val peakWindow = verticalWindowLeft(subjectCentreFraction(peakFrame), peakSpan, peakFrame.width)
+        if (peakWindow != null) return VerticalPick(peakFrame, peakWindow, peakMillis, peakSpan, false)
+        for (step in 1..VERTICAL_SCAN_STEPS) {
+            for (sign in intArrayOf(-1, 1)) {
+                val millis = peakMillis + sign * step * VERTICAL_SCAN_STEP_MILLIS
+                if (millis < 0L || millis > durationMillis - 500L) continue
+                val candidate = exactFrameAt(film, millis) ?: continue
+                val span = subtitleSpan(candidate)
+                if (span == null || span.width > VERTICAL_WINDOW_WIDTH) {
+                    candidate.recycle()
+                    continue
+                }
+                if (!steadyLine(film, millis, span)) {
+                    candidate.recycle()
+                    continue
+                }
+                val window = verticalWindowLeft(subjectCentreFraction(candidate), span, candidate.width)
+                if (window == null) {
+                    candidate.recycle()
+                    continue
+                }
+                return VerticalPick(candidate, window, millis, span, true)
+            }
+        }
+        return null
+    }
+
+    /** True when the same line is on the frame a quarter of a second either side: it is typed. */
+    private fun steadyLine(film: File, millis: Long, span: Span): Boolean {
+        for (offset in longArrayOf(-VERTICAL_SCAN_STEP_MILLIS, VERTICAL_SCAN_STEP_MILLIS)) {
+            val at = millis + offset
+            if (at < 0L) continue
+            val other = exactFrameAt(film, at) ?: return false
+            val otherSpan = subtitleSpan(other)
+            other.recycle()
+            if (otherSpan == null) return false
+            if (kotlin.math.abs(otherSpan.left - span.left) > 4) return false
+            if (kotlin.math.abs(otherSpan.right - span.right) > 4) return false
+        }
+        return true
     }
 
     /**
@@ -252,7 +469,7 @@ object WolfPublishPack {
         appendLine()
         appendLine("الملفات:")
         appendLine("- cover_landscape.png — 1920x1080")
-        appendLine("- cover_vertical.png — 1080x1920 (نافذة 608x1080 على مركز الكيان)")
+        appendLine("- cover_vertical.png — 1080x1920 (نافذة 608x1080 مضمونة على سطر الترجمة كامل)")
         appendLine("- teaser_15s.mp4 — 15 ثانية من الذروة، قصّ بلا إعادة رندر")
         appendLine("- publish_pack.txt — الملف ده")
         appendLine()

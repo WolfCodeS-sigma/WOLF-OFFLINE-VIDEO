@@ -9,6 +9,7 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
 import android.provider.MediaStore
+import android.util.Log
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -309,21 +310,52 @@ internal object WolfStoryFilmAssembler {
         // own peak window starts at 72%, so the teaser starts there and the covers are taken
         // from inside it.
         val peakMillis = (durationMs * 0.72).toLong().coerceAtLeast(0L)
-        val coverFrame = WolfPublishPack.frameAt(film, (peakMillis + 1500L).coerceAtMost(durationMs - 1000L))
+        val coverMillis = (peakMillis + 1500L).coerceAtMost(durationMs - 1000L)
+        val coverFrame = WolfPublishPack.frameAt(film, coverMillis)
             ?: WolfPublishPack.frameAt(film, peakMillis)
         if (coverFrame == null) return Triple(emptyList(), 0L, 0.0)
+        val frameWidth = coverFrame.width
         val landscape = WolfPublishPack.landscapeCover(coverFrame)
         File(dir, "cover_landscape.png").outputStream().use { out ->
             landscape.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
         }
         if (landscape !== coverFrame) landscape.recycle()
         val subject = WolfPublishPack.subjectCentreFraction(coverFrame)
-        val vertical = WolfPublishPack.verticalCover(coverFrame, subject)
+        // The vertical cover has to hold the line the film burned in. The peak frame's own line
+        // runs to about 990 px against a 608 px window, so the window alone cannot fix it: the
+        // cover is cut from the nearest frame whose line fits, and the pack text records which
+        // frame that was, where the line sat and where the window went.
+        val verticalPick = WolfPublishPack.verticalPick(film, coverFrame, coverMillis, durationMs)
+        val verticalLeft = verticalPick?.windowLeft
+            ?: WolfPublishPack.verticalWindowLeft(subject, null, frameWidth)
+            ?: 0
+        val verticalSource = verticalPick?.frame ?: coverFrame
+        val vertical = WolfPublishPack.verticalCover(verticalSource, verticalLeft)
         File(dir, "cover_vertical.png").outputStream().use { out ->
             vertical.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
         }
         vertical.recycle()
+        if (verticalSource !== coverFrame) verticalSource.recycle()
         coverFrame.recycle()
+        val verticalNote = if (verticalPick == null) {
+            "vertical cover: no frame within %.1f s of the peak carries a line that fits the window; window on the subject at x %d"
+                .format(
+                    WolfPublishPack.VERTICAL_SCAN_STEPS * WolfPublishPack.VERTICAL_SCAN_STEP_MILLIS / 1000.0,
+                    verticalLeft
+                )
+        } else {
+            "vertical cover: frame at %d ms, line x %d..%d (%d px), window left %d, subject centre x %d%s"
+                .format(
+                    verticalPick.millis,
+                    verticalPick.span?.left ?: -1,
+                    verticalPick.span?.right ?: -1,
+                    verticalPick.span?.width ?: 0,
+                    verticalPick.windowLeft,
+                    (subject * frameWidth).toInt(),
+                    if (verticalPick.movedForLine) ", moved off the peak for the line" else ""
+                )
+        }
+        Log.i("WolfStoryFilmAssembler", verticalNote)
         val teaser = File(dir, "teaser_15s.mp4")
         if (teaser.exists()) teaser.delete()
         val teaserMillis = WolfPublishPack.teaser(film, teaser, peakMillis)
@@ -333,8 +365,8 @@ internal object WolfStoryFilmAssembler {
                 durationSeconds = (durationMs / 1000L).toInt(),
                 placeName = "شارع ٧ م",
                 horrorType = "رعب الكيان"
-            ) + "\nsubject centre X: %.3f\nteaser: %d ms from %d ms\n".format(
-                subject, teaserMillis, peakMillis
+            ) + "\nsubject centre X: %.3f\nteaser: %d ms from %d ms\n%s\n".format(
+                subject, teaserMillis, peakMillis, verticalNote
             ),
             Charsets.UTF_8
         )
