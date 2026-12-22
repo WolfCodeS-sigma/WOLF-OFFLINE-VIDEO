@@ -2319,10 +2319,16 @@ internal class WolfFilamentShotRenderer(
             // geometry pass in the draw-call count.
             shadowMapFaceCount = SHADOW_MAP_FACES_SPOT
             keyBandEntities[band] = entity
-            // The key lights the subject channel only. Channel 0 is left to the environment,
-            // so the walls of a small room no longer take the key at close range.
+            // The key lights the subject and the room (9.7 part B). It used to be subject
+            // only, so the floor - which lives on ROOM_CHANNEL with the walls - took no key
+            // light at all: its brightness came from the moon, which casts no shadow, so the
+            // key's shadow map had nothing to darken on the floor and the figure threw no
+            // visible shadow on it however the shadow options were tuned. The room channel is
+            // enabled here so the key reaches the floor and the shadow map lands there. The
+            // close-range wall wash this restriction was guarding against is watched on the
+            // same shot: if the walls burn out, the key intensity drops or the cone tightens.
             setLightChannel(entity, SUBJECT_CHANNEL, true)
-            setLightChannel(entity, ROOM_CHANNEL, false)
+            setLightChannel(entity, ROOM_CHANNEL, true)
             lights += entity
         }
         Log.i(TAG, "stage: ${KEY_LEVELS.size} key bands built")
