@@ -1072,31 +1072,10 @@ object OfflineProductionEngine {
             }
             if (!preservedOriginalUserImage) {
                 drawHorrorTypography(c, w, h, typographyCue, sceneFrameIndex, fps)
-                if (includeWatermark) {
-                p.color=android.graphics.Color.WHITE
-                p.textAlign=Paint.Align.CENTER
-                p.textSize=(w * 0.037f).coerceIn(16f,24f)
-                p.setShadowLayer(5f,0f,1f,android.graphics.Color.BLACK)
-                c.drawText("WOLF CODE S",w/2f,h*.965f,p)
-                p.clearShadowLayer()
-                val centerX = w / 2f - p.measureText("WOLF CODE S") / 2f - 24f
-                val centerY = h * .952f
-                val wolf = Path().apply {
-                    moveTo(centerX - 12f, centerY + 8f)
-                    lineTo(centerX - 10f, centerY - 11f)
-                    lineTo(centerX - 4f, centerY - 5f)
-                    lineTo(centerX, centerY - 15f)
-                    lineTo(centerX + 4f, centerY - 5f)
-                    lineTo(centerX + 10f, centerY - 11f)
-                    lineTo(centerX + 12f, centerY + 8f)
-                    close()
-                }
-                p.color=android.graphics.Color.BLACK
-                c.drawPath(wolf,p)
-                p.color=android.graphics.Color.RED
-                c.drawCircle(centerX - 4f, centerY, 1.8f, p)
-                c.drawCircle(centerX + 4f, centerY, 1.8f, p)
-                }
+                // The burned watermark is gone (Mostafa, 22/12): it carried the other app's
+                // name in Latin letters, and the decision is that this film's own name is the
+                // only one in any output. The old engine keeps its toggle parameter for the
+                // callers that still pass it; nothing is drawn for it any more.
             }
         } finally {
             surface.unlockCanvasAndPost(c)
@@ -1202,7 +1181,7 @@ object OfflineProductionEngine {
         }
     }
 
-    /** Draw one frame of the animated, locally rendered WOLF CODE S opening. */
+    /** Draw one frame of the animated, locally rendered «شفرة الذئب S» opening. */
     private fun drawIntro(surface: Surface, w: Int, h: Int, progress: Float) {
         val canvas = surface.lockCanvas(null)
         try {
