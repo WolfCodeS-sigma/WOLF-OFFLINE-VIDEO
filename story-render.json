@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 100 carries the vertical-cover fix with its margin: the 608 px window holds the whole burned subtitle line plus 24 px either side, and a frame whose line fits is chosen when the peak frame's own line is wider than the window.",
-  "run": 100
+  "note": "run 101 carries the vertical-cover fix and the corrected wolf measurement in the report: the mesh deforms with its clip (silhouette IoU 0.638-0.772 per quarter second, 0.953 over one second), and the vertical cover window holds the whole subtitle line with a 24 px margin.",
+  "run": 101
 }
