@@ -38,7 +38,21 @@ test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = "1"
 test "$(adb shell settings get global wifi_on | tr -d '\r')" = "0"
 
 # Exercise the actual scene dispatch and AVC/MP4 encoder path while the emulator is offline.
-gradle --no-daemon :app:connectedDebugAndroidTest
+# RM-6: Filament's offscreen read-back fails on the emulator when a second render happens in
+# the same process - the run that failed printed "Failed to find ColorBuffer" and "Failed to bind
+# to texture: invalid color buffer" and took the whole instrumentation process with it. The
+# project's own film workflow avoids it by rendering one shot per process, so every class that
+# renders Filament runs on its own here and the rest run together.
+FILAMENT_CLASSES="com.wolfcodes.offline.WolfExportResumeTest,com.wolfcodes.offline.WolfFilamentShotMp4IntegrationTest,com.wolfcodes.offline.WolfPlaceSceneExportTest,com.wolfcodes.offline.WolfStoryAssemblyTest,com.wolfcodes.offline.WolfStorySceneExportTest"
+
+gradle --no-daemon :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.notClass="$FILAMENT_CLASSES"
+
+for FILAMENT_CLASS in ${FILAMENT_CLASSES//,/ }; do
+  echo "Rendering class in its own process: $FILAMENT_CLASS"
+  gradle --no-daemon :app:connectedDebugAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class="$FILAMENT_CLASS"
+done
 
 # connectedDebugAndroidTest manages the tested package lifecycle. Reinstall the
 # production debug APK explicitly before the independent application-launch smoke test.
