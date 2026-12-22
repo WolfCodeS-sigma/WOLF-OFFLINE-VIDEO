@@ -463,7 +463,7 @@ object WolfPublishPack {
 
     /** The text that goes with the pack: what the film is, and what to say about it. */
     fun packText(title: String, durationSeconds: Int, placeName: String, horrorType: String): String = buildString {
-        appendLine("WOLF CODE S — حزمة نشر")
+        appendLine("شفرة الذئب S — حزمة نشر")
         appendLine("========================")
         appendLine()
         appendLine("العنوان: $title")
@@ -483,6 +483,6 @@ object WolfPublishPack {
         appendLine("- teaser_15s.mp4 — 15 ثانية من الذروة، قصّ بلا إعادة رندر")
         appendLine("- publish_pack.txt — الملف ده")
         appendLine()
-        appendLine("هاشتاجات: #رعب #فيلم_قصير #رعب_عربي #WOLFCODES")
+        appendLine("هاشتاجات: #رعب #فيلم_قصير #رعب_عربي #شفرة_الذئب")
     }
 }
