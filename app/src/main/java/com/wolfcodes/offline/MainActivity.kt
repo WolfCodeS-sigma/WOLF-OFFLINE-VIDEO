@@ -1106,9 +1106,15 @@ class MainActivity : Activity() {
                 } else {
                     null
                 }
+                // Item 9.3: the film is planned from the user's own story, not from the one
+                // hand-written asset plan. The compiler writes the plan and its scene
+                // paragraphs next to the film, and returns the default asset only when the
+                // story is too thin to cut into scenes honestly.
+                val planAsset = WolfStoryPlanStore.prepare(this, project.story, project.durationSeconds)
                 val produced = WolfStoryFilmEngine.produce(
                     context = this,
                     dir = filmDir,
+                    planAsset = planAsset,
                     narration = narrationFile,
                     onProgress = { percent, message ->
                         runOnUiThread {

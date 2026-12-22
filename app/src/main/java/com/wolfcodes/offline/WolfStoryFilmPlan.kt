@@ -54,8 +54,13 @@ internal object WolfStoryFilmPlan {
         val totalFrames = root.getInt("totalFrames")
         val aspectRatio = root.getString("aspectRatio")
         val segmentsJson = root.getJSONArray("segments")
+        // A compiled plan names its own story file: the subtitles are the user's scenes, not the
+        // canned story's paragraphs. A plan that names none keeps reading the asset.
+        val storyText = root.optString("storyAsset", "")
+            .takeIf { it.isNotBlank() }
+            ?.let { asset -> readStoryText(context, asset) }
         val segments = (0 until segmentsJson.length()).map { index ->
-            segment(context, segmentsJson, index, fps, aspectRatio)
+            segment(context, segmentsJson, index, fps, aspectRatio, storyText)
         }
         require(segments.isNotEmpty()) { "الخطة مفيهاش أي مقطع" }
         return Plan(
@@ -73,7 +78,8 @@ internal object WolfStoryFilmPlan {
         segmentsJson: org.json.JSONArray,
         index: Int,
         fps: Int,
-        aspectRatio: String
+        aspectRatio: String,
+        storyText: String? = null
     ): Segment {
         val record = segmentsJson.getJSONObject(index)
         val sceneIndex = record.getInt("index")
@@ -82,7 +88,7 @@ internal object WolfStoryFilmPlan {
         val characterAsset = record.getString("characterAsset")
         val locationId = record.optString("locationId", WolfFilamentShotExporter.DEFAULT_LOCATION_ID)
         val textCues = if (record.optBoolean("subtitles", true)) {
-            cuesForSegment(context, segmentsJson, index, scene, frames)
+            cuesForSegment(context, segmentsJson, index, scene, frames, storyText)
         } else {
             emptyList()
         }
@@ -126,10 +132,11 @@ internal object WolfStoryFilmPlan {
         segments: org.json.JSONArray,
         segmentIndex: Int,
         sceneNumber: Int,
-        segmentFrames: Int
+        segmentFrames: Int,
+        storyText: String? = null
     ): List<WolfHorrorTypographyEngine.Cue> {
-        val paragraphs = context.assets.open(STORY_TEXT_ASSET)
-            .use { it.readBytes().toString(Charsets.UTF_8) }
+        val paragraphs = (storyText ?: readStoryText(context, STORY_TEXT_ASSET)
+            ?: return emptyList())
             .split("\n")
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -156,5 +163,14 @@ internal object WolfStoryFilmPlan {
             segmentStartInScene = startInScene,
             segmentFrames = segmentFrames
         )
+    }
+
+    /** The story text behind a plan: the app's asset first, else a file the app itself wrote. */
+    private fun readStoryText(context: Context, asset: String): String? = runCatching {
+        context.assets.open(asset).use { it.readBytes() }.toString(Charsets.UTF_8)
+    }.getOrElse {
+        runCatching {
+            File(context.getExternalFilesDir(null) ?: context.filesDir, asset).readText(Charsets.UTF_8)
+        }.getOrNull()
     }
 }
