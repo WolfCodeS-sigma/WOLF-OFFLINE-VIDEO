@@ -36,20 +36,36 @@ internal object WolfEnvironmentCoverage {
         Family("sea", "بحار وشواطئ وسواحل وجزر", listOf("بحر", "شاطئ", "ساحل", "جزيرة")),
         Family("forest", "غابات وأحراش", listOf("غابة", "أحراش", "حرش", "شجر")),
         Family("canal", "ترع وقنوات وأنهار وبحيرات", listOf("ترعة", "قناة", "نهر", "بحيرة", "مصرف")),
-        Family("field", "حقول ومزارع وقرى", listOf("حقل", "مزرعة", "قرية", "ريف", "غيط", "جرن", "بيدر")),
-        Family("desert", "صحاري وطرق وممرات جبلية", listOf("صحراء", "طريق", "جبل", "نائي")),
+        Family("field", "حقول ومزارع وقرى وحظائر", listOf("حقل", "مزرعة", "قرية", "ريف", "غيط", "جرن", "بيدر", "حظيرة", "زريبة")),
+        Family("desert", "صحاري وطرق وممرات جبلية ومركبات على الطريق", listOf("صحراء", "طريق", "جبل", "نائي", "أتوبيس", "ميكروباص", "قطار", "سيارة", "عربية")),
         Family("cemetery", "مقابر ومدافن", listOf("مقبرة", "مدفن", "جبانة")),
         Family("ruins", "مناطق أثرية ومعابد وأطلال", listOf("أثر", "معبد", "أطلال", "خرابة")),
         Family("abandoned", "مبانٍ مهجورة ومصانع", listOf("مهجور", "مصنع", "منشأة", "متروك")),
-        Family("house", "بيوت من الداخل", listOf("بيت", "أوضة", "غرفة", "مطبخ", "حمام", "صالة", "ممر", "سلم", "قبو", "سطح", "مدخل", "حوش")),
+        Family("house", "بيوت من الداخل", listOf("بيت", "أوضة", "غرفة", "مطبخ", "حمام", "صالة", "ممر", "سلم", "قبو", "سطح", "مدخل", "حوش", "بلكونة", "جراج", "شقة", "عمارة", "أسانسير", "مصعد")),
         Family("hospital", "مستشفيات", listOf("مستشفى", "عيادة", "مشرحة", "مريض", "عمليات", "طوارئ")),
         Family("cave", "كهوف وأنفاق", listOf("كهف", "نفق", "سرداب", "حفرة")),
         Family("tomb", "مواقع جنائزية أثرية", listOf("جنائزية", "سراديب", "تابوت")),
         Family("school", "مدارس ومؤسسات ومكاتب", listOf("مدرسة", "مؤسسة", "مكتب", "فصل")),
         Family("prison", "سجون ومراكز شرطة", listOf("سجن", "شرطة", "زنزانة")),
-        Family("hotel", "فنادق ومبانٍ عامة", listOf("فندق", "عام")),
+        Family("hotel", "فنادق ومبانٍ عامة ودور عبادة وأسواق ومحطات", listOf("فندق", "عام", "جامع", "مسجد", "كنيسة", "سوق", "محطة", "مبنى")),
         Family("store", "مخازن وأقبية تخزين", listOf("مخزن", "مستودع"))
     )
+
+    /**
+     * Which engine draws a family (item 9.5).
+     *
+     * A family with at least one place in the catalogue is built by Filament: it has a room, a
+     * radius, a floor and a ceiling, and the 3D shot path can frame a figure in it. A family with
+     * no place at all has nothing to build from, and building it out of procedural boxes is what
+     * the owner ruled out - so it is drawn by the app's own 2.5D engine instead, from a licensed
+     * still, with its own light and fog, until real 3D scenes exist for it.
+     */
+    enum class Route { FILAMENT_3D, TWO_AND_HALF_D }
+
+    fun route(coverage: Coverage): Map<String, Route> = FAMILIES.associate { family ->
+        val places = coverage.perFamily[family.id].orEmpty()
+        family.id to if (places.isEmpty()) Route.TWO_AND_HALF_D else Route.FILAMENT_3D
+    }
 
     fun read(context: android.content.Context): Coverage? = runCatching {
         context.assets.open(ASSET).use { it.readBytes() }.toString(Charsets.UTF_8)
