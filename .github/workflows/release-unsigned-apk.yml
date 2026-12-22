@@ -37,13 +37,19 @@ jobs:
           packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Gradle 9.6+ removed an internal API this project's Android Gradle Plugin still
+          # uses, so the version is pinned to the one the other workflows build with.
+          gradle-version: "8.13"
+          cache-provider: basic
 
       - name: Build the release APK
         run: |
           set -euo pipefail
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleRelease
+          # No Gradle wrapper in this repository: the CI image's own Gradle (8.13) is what
+          # every other workflow uses.
+          gradle --no-daemon :app:assembleRelease
 
       - name: Record what was built
         run: |
