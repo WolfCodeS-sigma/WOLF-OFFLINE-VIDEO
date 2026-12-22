@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 104 is the delivery candidate: 3.6 m / 50 degree opening, rigid hands, and scenes 24-27 on the asset's Idle_2_HeadLow clip (neck 21.7 degrees over 4 s, no leg motion, root translation 0.0000 m, animal stays on its mark).",
-  "run": 104
+  "note": "run 105 is the delivery candidate: 3.6 m / 50 degree opening, rigid hands, scenes 24-27 on Idle_2_HeadLow, and the app identity 'شفرة الذئب S' with the save folder Movies/WOLF OFFLINE VIDEO.",
+  "run": 105
 }

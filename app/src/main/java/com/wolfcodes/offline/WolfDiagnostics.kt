@@ -26,8 +26,8 @@ object WolfDiagnostics {
 
     fun report(context: Context): String {
         val events = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EVENTS, "") ?: ""
-        return if (events.isBlank()) "WOLF CODE S — تقرير التشخيص\nلا توجد أحداث مسجلة."
-        else "WOLF CODE S — تقرير التشخيص\nآخر ${events.lines().size} حدثًا\n$events"
+        return if (events.isBlank()) "شفرة الذئب S — تقرير التشخيص\nلا توجد أحداث مسجلة."
+        else "شفرة الذئب S — تقرير التشخيص\nآخر ${events.lines().size} حدثًا\n$events"
     }
 
     fun clear(context: Context) {

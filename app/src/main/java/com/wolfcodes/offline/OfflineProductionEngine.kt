@@ -409,7 +409,7 @@ object OfflineProductionEngine {
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, name)
                 put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/WOLF CODE S")
+                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/WOLF OFFLINE VIDEO")
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
             val resolver = context.contentResolver
@@ -422,7 +422,7 @@ object OfflineProductionEngine {
                 val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
                 resolver.update(uri, ready, null, null)
                 mediaReference = uri.toString()
-                "Movies/WOLF CODE S/$name"
+                "Movies/WOLF OFFLINE VIDEO/$name"
             } catch (e: Exception) {
                 resolver.delete(uri, null, null)
                 throw e
@@ -430,7 +430,7 @@ object OfflineProductionEngine {
                 tempFile.delete()
             }
         } else {
-            val publicDir = File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "WOLF CODE S").apply { mkdirs() }
+            val publicDir = File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES), "WOLF OFFLINE VIDEO").apply { mkdirs() }
             val destination = File(publicDir, name)
             if (!tempFile.renameTo(destination)) tempFile.copyTo(destination, overwrite = true)
             tempFile.delete()

@@ -79,7 +79,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         scroll.addView(root)
         root.addView(TextView(this).apply {
-            text = "🐺 WOLF CODE S\nWOLF OFFLINE VIDEO"
+            text = "🐺 شفرة الذئب S\nWOLF OFFLINE VIDEO"
             textSize = 25f
             gravity = Gravity.CENTER
             setTextColor(0xFFD3223C.toInt())
@@ -136,7 +136,7 @@ class MainActivity : Activity() {
         }
 
         introToggle = checkBox("إضافة مقدمة بصمة الذئب السينمائية", true)
-        watermarkToggle = checkBox("إضافة العلامة المائية WOLF CODE S", true)
+        watermarkToggle = checkBox("إضافة العلامة المائية شفرة الذئب S", true)
         soundEffectsToggle = checkBox("توليد المؤثرات الصوتية الإجرائية", true)
         root.addView(introToggle)
         root.addView(watermarkToggle)
@@ -1136,7 +1136,7 @@ class MainActivity : Activity() {
                     } else {
                         "تم حفظ الفيديو، لكن تعذر تحديث حالة المشروع: " + savedLocation
                     }
-                    Toast.makeText(this, "تم حفظ الفيديو في Movies/WOLF CODE S", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "تم حفظ الفيديو في Movies/WOLF OFFLINE VIDEO", Toast.LENGTH_LONG).show()
                     refreshChapterStatus()
                 }
             } catch (error: Exception) {

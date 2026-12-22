@@ -55,4 +55,4 @@ The story-writing AI uses the on-device LiteRT-LM runtime. A compatible `.litert
 
 ## Output
 
-Rendered videos are exported to the device's Movies/WOLF CODE S media collection when the platform media provider is available.
+Rendered videos are exported to the device's Movies/WOLF OFFLINE VIDEO media collection when the platform media provider is available. Videos saved before this name are left where they are: nothing is moved or deleted automatically.
