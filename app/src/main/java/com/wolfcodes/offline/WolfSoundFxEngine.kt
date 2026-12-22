@@ -19,7 +19,9 @@ import kotlin.math.sin
 object WolfSoundFxEngine {
     enum class Cue {
         WIND, HEARTBEAT, KNOCK, FOOTSTEPS, DOOR_CREAK, BREATH,
-        WHISPER_TEXTURE, IMPACT, STATIC, SHRIEK, GROWL, WOLF_HOWL, NON_HUMAN_LAUGH
+        WHISPER_TEXTURE, IMPACT, STATIC, SHRIEK, GROWL, WOLF_HOWL, NON_HUMAN_LAUGH,
+        /** The soft key click that follows the words as they appear (RM-3). */
+        TYPING
     }
 
     data class CueEvent(val cue: Cue, val startSeconds: Double, val durationSeconds: Double, val gain: Double)
@@ -297,7 +299,22 @@ object WolfSoundFxEngine {
             Cue.GROWL -> growl(age)
             Cue.WOLF_HOWL -> wolfHowl(age + 0.32)
             Cue.NON_HUMAN_LAUGH -> nonHumanLaugh(age)
+            Cue.TYPING -> keyClick(age, noise, highNoise)
         }
+
+    /**
+     * One key click: a short filtered noise burst with a wooden body under it.
+     *
+     * A keyboard is not a tone - it is a tick with a little resonance - so the click is noise
+     * shaped by a fast decay, with a 180 Hz thump under it that gives it a body. It is 18 ms
+     * long and never rings, which is what keeps it under a narration instead of over it.
+     */
+    private fun keyClick(age: Double, noise: Double, highNoise: Double): Double {
+        if (age < 0.0 || age > 0.018) return 0.0
+        val decay = exp(-age * 240.0)
+        val body = sin(2.0 * PI * 180.0 * age) * exp(-age * 120.0) * 0.35
+        return (highNoise * 0.55 + noise * 0.20) * decay + body * 0.4
+    }
 
     private fun eventEnvelope(age: Double, duration: Double): Double {
         if (age < 0.0 || age > duration) return 0.0

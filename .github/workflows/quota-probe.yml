@@ -1,0 +1,24 @@
+name: Quota probe
+
+# A one-minute job that does nothing. If this cannot start, the account has no
+# Actions minutes left and no emulator run will start either. It fires only when
+# quota-probe.txt changes, because a workflow that is not on the default branch
+# cannot be dispatched by hand.
+on:
+  push:
+    branches:
+      - 'milestone/**'
+    paths:
+      - 'quota-probe.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: One trivial job
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Say something
+        run: echo "the runner started"

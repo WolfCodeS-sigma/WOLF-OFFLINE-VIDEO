@@ -1,0 +1,27 @@
+{
+  "storyAsset": "story/story-ar.txt",
+  "fps": 24,
+  "aspectRatio": "16:9",
+  "narration": false,
+  "outputName": "WOLF-engine-smoke-16x9.mp4",
+  "totalFrames": 24,
+  "note": "خطة اختبار الدخان لمسار التشغيل الموحد: مقطع واحد قصير (٢٤ فريم = ثانية واحدة) بيمشي من WolfStoryFilmEngine نفسه اللي MainActivity بيناديه، عشان المسار الرئيسي يتجرّب على الجهاز مش يتقال بالكود بس.",
+  "segments": [
+    {
+      "index": 1,
+      "scene": 1,
+      "frames": 24,
+      "characterAsset": "character/wolf-character-walk.glb",
+      "locationId": "place-03",
+      "cameraMovement": "PUSH_IN",
+      "warmth": 0.9,
+      "entityAsset": "",
+      "entityScale": 0.35,
+      "floorReflective": false,
+      "foregroundElement": false,
+      "surveillanceFrame": false,
+      "diegeticDocument": false,
+      "subtitles": false
+    }
+  ]
+}

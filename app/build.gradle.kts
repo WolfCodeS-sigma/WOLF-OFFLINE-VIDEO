@@ -29,6 +29,11 @@ kotlin {
 
 dependencies {
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    // Filament is the decided 3D render engine (spec R-2.1) and is fully offline.
+    // Version pinned explicitly, never floating or latest (R-2.2).
+    implementation("com.google.android.filament:filament-android:1.56.0")
+    implementation("com.google.android.filament:gltfio-android:1.56.0")
+    implementation("com.google.android.filament:filament-utils-android:1.56.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test:runner:1.6.2")
@@ -119,7 +124,10 @@ val verifyOfflineRuntime by tasks.registering {
             .filter { Regex("""^\s*(?!(?:test|androidTest|testFixtures))(?:implementation|api|runtimeOnly|[A-Za-z][A-Za-z0-9_]*(?:Implementation|Api|RuntimeOnly))\s*\(""").containsMatchIn(it) }
             .map { it.trim() }
         val allowedRuntimeDependencies = setOf(
-            """implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")"""
+            """implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")""",
+            """implementation("com.google.android.filament:filament-android:1.56.0")""",
+            """implementation("com.google.android.filament:gltfio-android:1.56.0")""",
+            """implementation("com.google.android.filament:filament-utils-android:1.56.0")"""
         )
         val unsupportedDependencies = runtimeDependencyDeclarations.filterNot {
             it in allowedRuntimeDependencies

@@ -227,10 +227,14 @@ internal object WolfCinematicIntroRenderer {
             canvas.drawText(WolfCinematicIdentity.BRAND_NAME, cx, h * 0.82f + titleRise, paint)
             paint.clearShadowLayer()
 
-            paint.typeface = Typeface.DEFAULT_BOLD
-            paint.textSize = (h * 0.027f).coerceIn(16f, 30f)
-            paint.color = Color.argb(titleAlpha, 235, 42, 57)
-            canvas.drawText(WolfCinematicIdentity.ARABIC_BRAND_NAME, cx, h * 0.875f + titleRise, paint)
+            // The second line carried the Arabic name beside the Latin one. Now that the name
+            // is Arabic on both, drawing it again would print the same words twice.
+            if (WolfCinematicIdentity.ARABIC_BRAND_NAME != WolfCinematicIdentity.BRAND_NAME) {
+                paint.typeface = Typeface.DEFAULT_BOLD
+                paint.textSize = (h * 0.027f).coerceIn(16f, 30f)
+                paint.color = Color.argb(titleAlpha, 235, 42, 57)
+                canvas.drawText(WolfCinematicIdentity.ARABIC_BRAND_NAME, cx, h * 0.875f + titleRise, paint)
+            }
 
             val signatureAlpha = (205f * motion.signatureReveal).toInt().coerceIn(0, 205)
             paint.typeface = Typeface.DEFAULT

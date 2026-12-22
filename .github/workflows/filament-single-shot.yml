@@ -1,0 +1,191 @@
+name: Filament single shot to MP4
+
+on:
+  push:
+    branches:
+      - 'milestone/**'
+    # The shot workflow used to run on every push to the branch, so every unrelated commit
+    # spent 35 minutes of emulator time. It now runs when shot-render.json changes, which
+    # makes that file the trigger for a shot run.
+    paths:
+      - 'shot-render.json'
+      - '.github/workflows/filament-single-shot.yml'
+      - '.github/scripts/filament-shot-emulator.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  filament-shot:
+    name: Render one Filament shot on an Android 12 emulator and commit the MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Free disk space on the runner
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk || true
+          docker system prune -af || true
+          sudo apt-get clean || true
+          df -h /
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0 emulator system-images;android-31;google_apis;x86_64
+
+      - name: Enable KVM acceleration for the Android emulator
+        run: |
+          set -euo pipefail
+          if [[ ! -c /dev/kvm ]]; then
+            echo "This runner does not expose the KVM device required for the emulator." >&2
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: "8.13"
+          cache-provider: basic
+
+      - name: Build the debug APK
+        run: |
+          set -uo pipefail
+          # Maven Central answers 429 under load. A single attempt lost a whole probe run to
+          # it - the build died resolving error_prone_annotations before the emulator ever
+          # started - and a retry costs seconds.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:verifyOfflineRuntime :app:assembleDebug; then
+              exit 0
+            fi
+            echo "build attempt ${attempt} failed; retrying"
+            sleep $((attempt * 30))
+          done
+          echo "the build failed three times"
+          exit 1
+
+      - name: Read the shot request
+        run: |
+          set -euo pipefail
+          if [ -f shot-render.json ]; then
+            echo "shot-render.json: $(cat shot-render.json)"
+            python3 - <<'PY' >> "$GITHUB_ENV"
+          import json, pathlib
+          data = json.loads(pathlib.Path('shot-render.json').read_text(encoding='utf-8'))
+          clip = str(data.get('clip', 'both'))
+          test_class = str(data.get('testClass', ''))
+          if test_class:
+              print('WOLF_TEST_CLASS=%s' % test_class)
+          duration = str(int(data.get('durationMs', 2500)))
+          entity = str(data.get('entity', ''))
+          if entity:
+              print('WOLF_SHOT_ENTITY=%s' % entity)
+              print('WOLF_SHOT_ENTITY_SCALE=%s' % str(data.get('entityScale', 0.25)))
+          print('WOLF_SHOT_CLIP=%s' % clip)
+          print('WOLF_SHOT_DURATION_MS=%s' % duration)
+          PY
+          else
+            echo "no shot-render.json; rendering both clips at the default length"
+          fi
+
+      - name: Run the Filament single-shot test on the emulator
+        id: emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-linux-hw-accel: false
+          # -partition-size 2048 keeps the AVD userdata small enough for the runner disk;
+          # The emulator's GL backend is the experiment variable: swiftshader_indirect is the
+          # plain software GL stack, angle_indirect is ANGLE on top of software Vulkan, and
+          # Filament's GLES 3 path behaves differently on each. The Filament GL vendor line
+          # in the captured logcat records which backend actually served the run.
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 4096 -partition-size 2048
+          emulator-boot-timeout: 1800
+          working-directory: ${{ github.workspace }}
+          script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-shot-emulator.sh"
+
+      - name: Collect emulator diagnostics
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          timeout -k 5 45 bash -c 'adb logcat -d > evidence/logcat.txt 2>&1' || true
+          timeout -k 5 45 bash -c 'adb shell getprop > evidence/getprop.txt 2>&1' || true
+          cp -r app/build/outputs/androidTest-results/connected/debug evidence/androidtest-results || true
+          cp -r app/build/reports/androidTests/connected/debug evidence/androidtest-html || true
+          mkdir -p evidence/avd-config
+          cp "$HOME"/.android/avd/*.ini evidence/avd-config/ || true
+          cp "$HOME"/.android/avd/test.avd/config.ini evidence/avd-config/ || true
+          ls -la evidence || true
+          df -h / || true
+
+      - name: Measure the character's framing from its own vertices
+        # The framing gate. Filament's bounding box for a skinned renderable is the rest pose's
+        # box carried by the model transform, so it cannot say where the animated figure landed;
+        # this recomputes the projection from the GLB's vertices with the same skinning the GPU
+        # does, using the camera and root matrices the shot recorded, and fails the job on the
+        # approved bounds (R-7.6, R-7.3, feet inside the frame). Mostafa approved this instrument
+        # on 17/12 with the bounds unchanged.
+        if: always()
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          manifests=(evidence/*.render_manifest.json)
+          if [[ ${#manifests[@]} -eq 0 ]]; then
+            echo "no render manifest in the evidence directory" >&2
+            exit 1
+          fi
+          python3 -m pip install --quiet numpy
+          status=0
+          for manifest in "${manifests[@]}"; do
+            echo "== $manifest"
+            # The negative case first: the same tool, on the same shot, with the figure pushed
+            # 0.9 m below its mark, has to fail. A tool that cannot fail cannot pass anything.
+            python3 scripts/verify-projected-bounds.py \
+              app/src/main/assets/character/wolf-character-walk.glb "$manifest" --self-test || status=1
+            python3 scripts/verify-projected-bounds.py \
+              app/src/main/assets/character/wolf-character-walk.glb "$manifest" --assert || status=1
+          done
+          exit $status
+
+      - name: Print the Filament log lines
+        if: always()
+        run: |
+          set -uo pipefail
+          for log in evidence/androidtest-results/debug/*/logcat-*.txt evidence/logcat-during-test.txt; do
+            [[ -f "$log" ]] || continue
+            echo "== $log"
+            grep -aE "WolfFilamentShot|WolfFilamentProbe|Filament: |AssertionError" "$log" | tail -60 || true
+          done
+
+      - name: Upload evidence artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: filament-single-shot-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
