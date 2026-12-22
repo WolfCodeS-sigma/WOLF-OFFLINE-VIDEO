@@ -427,7 +427,7 @@
       "warmth": 0.15,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "idle",
+      "entityMotion": "idle_head",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
       "floorReflective": false,
@@ -446,7 +446,7 @@
       "warmth": 0.15,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "idle",
+      "entityMotion": "idle_head",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
       "floorReflective": false,
@@ -465,7 +465,7 @@
       "warmth": 0.15,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "idle",
+      "entityMotion": "idle_head",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
       "floorReflective": false,
@@ -484,7 +484,7 @@
       "warmth": 0.15,
       "entityAsset": "entity/wolf-entity.glb",
       "entityScale": 0.35,
-      "entityMotion": "idle",
+      "entityMotion": "idle_head",
       "entityLateral": -2.2,
       "entityDepth": -1.2,
       "floorReflective": false,
@@ -552,5 +552,5 @@
   ],
   "locationsNote": "Each scene names the place its narration happens in, taken from what the text says happens there; the reason is stored with the scene so the choice is reviewable. The renderer builds every room from its place's parameters.",
   "note": "الفيلم الكامل: ٣٠ سيجمنت، ٦٨٧٦ فريم (٢٨٦ ثانية). البنود الـ٢٢ موزعة على الأفعال الثلاثة: الفصل الأول بلا كيان ودافي، الفصل الثاني انعكاس على الأرضية العاكسة (البند ١٨)، الفصل الثالث الجسم كامل وبارد. الكاميرا truck على أماكن الحواجز (١٧)، والوثيقة في ٢٢ (٨ و٢٢)، وإطار المراقبة في ٢٤–٢٧ (١٩).",
-  "entityMotionNote": "الذئب بيلعب كليب مبايت من مجسّمه: walk في ١٠–٢٣ و٢٨–٣٠، idle في ٢٤–٢٧. الـattack اتجرب في تشغيل ٩٣ وطلع المجسّم برّه الكادر (بقايا بيضا على الأرضية)، فاتشال."
+  "entityMotionNote": "الذئب بيلعب كليب مبايت من مجسّمه: walk في ١٠–٢٣ و٢٨–٣٠، وidle_head في ٢٤–٢٧ (كليب Idle_2_HeadLow: رقبة بتتحرك ٢١٫٧° وترجع على ٤ ثواني، بدون أي حركة أرجل وبدون إزاحة للجذر — قياس إزاحة الجذر على الـarmature ٠٫٠٠٠٠ م — فالذئب بيفضل على علامته ومسافته ٠٫٩٥ م من الراوي). الـattack اتجرب في تشغيل ٩٣ وطلع المجسّم برّه الكادر، فاتشال."
 }

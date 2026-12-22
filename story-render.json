@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 103 carries the 3.6 m / 50 degree opening and rigid hands: the character's finger-dominant vertices are weighted to the hand bone at 1.0, so the hand cannot fold into spikes at the hip (scripts/rigid-hands.py).",
-  "run": 103
+  "note": "run 104 is the delivery candidate: 3.6 m / 50 degree opening, rigid hands, and scenes 24-27 on the asset's Idle_2_HeadLow clip (neck 21.7 degrees over 4 s, no leg motion, root translation 0.0000 m, animal stays on its mark).",
+  "run": 104
 }

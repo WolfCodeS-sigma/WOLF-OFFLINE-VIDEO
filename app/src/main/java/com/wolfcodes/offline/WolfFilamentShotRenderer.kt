@@ -2062,6 +2062,7 @@ internal class WolfFilamentShotRenderer(
             ENTITY_MOTION_ATTACK -> findAnimation(animator, "Attack")
             ENTITY_MOTION_GALLOP -> findAnimation(animator, "Gallop")
             ENTITY_MOTION_WALK, ENTITY_MOTION_FOLLOW -> findAnimation(animator, "Walk")
+            ENTITY_MOTION_IDLE_HEAD -> findAnimation(animator, "Idle_2_HeadLow")
             else -> idle
         }.coerceAtLeast(0)
         Log.i(
@@ -3430,6 +3431,18 @@ internal class WolfFilamentShotRenderer(
         const val ENTITY_MOTION_WALK = "walk"
         const val ENTITY_MOTION_GALLOP = "gallop"
         const val ENTITY_MOTION_ATTACK = "attack"
+
+        /**
+         * The animal stands on its mark and moves its head (Mostafa, 22/12, scenes 24-27).
+         *
+         * The idle clip it played before measured as a still animal - 0.055 of neck rotation
+         * over its whole cycle, which is breathing and ear flick, not a movement a viewer reads.
+         * The asset's own `Idle_2_HeadLow` dips the neck 21.7 degrees and brings it back over
+         * 4.0 s: no leg motion, no root translation (measured 0.0000 m on the armature root),
+         * so the animal keeps its mark and its 0.95 m from the narrator, and the shot still
+         * reads as standing and watching.
+         */
+        const val ENTITY_MOTION_IDLE_HEAD = "idle_head"
 
         /**
          * How far the animal stands from the narrator's path in the ambush, in metres
