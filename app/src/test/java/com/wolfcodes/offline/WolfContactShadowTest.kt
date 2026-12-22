@@ -85,9 +85,11 @@ class WolfContactShadowTest {
         WolfContactShadow.apply(walking, width, height, box, standWeight = 0f)
         val standing = frame(width, height)
         WolfContactShadow.apply(standing, width, height, box, standWeight = 1f)
-        // A point inside the walking shadow but outside the narrower standing one.
-        val edge = 100 + (0.90f - 0.20f) * height * WolfContactShadow.WIDTH_OF_FIGURE * 0.9f
-        val x = edge.toInt()
+        // A point inside the walking shadow but outside the narrower standing one:
+        // the walking radius is (bottom - top) * height * WIDTH_OF_FIGURE, the standing one is
+        // that radius times (1 - STAND_NARROWS).
+        val walkingRadius = (0.90f - 0.20f) * height * WolfContactShadow.WIDTH_OF_FIGURE
+        val x = (100 + walkingRadius * 0.85f).toInt()
         assertTrue(luma(walking, width, x, 90) < 100)
         assertEquals(100, luma(standing, width, x, 90))
     }
