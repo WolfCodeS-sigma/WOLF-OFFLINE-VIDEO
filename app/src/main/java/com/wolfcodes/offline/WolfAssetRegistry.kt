@@ -26,6 +26,10 @@ internal object WolfAssetRegistry {
         val licence: String,
         val commercialUse: Boolean,
         val modificationAllowed: Boolean,
+        /** Who made it, and the exact line a credits screen has to show when the licence asks. */
+        val author: String = "",
+        val attributionRequired: Boolean = false,
+        val attribution: String = "",
         val sha256: String,
         val bytes: Long
     )
@@ -60,6 +64,9 @@ internal object WolfAssetRegistry {
                 licence = record.optString("licence", ""),
                 commercialUse = record.optBoolean("commercialUse", false),
                 modificationAllowed = record.optBoolean("modificationAllowed", false),
+                author = record.optString("author", ""),
+                attributionRequired = record.optBoolean("attributionRequired", false),
+                attribution = record.optString("attribution", ""),
                 sha256 = record.optString("sha256", ""),
                 bytes = record.optLong("bytes", 0L)
             )
