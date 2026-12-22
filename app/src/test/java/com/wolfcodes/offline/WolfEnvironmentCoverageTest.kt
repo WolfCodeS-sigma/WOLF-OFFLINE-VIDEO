@@ -33,8 +33,14 @@ class WolfEnvironmentCoverageTest {
         assertEquals(16, coverage.perFamily.size)
         assertEquals(
             "the number of families with no place must fall as places are added",
-            7,
+            6,
             coverage.uncovered.size
+        )
+        // The 13 places that had no family are classified now, not left aside (9.5).
+        assertEquals(
+            "every place must belong to a family: " + coverage.unclassified.joinToString(),
+            0,
+            coverage.unclassified.size
         )
         assertTrue("forest has no place", coverage.uncovered.contains("forest"))
         assertTrue("caves have no place", coverage.uncovered.contains("cave"))
@@ -54,5 +60,19 @@ class WolfEnvironmentCoverageTest {
         val coverage = WolfEnvironmentCoverage.analyse(json)
         assertEquals(1, coverage.violations.size)
         assertTrue(coverage.violations.first().contains("place-99"))
+    }
+
+    @Test
+    fun everyFamilyIsRoutedToTheEngineThatCanDrawIt() {
+        val coverage = WolfEnvironmentCoverage.analyse(placesJson)
+        val routes = WolfEnvironmentCoverage.route(coverage)
+        assertEquals(WolfEnvironmentCoverage.FAMILIES.size, routes.size)
+        // The families with no place are the ones the 2.5D engine draws; the rest are 3D.
+        val twoD = routes.filterValues { it == WolfEnvironmentCoverage.Route.TWO_AND_HALF_D }.keys
+        assertEquals(coverage.uncovered.toSet(), twoD)
+        assertEquals(
+            WolfEnvironmentCoverage.FAMILIES.size - coverage.uncovered.size,
+            routes.count { it.value == WolfEnvironmentCoverage.Route.FILAMENT_3D }
+        )
     }
 }
