@@ -336,19 +336,33 @@ object WolfPlaceFraming {
         return (start + WALK_SPEED * seconds).coerceIn(-limit, limit)
     }
 
+    /** The three frame sizes a shot can be composed at (item 9.7). */
+    const val SHOT_WIDE = "WIDE"
+    const val SHOT_MEDIUM = "MEDIUM"
+    const val SHOT_CLOSE = "CLOSE"
+
+    /** How far each size stands back from the reference distance. Wide backs off, close steps in. */
+    fun shotSizeScale(shotSize: String): Double = when (shotSize.uppercase()) {
+        SHOT_WIDE -> 1.30
+        SHOT_CLOSE -> 0.72
+        else -> 1.0
+    }
+
     fun cameraFor(
         place: PlaceParameters,
         progress: Double,
         figureX: Double = 0.0,
-        movement: String = MOVEMENT_PUSH_IN
+        movement: String = MOVEMENT_PUSH_IN,
+        shotSize: String = SHOT_MEDIUM
     ): Camera {
         val room = roomFor(place)
         val furthest = maxDistanceFor(place.radiusMeters)
+        val sizeScale = shotSizeScale(shotSize)
         // R-7.2 fixes PUSH_IN at 4.0 m down to 3.0 m over the shot. R-7.7 keeps the camera
         // inside the place's geometry, so a room too shallow to stand 4 m back starts closer
         // and says so in the log; nothing here invents a distance the map does not name.
-        val start = openingDistanceFor(place)
-        val end = minOf(PUSH_IN_END_METRES, furthest)
+        val start = minOf(openingDistanceFor(place) * sizeScale, furthest)
+        val end = minOf(PUSH_IN_END_METRES * sizeScale, furthest)
         val eased = progress.coerceIn(0.0, 1.0)
         // A locked shot does not push: it holds the distance the shot opens on. A lateral truck
         // holds its distance too and moves sideways instead, so the depth between the near
