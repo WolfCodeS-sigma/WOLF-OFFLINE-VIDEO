@@ -32,6 +32,6 @@
     30
   ],
   "plan": "story/scene-plan.json",
-  "note": "run 101 carries the vertical-cover fix and the corrected wolf measurement in the report: the mesh deforms with its clip (silhouette IoU 0.638-0.772 per quarter second, 0.953 over one second), and the vertical cover window holds the whole subtitle line with a 24 px margin.",
-  "run": 101
+  "note": "run 102 opens the shot at 3.6 m with the 50 degree lens kept (Mostafa, 22/12): the framing gate is the arbiter, and if any segment cannot hold R-7.6 at 50 degrees the documented exception is 43.6 degrees.",
+  "run": 102
 }

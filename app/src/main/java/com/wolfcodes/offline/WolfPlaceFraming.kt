@@ -54,10 +54,17 @@ object WolfPlaceFraming {
      * R-7.6 is measured on the character's projected vertices, and the walk clip's silhouette
      * stands lower than the model's 1.666 m: on segment 1's own manifest a lens that framed
      * 0.447 of the frame height measured 0.382 of it, and that segment failed 278 of its 299
-     * frames by a hair (frame 2 read 0.399). The ratio is 0.855, so a 0.52 target measures
-     * 0.44 - inside the bound with room for the pose to swing.
+     * frames by a hair (frame 2 read 0.399). The ratio is 0.855.
+     *
+     * Mostafa, 22/12: the opening distance is 3.6 m and the deep rooms stay on the 50 degree
+     * lens instead of being narrowed to 43.6. At 3.6 m that lens frames the model at 0.496 of
+     * the frame height, which measures about 0.424 on the rendered silhouette - inside the
+     * 0.40 floor. So this is the fraction the shot may never fall under: it is what 3.6 m at
+     * 50 degrees gives, and a room shallower than that widens the lens rather than framing the
+     * figure smaller. If the framing gate ever rejects a segment on this, the documented
+     * exception is 43.6 degrees, not a smaller figure.
      */
-    const val MIN_FRAMED_FIGURE_FRACTION = 0.52
+    const val MIN_FRAMED_FIGURE_FRACTION = 0.496
 
     /** 16:9 for the film. */
     const val ASPECT = 16.0 / 9.0
@@ -98,8 +105,14 @@ object WolfPlaceFraming {
     /** The default camera height (R-7.3: ١.٦ متر). */
     const val EYE_HEIGHT = 1.60
 
-    /** The PUSH_IN range from R-7.2, in metres. */
-    const val PUSH_IN_START_METRES = 4.0
+    /**
+     * The PUSH_IN range from R-7.2, in metres.
+     *
+     * The start was 4.0 m. Mostafa, 22/12: the shot opens at 3.6 m with the 50 degree lens
+     * kept, because 4.0 m at 50 degrees framed the rendered figure at 0.382 - under R-7.6's
+     * floor - and the fix chosen is the shorter opening, not a narrower lens.
+     */
+    const val PUSH_IN_START_METRES = 3.6
 
     /** Item 2: how far into the shot the push and the shake begin. */
     const val PEAK_START_PROGRESS = 0.72
@@ -222,10 +235,11 @@ object WolfPlaceFraming {
             atan(FIGURE_HEIGHT / (2.0 * distanceMeters * FRAMED_FIGURE_FRACTION))
         )
         val clamped = needed.coerceIn(VERTICAL_FOV_DEGREES, WIDEST_VERTICAL_FOV_DEGREES)
-        // A room deep enough to hold the whole 4 m start was being shot on the 50 degree floor,
-        // and there the figure measured 0.382 of the frame height - under R-7.6's 0.40. The lens
-        // narrows as far as it must to keep the figure inside the bound. Rooms closer than about
-        // 3.5 m are already framed larger than this, so their lens does not move.
+        // A room deep enough to hold the whole 3.6 m start is shot on the 50 degree floor, and
+        // there the figure is framed at 0.496 - the fraction MIN_FRAMED_FIGURE_FRACTION now
+        // holds, so the floor is what the shot uses. The guard still narrows a lens that would
+        // frame the figure smaller than that, and it still widens one for a room too shallow to
+        // stand back in.
         val framingFloor = 2.0 * Math.toDegrees(
             atan(FIGURE_HEIGHT / (2.0 * distanceMeters * MIN_FRAMED_FIGURE_FRACTION))
         )
