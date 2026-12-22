@@ -382,12 +382,12 @@
       "modificationAllowed": true,
       "attributionRequired": false,
       "attribution": "",
-      "bytes": 5022664,
+      "bytes": 5730924,
       "format": "glb",
-      "sha256": "0627626f3d65853764a95f308c63547b9067cf8cb6f71f29f5de4b58ae23c77a",
+      "sha256": "8d75544bcab0705a40318b29e6b82d4dbb3ac2f2f1aad662ee2c49fcf3db4696",
       "engine": "filament-1.56.0",
       "verifiedAt": "2026-12-23",
-      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand بأسماء عظام متطابقة"
+      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand، مقاس ١.٧٥ م"
     }
   ]
 }
