@@ -16,7 +16,13 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: phase-17-android-runtime-shared
+  # One queue per ref, not one queue for the whole repository.
+  #
+  # The group used to be a single shared name, so one run that hangs - the emulator job that sat
+  # in progress for over an hour on 22/12 - held every other branch's validation behind it and
+  # nothing could be merged. A per-ref group still serialises the emulator work on a branch,
+  # which is what the group is for, without letting one stuck run stop the rest of the repo.
+  group: phase-17-android-runtime-${{ github.ref }}
   queue: max
 
 permissions:
