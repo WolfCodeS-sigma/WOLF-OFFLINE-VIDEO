@@ -68,6 +68,15 @@ object WolfPublishPack {
     /** Glyphs leave holes; a bright surface that fills its box is not a line. */
     private const val MIN_GLYPH_DENSITY = 0.05
 
+    /**
+     * Breathing room between the line and the window's own edge.
+     *
+     * A line whose last glyph touches the crop's edge reads as cut even when every pixel of it
+     * is inside: the cover is scaled 1.78x, so 24 frame pixels become 43 px of margin on the
+     * story-size image.
+     */
+    const val LINE_MARGIN_PX = 24
+
     /** One line of text in the frame's own pixels. */
     data class Span(val left: Int, val right: Int) {
         val width: Int get() = right - left + 1
@@ -166,17 +175,18 @@ object WolfPublishPack {
         subjectCentreFraction: Float,
         span: Span?,
         frameWidth: Int,
-        windowWidth: Int = VERTICAL_WINDOW_WIDTH
+        windowWidth: Int = VERTICAL_WINDOW_WIDTH,
+        margin: Int = LINE_MARGIN_PX
     ): Int? {
         val widest = (frameWidth - windowWidth).coerceAtLeast(0)
         val subjectX = (subjectCentreFraction * frameWidth).roundToInt()
         val subjectLeft = (subjectX - windowWidth / 2).coerceIn(0, widest)
         if (span == null) return subjectLeft
-        if (span.width > windowWidth) return null
-        // The window has to start no later than the line's left edge and no earlier than the
-        // offset that puts the line's right edge on the window's right edge.
-        val lowest = (span.right - windowWidth + 1).coerceIn(0, widest)
-        val highest = span.left.coerceIn(0, widest)
+        if (span.width + 2 * margin > windowWidth) return null
+        // The window has to start no later than the line's left edge (less its margin) and no
+        // earlier than the offset that puts the line's right edge on the window's right edge.
+        val lowest = (span.right + margin - windowWidth + 1).coerceIn(0, widest)
+        val highest = (span.left - margin).coerceIn(0, widest)
         if (lowest > highest) return null
         // ... and it still has to hold the subject, or the cover trades its subject for a line.
         val lo = maxOf(lowest, (subjectX - windowWidth + 1).coerceAtLeast(0))
@@ -327,7 +337,7 @@ object WolfPublishPack {
                 if (millis < 0L || millis > durationMillis - 500L) continue
                 val candidate = exactFrameAt(film, millis) ?: continue
                 val span = subtitleSpan(candidate)
-                if (span == null || span.width > VERTICAL_WINDOW_WIDTH) {
+                if (span == null || span.width + 2 * LINE_MARGIN_PX > VERTICAL_WINDOW_WIDTH) {
                     candidate.recycle()
                     continue
                 }

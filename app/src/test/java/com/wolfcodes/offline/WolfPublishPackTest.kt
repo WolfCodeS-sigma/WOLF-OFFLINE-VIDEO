@@ -31,9 +31,21 @@ class WolfPublishPackTest {
         val left = WolfPublishPack.verticalWindowLeft(0.446f, span, frameWidth)!!
         assertTrue("the line's left edge is inside the window", left <= span.left)
         assertTrue("the line's right edge is inside the window", left + windowWidth - 1 >= span.right)
+        assertTrue(
+            "the line keeps its margin from the crop's edge",
+            left <= span.left - WolfPublishPack.LINE_MARGIN_PX &&
+                left + windowWidth - 1 >= span.right + WolfPublishPack.LINE_MARGIN_PX
+        )
         val subjectX = (0.446f * frameWidth).toInt()
         assertTrue("the subject is still in the window", subjectX in left..(left + windowWidth - 1))
         assertTrue("the window stayed inside the frame", left >= 0 && left + windowWidth <= frameWidth)
+    }
+
+    @Test
+    fun `a line that only fits without its margin is refused`() {
+        // 570 px of line plus 2 x 24 px of margin is 618 px: wider than the window.
+        val span = WolfPublishPack.Span(600, 1169)
+        assertNull(WolfPublishPack.verticalWindowLeft(0.5f, span, frameWidth))
     }
 
     @Test
