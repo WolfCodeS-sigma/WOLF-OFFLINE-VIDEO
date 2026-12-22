@@ -378,10 +378,14 @@ internal class WolfFilamentShotRenderer(
         true
     }
 
-    // Filament's Vulkan backend was tried on this emulator and its device was created and
-    // torn down inside the same second, then the process crashed, so the engine stays on
-    // OpenGL, which is the backend that renders here.
-    private val engine: Engine = Engine.create()
+    // The backend is chosen by device (9.9 + 9.12): a phone asks for Vulkan and falls back to
+    // OpenGL ES, the emulator keeps the engine's own default - Vulkan there was tried, its
+    // device was created and torn down inside the same second, and the process crashed.
+    private val backendChoice: Pair<Engine, String> = WolfFilamentBackend.create()
+    private val engine: Engine = backendChoice.first
+
+    /** Which backend served this shot, for the manifest and the report. */
+    val backendName: String get() = backendChoice.second
     private val renderer: Renderer = engine.createRenderer()
     private val scene: Scene = engine.createScene()
     private val view: View = engine.createView()
