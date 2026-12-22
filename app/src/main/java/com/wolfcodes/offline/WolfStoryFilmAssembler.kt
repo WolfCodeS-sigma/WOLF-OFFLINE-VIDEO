@@ -403,7 +403,7 @@ internal object WolfStoryFilmAssembler {
         val coverPlace = coverSegment?.spec?.locationId.orEmpty()
         val coverPlaceName = runCatching {
             val json = context.assets.open("story/places.json").use { it.readBytes().toString(Charsets.UTF_8) }
-            WolfPlaceCatalogReader.parse(json).byId(coverPlace)?.arabic ?: ""
+            WolfPlaceCatalogReader.parse(json).byId(coverPlace)?.displayName ?: ""
         }.getOrDefault("")
         val coverPlaceLine = if (coverPlaceName.isBlank()) {
             "المقطع ${coverSegment?.index ?: -1} — $coverPlace"
