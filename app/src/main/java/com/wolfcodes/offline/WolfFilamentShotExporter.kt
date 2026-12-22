@@ -373,7 +373,7 @@ internal object WolfFilamentShotExporter {
                     shotRenderer.renderFrame(frame, frameCount, fps, rgba)
                 }
                 // 9.7 part B: the contact shadow, on the read-back, under this frame's feet.
-                WolfContactShadow.apply(rgba, width, height, shotRenderer.lastSubjectBox())
+                WolfContactShadow.apply(rgba, width, height, shotRenderer.lastSubjectBox(), shotRenderer.lastStandWeight())
                 // The text goes into the frame the renderer just read back, so the encoder
                 // sees one finished picture (R-2.4).
                 val cue = if (textOverlay == null) null else WolfStoryTextCues.cueAt(spec.textCues, frame)

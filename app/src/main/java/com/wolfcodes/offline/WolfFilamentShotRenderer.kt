@@ -426,6 +426,8 @@ internal class WolfFilamentShotRenderer(
      * the legs stop where the travel does, not only that a frame looks plausible.
      */
     private val characterMotion = mutableListOf<DoubleArray>()
+    /** The stand weight of the frame just drawn, for the contact shadow (9.7 part B). */
+    private var lastStandWeight = 0f
     private val characterMaterialSummary = StringBuilder()
 
     // Filament reads the material payload through its native address, so the buffer
@@ -801,6 +803,9 @@ internal class WolfFilamentShotRenderer(
     /** Per frame: seconds, clip time, figure x, stand weight, phase ordinal. */
     fun characterMotion(): List<DoubleArray> = characterMotion.toList()
 
+    /** The stand weight of the frame just drawn: 0 walking, 1 standing (9.7 part B). */
+    fun lastStandWeight(): Float = lastStandWeight
+
     /**
      * Projects the character's world bounds through the shot's camera.
      *
@@ -937,6 +942,10 @@ internal class WolfFilamentShotRenderer(
                 animator.updateBoneMatrices()
             }
         }
+        // 9.7 part B: the contact shadow's own stance input. The figure's feet are apart while
+        // it walks and together while it stands, so the shadow it throws narrows with the
+        // stand weight; the exporter reads this once per frame, next to the bounds.
+        lastStandWeight = motion.standWeight
         characterMotion.add(
             doubleArrayOf(
                 seconds,

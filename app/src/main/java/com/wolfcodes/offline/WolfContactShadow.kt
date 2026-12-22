@@ -21,10 +21,18 @@ import java.nio.ByteBuffer
 internal object WolfContactShadow {
 
     /** How much of the floor's brightness the shadow takes at its centre. */
-    const val STRENGTH = 0.72f
+    const val STRENGTH = 0.55f
 
-    /** The shadow's half-width as a fraction of the figure's projected width. */
-    const val WIDTH_OF_FIGURE = 0.46f
+    /**
+     * The shadow's half-width as a fraction of the figure's projected height.
+     *
+     * Height, not width: a figure seen from the side is narrow, and sizing the shadow off its
+     * width made it shrink and grow with the pose instead of with the body.
+     */
+    const val WIDTH_OF_FIGURE = 0.22f
+
+    /** How much narrower the shadow gets once the figure stands: feet together, less ground. */
+    const val STAND_NARROWS = 0.28f
 
     /** Its half-height as a fraction of its own half-width: a shadow lies flat. */
     const val FLATNESS = 0.34f
@@ -38,14 +46,15 @@ internal object WolfContactShadow {
      * [box] is the renderer's projected bounds for this frame as `[top, bottom, left, right]` in
      * frame fractions; a null box leaves the frame untouched.
      */
-    fun apply(rgba: ByteBuffer, width: Int, height: Int, box: FloatArray?) {
+    fun apply(rgba: ByteBuffer, width: Int, height: Int, box: FloatArray?, standWeight: Float = 0f) {
         if (box == null || box.size < 4) return
         val left = box[2]
         val right = box[3]
         val centreX = (left + right) * 0.5f * width
-        val figureWidth = (right - left) * width
-        if (figureWidth <= 0f) return
-        val radiusX = figureWidth * WIDTH_OF_FIGURE
+        val figureHeight = (box[1] - box[0]) * height
+        if (figureHeight <= 0f) return
+        val stance = standWeight.coerceIn(0f, 1f)
+        val radiusX = figureHeight * WIDTH_OF_FIGURE * (1f - STAND_NARROWS * stance)
         if (radiusX < 2f) return
         val radiusY = radiusX * FLATNESS
         val feetY = minOf(box[1], FLOOR_LINE) * height
@@ -60,8 +69,10 @@ internal object WolfContactShadow {
                 val dx = (x - centreX) / radiusX
                 val distance = kotlin.math.sqrt(dx * dx + dy * dy)
                 if (distance >= 1f) continue
-                // Smooth falloff: full strength at the centre, nothing at the rim.
-                val falloff = (1f - distance) * (1f - distance)
+                // A bell, not a disc: the gradient is flat at the centre and dies at the rim,
+                // so the shadow reads as the floor going dark, with no edge to see.
+                val square = distance * distance
+                val falloff = (1f - square) * (1f - square)
                 val keep = 1f - STRENGTH * falloff
                 val index = (y * width + x) * 4
                 for (channel in 0 until 3) {

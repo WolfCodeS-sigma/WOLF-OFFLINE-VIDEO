@@ -75,4 +75,20 @@ class WolfContactShadowTest {
         WolfContactShadow.apply(buffer, width, height, null)
         assertEquals(100, luma(buffer, width, 30, 36))
     }
+
+    @Test
+    fun narrowsWhenTheFigureStands() {
+        val width = 200
+        val height = 100
+        val box = floatArrayOf(0.20f, 0.90f, 0.45f, 0.55f)
+        val walking = frame(width, height)
+        WolfContactShadow.apply(walking, width, height, box, standWeight = 0f)
+        val standing = frame(width, height)
+        WolfContactShadow.apply(standing, width, height, box, standWeight = 1f)
+        // A point inside the walking shadow but outside the narrower standing one.
+        val edge = 100 + (0.90f - 0.20f) * height * WolfContactShadow.WIDTH_OF_FIGURE * 0.9f
+        val x = edge.toInt()
+        assertTrue(luma(walking, width, x, 90) < 100)
+        assertEquals(100, luma(standing, width, x, 90))
+    }
 }
