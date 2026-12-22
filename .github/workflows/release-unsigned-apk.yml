@@ -42,8 +42,9 @@ jobs:
       - name: Build the release APK
         run: |
           set -euo pipefail
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleRelease
+          # No Gradle wrapper in this repository: the CI image's own Gradle (8.13) is what
+          # every other workflow uses.
+          gradle --no-daemon :app:assembleRelease
 
       - name: Record what was built
         run: |
