@@ -349,6 +349,9 @@ internal object WolfFilamentShotExporter {
                 false,
                 place
             ) }
+            // The renderer is read through one local: it is assigned inside a measuring
+            // lambda above, so the compiler cannot smart-cast the field in the frame loop.
+            val shotRenderer = renderer ?: error("المحرك لم يُبنَ")
             Log.i(TAG, "stage: encoder ready for ${width}x$height I420 input")
 
             val textOverlay = if (spec.textCues.isEmpty() && !spec.surveillanceFrame) {
@@ -363,7 +366,7 @@ internal object WolfFilamentShotExporter {
                 if (frame % (fps * 2) == 0) WolfResourceGuard.ensureSafeToContinue(context)
                 rgba.clear()
                 WolfPerformanceLog.measure("render.frame") {
-                    renderer.renderFrame(frame, frameCount, fps, rgba)
+                    shotRenderer.renderFrame(frame, frameCount, fps, rgba)
                 }
                 // The text goes into the frame the renderer just read back, so the encoder
                 // sees one finished picture (R-2.4).
@@ -417,16 +420,16 @@ internal object WolfFilamentShotExporter {
 
             // The character's projected bounds have to be taken off the renderer before it
             // goes down; they are what the shot's manifest carries for the acceptance test.
-            lastCharacterBoxes = renderer.characterBoxes()
-            lastCharacterMatrices = renderer.characterFrameMatrices()
-            lastCharacterMotion = renderer.characterMotion()
-            lastEntityStaging = renderer.entityStagingSummary()
-            lastEntitySamples = renderer.entityStagingSamples()
-            lastFocusSamples = renderer.focusSamples()
-            lastDepthOfField = renderer.depthOfFieldSettings()
+            lastCharacterBoxes = shotRenderer.characterBoxes()
+            lastCharacterMatrices = shotRenderer.characterFrameMatrices()
+            lastCharacterMotion = shotRenderer.characterMotion()
+            lastEntityStaging = shotRenderer.entityStagingSummary()
+            lastEntitySamples = shotRenderer.entityStagingSamples()
+            lastFocusSamples = shotRenderer.focusSamples()
+            lastDepthOfField = shotRenderer.depthOfFieldSettings()
             // The renderer owns the engine; it goes down before the stream ends so the
             // codec finishes draining without the driver thread still rendering.
-            renderer.release()
+            shotRenderer.release()
             renderer = null
             signalEndOfStream(codec, frameCount.toLong() * 1_000_000L / fps.toLong())
             var attempts = 0
