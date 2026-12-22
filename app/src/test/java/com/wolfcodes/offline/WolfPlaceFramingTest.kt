@@ -48,25 +48,47 @@ class WolfPlaceFramingTest {
     @Test
     fun theFigureLandsOnTheRightThirdInEveryPlace() {
         for (place in catalog().places) {
-            for (progress in listOf(0.0, 0.5, 1.0)) {
+            for (progress in listOf(0.0, 0.25)) {
+                // Before the peak the look-at is exactly a third of the frame width off the
+                // figure: this is the composition the pushed and trucked shots both pass with.
                 val camera = WolfPlaceFraming.cameraFor(place, progress)
                 assertTrue(
                     "${place.id}: the look-at is not left of the figure at $progress",
                     camera.lookAtX < 0.0
                 )
-                val halfWidth = WolfPlaceFraming.frameWidthAt(
-                    camera.distanceToFigure,
-                    camera.verticalFovDegrees
-                ) / 2.0
-                val figureOffset = (-camera.lookAtX) / halfWidth
                 assertEquals(
                     "${place.id} at $progress: the figure is not a third off centre",
                     WolfPlaceFraming.LOOK_AT_LEFT_FRACTION,
-                    figureOffset,
+                    offsetFraction(camera),
                     0.001
                 )
             }
+            for (progress in listOf(0.5, 1.0)) {
+                // Past the peak the shot carries the deliberate held-camera shake, so the same
+                // composition is asserted with the shake's own amplitude as the tolerance: the
+                // figure stays on the right third instead of being pinned to the millimetre.
+                val camera = WolfPlaceFraming.cameraFor(place, progress)
+                assertTrue(
+                    "${place.id}: the look-at is not left of the figure at $progress",
+                    camera.lookAtX < 0.0
+                )
+                assertEquals(
+                    "${place.id} at $progress: the shake moved the figure off the right third",
+                    WolfPlaceFraming.LOOK_AT_LEFT_FRACTION,
+                    offsetFraction(camera),
+                    0.03
+                )
+            }
         }
+    }
+
+    /** How far the look-at sits off the figure, as a fraction of the frame's half width. */
+    private fun offsetFraction(camera: WolfPlaceFraming.Camera): Double {
+        val halfWidth = WolfPlaceFraming.frameWidthAt(
+            camera.distanceToFigure,
+            camera.verticalFovDegrees
+        ) / 2.0
+        return (-camera.lookAtX) / halfWidth
     }
 
     @Test

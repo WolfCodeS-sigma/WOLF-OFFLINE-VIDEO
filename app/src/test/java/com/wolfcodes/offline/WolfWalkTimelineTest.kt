@@ -122,9 +122,14 @@ class WolfWalkTimelineTest {
             wallLimit = 1.05,
             preferredMark = stopX
         )
-        // The mark is a distance now, so even the 1.5 m shaft gets the 1.8 m it has room for
-        // instead of standing still: the walk is what the room allows, not nothing.
-        assertEquals("العلامة بتمشي لحد آخر الأوضة", 1.05, mark, 1e-9)
+        // The mark is a travel distance now, capped by the room: 1.05 - (-0.75) = 1.80 m of
+        // room against a 1.40 m preferred walk, so the walk is the preferred one.
+        assertEquals(
+            "العلامة = البداية + أطول مشية مسموحة",
+            narrowStart + WolfWalkTimeline.PREFERRED_TRAVEL_METRES,
+            mark,
+            1e-9
+        )
         val motion = WolfWalkTimeline.motionAt(0.5, narrowStart, mark, speed, clip)
         assertTrue("ماشي مش واقف", motion.standWeight < 1.0 || motion.figureX > narrowStart)
     }
@@ -132,7 +137,12 @@ class WolfWalkTimelineTest {
     @Test
     fun `the mark stays inside the room and short of the entity`() {
         val wide = WolfWalkTimeline.stopMark(startX, wallLimit = 3.15, preferredMark = stopX)
-        assertEquals("في الأوضة الواسعة العلامة هي المتفق عليها", stopX, wide, 0.0)
+        assertEquals(
+            "في الأوضة الواسعة العلامة = البداية + المشية المفضلة",
+            startX + WolfWalkTimeline.PREFERRED_TRAVEL_METRES,
+            wide,
+            1e-9
+        )
         val tight = WolfWalkTimeline.stopMark(-1.0, wallLimit = -0.9, preferredMark = -0.85)
         assertEquals("العلامة جوه حدود الأوضة", -0.9, tight, 1e-9)
     }

@@ -61,7 +61,9 @@ class WolfHorrorTypographyEngineTest {
         // Mostafa, 20/12 (item 21): the line must sit above the bottom 15% of the frame so a
         // platform's own captions never cover it.
         val bottomMargin = 1.0f - WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
-        assertTrue(bottomMargin >= 0.15f)
+        // 1.0f - 0.85f is 0.14999998f in binary floating point, so the 15% floor is asserted
+        // with a float epsilon; the rule itself is exactly 0.85 and did not change.
+        assertTrue(bottomMargin >= 0.15f - 1e-6f)
         assertTrue(
             WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION <
                 WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
