@@ -1,0 +1,66 @@
+name: Release APK (unsigned)
+
+# Builds the release APK and uploads it **unsigned** (9.14).
+#
+# The final deliverable is an unsigned release APK plus the signing instructions: the owner's
+# key never enters this repository or this workflow, and nothing here signs, installs or
+# publishes anything. `assembleRelease` with no `signingConfig` produces
+# `app/build/outputs/apk/release/app-release-unsigned.apk`, which is exactly what is wanted.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'release/**'
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned-release-apk:
+    name: Build the unsigned release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the release APK
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+      - name: Record what was built
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ls -l "$APK"
+          # The signing state is a fact about the file, not a claim: an unsigned APK has no
+          # META-INF/*.RSA or *.EC, and apksigner reports it as unsigned.
+          unzip -l "$APK" | grep -E 'META-INF/.*\.(RSA|EC|DSA)' && echo "SIGNED" || echo "UNSIGNED"
+          sha256sum "$APK" | tee apk-sha256.txt
+          "$ANDROID_HOME"/build-tools/35.0.0/apksigner verify --verbose "$APK" || echo "apksigner: unsigned (expected)"
+
+      - name: Upload the unsigned APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wolf-offline-video-release-unsigned-apk
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            apk-sha256.txt
+          if-no-files-found: error
