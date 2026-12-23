@@ -34,10 +34,10 @@ internal object Wolf25DFamilyRenderer {
      * The field of view the still is projected at. 80 degrees horizontal is a wide lens that
      * keeps a room readable without the panorama's edge curvature.
      */
-    private const val RECTILINEAR_HORIZONTAL_FOV_DEGREES = 80.0
+    private const val RECTILINEAR_HORIZONTAL_FOV_DEGREES = 105.0
 
     /** How far the lens is tilted up from the panorama's horizon, in degrees. */
-    private const val RECTILINEAR_PITCH_DEGREES = 9.0
+    private const val RECTILINEAR_PITCH_DEGREES = 6.0
 
     /**
      * One empty family and the still that draws it.
