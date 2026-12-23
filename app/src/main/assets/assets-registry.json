@@ -413,19 +413,19 @@
       "path": "story/backgrounds/tomb.jpg",
       "kind": "image",
       "category": "environment-background",
-      "source": "https://polyhaven.com/a/scythian_tombs",
-      "author": "Sergej Majboroda",
+      "source": "https://polyhaven.com/a/sepulchral_chapel_basement",
+      "author": "Andreas Mischok",
       "licence": "CC0-1.0",
       "commercialUse": true,
       "modificationAllowed": true,
       "attributionRequired": false,
       "attribution": "",
-      "bytes": 247130,
+      "bytes": 203081,
       "format": "jpg",
-      "sha256": "e4a43db766590f14851187471d4ecb43fa916fc2d69a67ceb3a1d4fcf51a236a",
+      "sha256": "33a3c772d87f59f6806d70df538c727adeab65a182452855e1e87b28754265a6",
       "engine": "2.5d-image",
       "verifiedAt": "2026-12-23",
-      "note": "خلفية 2.5D لعائلة tomb (مدافن أثرية) من Poly Haven بترخيص CC0 (معاينة 1600×800)"
+      "note": "خلفية 2.5D لعائلة tomb (سرداب مدفن أثري) من Poly Haven بترخيص CC0 (معاينة 1600×800)"
     }
   ]
 }

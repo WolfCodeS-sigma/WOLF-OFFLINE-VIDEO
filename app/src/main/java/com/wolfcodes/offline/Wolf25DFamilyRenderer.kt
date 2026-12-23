@@ -80,7 +80,7 @@ internal object Wolf25DFamilyRenderer {
         Family("store", "مخزن", "story/backgrounds/store.jpg", WolfUploadedImageEngine.Atmosphere.QUIET, 0.58f, WolfUploadedImageEngine.CameraMove.RIGHT_TRACK, 0.30, 0.50, 1.20, 0.58, 0.0, 2.0),
         // The catalog's tomb family has no place either, and its still arrived last: an
         // archaeological burial site at night, which is the family's own description.
-        Family("tomb", "مدفن أثري", "story/backgrounds/tomb.jpg", WolfUploadedImageEngine.Atmosphere.CEMETERY, 0.62f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.20, 0.44, 1.22, 0.54, 6.0, -4.0)
+        Family("tomb", "مدفن أثري", "story/backgrounds/tomb.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.62f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.24, 0.46, 1.24, 0.54, 0.0, 0.0)
     )
 
     fun family(id: String): Family? = FAMILIES.firstOrNull { it.id == id }
