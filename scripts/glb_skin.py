@@ -127,9 +127,16 @@ def skinned_positions(gltf, data, base, seconds, animation=0):
     points = []
     for mesh in gltf['meshes']:
         for primitive in mesh['primitives']:
-            position = accessor(gltf, data, base, primitive['attributes']['POSITION'])
-            weights = accessor(gltf, data, base, primitive['attributes']['WEIGHTS_0']).astype(float)
-            indices = accessor(gltf, data, base, primitive['attributes']['JOINTS_0']).astype(int)
+            # A mesh with no joints and no weights is not part of the figure - a prop or a
+            # helper left in the export - and it has no skinned position to project. Skipping
+            # it is the difference between measuring the character and crashing on a prop
+            # (the MPFB helper cube did exactly that in run 51301459604).
+            attributes = primitive['attributes']
+            if 'WEIGHTS_0' not in attributes or 'JOINTS_0' not in attributes:
+                continue
+            position = accessor(gltf, data, base, attributes['POSITION'])
+            weights = accessor(gltf, data, base, attributes['WEIGHTS_0']).astype(float)
+            indices = accessor(gltf, data, base, attributes['JOINTS_0']).astype(int)
             homogeneous = np.hstack([position, np.ones((len(position), 1))])
             out = np.zeros((len(position), 4))
             for k in range(4):
