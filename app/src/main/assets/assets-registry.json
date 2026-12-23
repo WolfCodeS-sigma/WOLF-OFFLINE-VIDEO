@@ -407,6 +407,25 @@
       "engine": "2.5d-image",
       "verifiedAt": "2026-12-23",
       "note": "خلفية 2.5D للعائلة hotel من Poly Haven بترخيص CC0 (معاينة 1920)"
+    },
+    {
+      "assetId": "background-tomb-jpg",
+      "path": "story/backgrounds/tomb.jpg",
+      "kind": "image",
+      "category": "environment-background",
+      "source": "https://polyhaven.com/a/sepulchral_chapel_basement",
+      "author": "Andreas Mischok",
+      "licence": "CC0-1.0",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": false,
+      "attribution": "",
+      "bytes": 203081,
+      "format": "jpg",
+      "sha256": "33a3c772d87f59f6806d70df538c727adeab65a182452855e1e87b28754265a6",
+      "engine": "2.5d-image",
+      "verifiedAt": "2026-12-23",
+      "note": "خلفية 2.5D لعائلة tomb (سرداب مدفن أثري) من Poly Haven بترخيص CC0 (معاينة 1600×800)"
     }
   ]
 }

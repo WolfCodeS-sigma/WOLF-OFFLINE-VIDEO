@@ -19,7 +19,7 @@ import java.security.MessageDigest
 class Wolf25DFamilyRendererTest {
 
     /** The families the owner named, in his order: forest, ruins, cave, cemetery, prison, hotel, store. */
-    private val expected = listOf("forest", "ruins", "cave", "cemetery", "prison", "hotel", "store")
+    private val expected = listOf("forest", "ruins", "cave", "cemetery", "prison", "hotel", "store", "tomb")
 
     private fun assetFile(path: String): File? = listOf(
         File("src/main/assets/$path"),
@@ -34,7 +34,7 @@ class Wolf25DFamilyRendererTest {
     @Test
     fun theOwnerSevenFamiliesAreTheOnesTheRendererDraws() {
         assertEquals(expected, Wolf25DFamilyRenderer.FAMILIES.map { it.id })
-        assertEquals(7, Wolf25DFamilyRenderer.FAMILIES.map { it.background }.distinct().size)
+        assertEquals(8, Wolf25DFamilyRenderer.FAMILIES.map { it.background }.distinct().size)
         assertTrue(Wolf25DFamilyRenderer.handles("forest"))
         assertNull(Wolf25DFamilyRenderer.family("sea"))
         assertNull(Wolf25DFamilyRenderer.backgroundPath("sea"))
@@ -81,11 +81,9 @@ class Wolf25DFamilyRendererTest {
         // An empty family either has a still that draws it or is named here with the reason.
         // Naming the gap is the point: a family that silently loses its still would otherwise
         // read as covered because a path in a list is not a frame.
-        val namedGaps = setOf(
-            // No CC0 tomb interior is in the registry yet; the cemetery still is a different
-            // place and reusing it would draw the wrong room.
-            "tomb"
-        )
+        // Every family the catalog leaves empty now has a still that draws it: the tomb's
+        // arrived last (Poly Haven's Scythian Tombs, CC0), so there is no named gap left.
+        val namedGaps = emptySet<String>()
         assertEquals(
             "عائلات مفيهاش مكان ومش متغطية: " + (empty - drawn - namedGaps).joinToString(),
             empty,

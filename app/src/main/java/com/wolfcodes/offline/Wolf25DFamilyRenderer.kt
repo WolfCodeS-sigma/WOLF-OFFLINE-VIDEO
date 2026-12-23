@@ -77,7 +77,10 @@ internal object Wolf25DFamilyRenderer {
         Family("cemetery", "مقبرة", "story/backgrounds/cemetery.jpg", WolfUploadedImageEngine.Atmosphere.CEMETERY, 0.60f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.18, 0.42, 1.22, 0.54, 18.0, -6.0),
         Family("prison", "سجن", "story/backgrounds/prison.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.52f, WolfUploadedImageEngine.CameraMove.SLOW_PULL, 0.30, 0.48, 1.20, 0.56, 0.0, 2.0),
         Family("hotel", "فندق", "story/backgrounds/hotel.jpg", WolfUploadedImageEngine.Atmosphere.DOOR, 0.45f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.62, 0.62, 1.10, 0.70, 0.0, 0.0),
-        Family("store", "مخزن", "story/backgrounds/store.jpg", WolfUploadedImageEngine.Atmosphere.QUIET, 0.58f, WolfUploadedImageEngine.CameraMove.RIGHT_TRACK, 0.30, 0.50, 1.20, 0.58, 0.0, 2.0)
+        Family("store", "مخزن", "story/backgrounds/store.jpg", WolfUploadedImageEngine.Atmosphere.QUIET, 0.58f, WolfUploadedImageEngine.CameraMove.RIGHT_TRACK, 0.30, 0.50, 1.20, 0.58, 0.0, 2.0),
+        // The catalog's tomb family has no place either, and its still arrived last: an
+        // archaeological burial site at night, which is the family's own description.
+        Family("tomb", "مدفن أثري", "story/backgrounds/tomb.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.62f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.24, 0.46, 1.24, 0.54, 0.0, 0.0)
     )
 
     fun family(id: String): Family? = FAMILIES.firstOrNull { it.id == id }
