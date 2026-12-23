@@ -126,10 +126,13 @@ internal object WolfStoryFilmAssembler {
         val effectsBed = File(dir, "sfx-bed.m4a")
         runCatching {
             WolfSoundFxEngine.renderAac(
-                // Item 9.5: a 2.5D segment has no place id, so the bed hears the family it
-                // is drawn in; otherwise three of the four scenes would share one ambience.
+                // The bed is designed from what each scene says, not from its place id: the
+                // classifier reads words (a door, footsteps, fear) and a place id carries none
+                // of them, so every film used to get the same bare wind. A plan with one
+                // paragraph per scene hands the paragraph to its scene.
                 scenes = plan.segments.map { segment ->
-                    segment.spec.locationId.takeIf { it.isNotBlank() }
+                    plan.storyParagraphs.getOrNull(segment.scene - 1)
+                        ?: segment.spec.locationId.takeIf { it.isNotBlank() }
                         ?: segment.spec.environmentFamily
                 },
                 durationSeconds = plan.durationSeconds.coerceAtLeast(1),
