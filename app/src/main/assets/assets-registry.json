@@ -407,6 +407,25 @@
       "engine": "2.5d-image",
       "verifiedAt": "2026-12-23",
       "note": "خلفية 2.5D للعائلة hotel من Poly Haven بترخيص CC0 (معاينة 1920)"
+    },
+    {
+      "assetId": "background-tomb-jpg",
+      "path": "story/backgrounds/tomb.jpg",
+      "kind": "image",
+      "category": "environment-background",
+      "source": "https://polyhaven.com/a/scythian_tombs",
+      "author": "Sergej Majboroda",
+      "licence": "CC0-1.0",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": false,
+      "attribution": "",
+      "bytes": 247130,
+      "format": "jpg",
+      "sha256": "e4a43db766590f14851187471d4ecb43fa916fc2d69a67ceb3a1d4fcf51a236a",
+      "engine": "2.5d-image",
+      "verifiedAt": "2026-12-23",
+      "note": "خلفية 2.5D لعائلة tomb (مدافن أثرية) من Poly Haven بترخيص CC0 (معاينة 1600×800)"
     }
   ]
 }
