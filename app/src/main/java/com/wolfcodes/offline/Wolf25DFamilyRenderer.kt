@@ -135,12 +135,31 @@ internal object Wolf25DFamilyRenderer {
             val decoded = context.assets.open(family.background).use { stream ->
                 BitmapFactory.decodeStream(stream)
             } ?: error("خلفية العائلة ${family.id} مش مقروءة: ${family.background}")
-            val scaled = if (decoded.width == WIDTH && decoded.height == HEIGHT) {
-                decoded
+            // The Poly Haven previews are 2:1 panoramas. Stretching one into 16:9 squashed the
+            // whole horizon into the frame and bent the trees at the edges (frame 095424); the
+            // still is cropped to the frame's own aspect first, so what is drawn is a real
+            // camera view of the plate rather than a squeezed panorama.
+            val targetAspect = WIDTH.toFloat() / HEIGHT.toFloat()
+            val sourceAspect = decoded.width.toFloat() / decoded.height.toFloat()
+            val cropWidth: Int
+            val cropHeight: Int
+            if (sourceAspect > targetAspect) {
+                cropHeight = decoded.height
+                cropWidth = (decoded.height * targetAspect).toInt().coerceAtMost(decoded.width)
             } else {
-                Bitmap.createScaledBitmap(decoded, WIDTH, HEIGHT, true).also {
-                    if (it !== decoded) decoded.recycle()
-                }
+                cropWidth = decoded.width
+                cropHeight = (decoded.width / targetAspect).toInt().coerceAtMost(decoded.height)
+            }
+            val crop = Bitmap.createBitmap(
+                decoded,
+                (decoded.width - cropWidth) / 2,
+                (decoded.height - cropHeight) / 2,
+                cropWidth,
+                cropHeight
+            )
+            val scaled = Bitmap.createScaledBitmap(crop, WIDTH, HEIGHT, true).also {
+                if (it !== crop) crop.recycle()
+                if (decoded !== crop) decoded.recycle()
             }
             return scaled
         }
