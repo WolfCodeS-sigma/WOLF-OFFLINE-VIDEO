@@ -138,7 +138,10 @@ internal object WolfStoryFilmAssembler {
                 durationSeconds = plan.durationSeconds.coerceAtLeast(1),
                 output = effectsBed,
                 sceneFrameCounts = plan.segments.map { it.frames },
-                framesPerSecond = plan.fps
+                framesPerSecond = plan.fps,
+                // The engine's own master is conservative: at 1.0 the bed measured -47 dB in
+                // the gaps between lines, which a phone speaker does not reproduce at all.
+                masterGain = 1.45
             )
         }.onFailure {
             android.util.Log.w("WolfStoryAssembly", "the effects bed failed; the film keeps its voice", it)
@@ -150,7 +153,11 @@ internal object WolfStoryFilmAssembler {
             narrationUri = Uri.fromFile(narration),
             effectsFile = effectsBed.takeIf { it.isFile && it.length() > 0L },
             outputFile = mixed,
-            maxDurationUs = plan.totalFrames * 1_000_000L / plan.fps
+            maxDurationUs = plan.totalFrames * 1_000_000L / plan.fps,
+            // The bed is the room, not a background hum: at the mixer's default 0.30 the
+            // effects measured -47 dB in the gaps between lines, which a phone speaker does
+            // not reproduce at all. The mixer still ducks it under the voice.
+            effectsGain = 1.0
         )
         check(mixed.isFile && mixed.length() > 0L) { "المازج ما طلّعش صوت" }
         return mixed
