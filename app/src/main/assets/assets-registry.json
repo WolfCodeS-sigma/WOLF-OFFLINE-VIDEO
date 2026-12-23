@@ -382,12 +382,12 @@
       "modificationAllowed": true,
       "attributionRequired": false,
       "attribution": "",
-      "bytes": 5730924,
+      "bytes": 5730804,
       "format": "glb",
-      "sha256": "8d75544bcab0705a40318b29e6b82d4dbb3ac2f2f1aad662ee2c49fcf3db4696",
+      "sha256": "e7f3bfc034ecab422d8a5979c6c2a6ed375b88f694d09e393190fa304ed43d90",
       "engine": "filament-1.56.0",
       "verifiedAt": "2026-12-23",
-      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand، مقاس ١.٧٥ م"
+      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand، مقاس ١.٧٥ م — الـGLB فيه مجسم واحد بس (base) ومفيش صندوق MPFB المساعد"
     },
     {
       "assetId": "background-hotel-jpg",
