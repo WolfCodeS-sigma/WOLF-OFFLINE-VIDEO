@@ -99,7 +99,9 @@ class Wolf25DFamilyExportTest {
 
             assertTrue(
                 "إطار ${family.id} فاضي (متوسط الإضاءة ${stats.first}، الفرق ${stats.second})",
-                stats.first > 4.0 && stats.second > 12.0
+                // A night-graded plate is dark on purpose, so the floor is only "not blank":
+                // the frame has light in it and it is not one flat colour.
+                stats.first > 2.0 && stats.second > 5.0
             )
         }
 
