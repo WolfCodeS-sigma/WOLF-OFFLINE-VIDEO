@@ -33,7 +33,13 @@ internal object WolfStoryFilmPlan {
         val aspectRatio: String,
         val narration: Boolean,
         val outputName: String,
-        val segments: List<Segment>
+        val segments: List<Segment>,
+        /**
+         * The story's own paragraphs, one per scene. The effects bed is designed from what the
+         * scene says (a door creak, footsteps, a heartbeat), so the assembler needs the words
+         * and not just the place id: a place id carries no fear in it.
+         */
+        val storyParagraphs: List<String> = emptyList()
     ) {
         val durationSeconds: Int get() = if (fps > 0) totalFrames / fps else 0
     }
@@ -63,13 +69,19 @@ internal object WolfStoryFilmPlan {
             segment(context, segmentsJson, index, fps, aspectRatio, storyText)
         }
         require(segments.isNotEmpty()) { "الخطة مفيهاش أي مقطع" }
+        val paragraphs = (storyText ?: readStoryText(context, STORY_TEXT_ASSET))
+            ?.split("\n")
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
         return Plan(
             fps = fps,
             totalFrames = totalFrames,
             aspectRatio = aspectRatio,
             narration = root.optBoolean("narration", true),
             outputName = root.optString("outputName", "WOLF-story-16x9.mp4"),
-            segments = segments
+            segments = segments,
+            storyParagraphs = paragraphs
         )
     }
 
