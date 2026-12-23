@@ -77,13 +77,23 @@ class Wolf25DFamilyRendererTest {
         val coverage = WolfEnvironmentCoverage.analyse(places)
         val routed = WolfEnvironmentCoverage.route(coverage)
         val empty = routed.filterValues { it == WolfEnvironmentCoverage.Route.TWO_AND_HALF_D }.keys
-        // The catalog serves cemetery and hotel through places, but the owner asked for those
-        // two through this path as well, so the renderer is a superset of the empty families
-        // and never a subset: an empty family with no still would be a gap in a film.
-        assertTrue(
-            "عائلات مفيهاش مكان ومش متغطية في 2.5D: " + (empty - Wolf25DFamilyRenderer.FAMILIES.map { it.id }.toSet()),
-            Wolf25DFamilyRenderer.FAMILIES.map { it.id }.toSet().containsAll(empty)
+        val drawn = Wolf25DFamilyRenderer.FAMILIES.map { it.id }.toSet()
+        // An empty family either has a still that draws it or is named here with the reason.
+        // Naming the gap is the point: a family that silently loses its still would otherwise
+        // read as covered because a path in a list is not a frame.
+        val namedGaps = setOf(
+            // No CC0 tomb interior is in the registry yet; the cemetery still is a different
+            // place and reusing it would draw the wrong room.
+            "tomb"
         )
+        assertEquals(
+            "عائلات مفيهاش مكان ومش متغطية: " + (empty - drawn - namedGaps).joinToString(),
+            empty,
+            (empty intersect drawn) + (empty intersect namedGaps)
+        )
+        // The catalog serves cemetery and hotel through places, but the owner asked for those
+        // two through this path as well, so the renderer holds more than the empty families.
+        assertTrue(drawn.containsAll(empty - namedGaps))
         assertTrue(empty.isNotEmpty())
     }
 }
