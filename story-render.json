@@ -1,0 +1,5 @@
+{
+  "segments": [1, 2, 3, 4],
+  "plan": "story/demo-90s-probe-plan.json",
+  "note": "9.10 probe: the 90-second demo plan at 24 frames per segment, to prove the plan, the 2.5D families and the assembly before the full 4x540 render."
+}
