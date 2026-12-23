@@ -36,6 +36,9 @@ internal object Wolf25DFamilyRenderer {
      */
     private const val RECTILINEAR_HORIZONTAL_FOV_DEGREES = 80.0
 
+    /** How far the lens is tilted up from the panorama's horizon, in degrees. */
+    private const val RECTILINEAR_PITCH_DEGREES = 9.0
+
     /**
      * One empty family and the still that draws it.
      *
@@ -62,13 +65,13 @@ internal object Wolf25DFamilyRenderer {
     )
 
     val FAMILIES: List<Family> = listOf(
-        Family("forest", "غابة", "story/backgrounds/forest.jpg", WolfUploadedImageEngine.Atmosphere.FOREST, 0.55f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.35, 0.55, 1.15, 0.58),
-        Family("ruins", "أطلال", "story/backgrounds/ruins.jpg", WolfUploadedImageEngine.Atmosphere.GHOST, 0.62f, WolfUploadedImageEngine.CameraMove.REVEAL, 0.28, 0.48, 1.22, 0.50),
-        Family("cave", "كهف", "story/backgrounds/cave.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.70f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.22, 0.45, 1.26, 0.46),
-        Family("cemetery", "مقبرة", "story/backgrounds/cemetery.jpg", WolfUploadedImageEngine.Atmosphere.CEMETERY, 0.60f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.18, 0.42, 1.22, 0.46),
-        Family("prison", "سجن", "story/backgrounds/prison.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.52f, WolfUploadedImageEngine.CameraMove.SLOW_PULL, 0.30, 0.48, 1.20, 0.48),
-        Family("hotel", "فندق", "story/backgrounds/hotel.jpg", WolfUploadedImageEngine.Atmosphere.DOOR, 0.45f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.62, 0.62, 1.10, 0.62),
-        Family("store", "مخزن", "story/backgrounds/store.jpg", WolfUploadedImageEngine.Atmosphere.QUIET, 0.58f, WolfUploadedImageEngine.CameraMove.RIGHT_TRACK, 0.30, 0.50, 1.20, 0.50)
+        Family("forest", "غابة", "story/backgrounds/forest.jpg", WolfUploadedImageEngine.Atmosphere.FOREST, 0.55f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.35, 0.55, 1.15, 0.66),
+        Family("ruins", "أطلال", "story/backgrounds/ruins.jpg", WolfUploadedImageEngine.Atmosphere.GHOST, 0.62f, WolfUploadedImageEngine.CameraMove.REVEAL, 0.28, 0.48, 1.22, 0.58),
+        Family("cave", "كهف", "story/backgrounds/cave.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.70f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.22, 0.45, 1.26, 0.54),
+        Family("cemetery", "مقبرة", "story/backgrounds/cemetery.jpg", WolfUploadedImageEngine.Atmosphere.CEMETERY, 0.60f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.18, 0.42, 1.22, 0.54),
+        Family("prison", "سجن", "story/backgrounds/prison.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.52f, WolfUploadedImageEngine.CameraMove.SLOW_PULL, 0.30, 0.48, 1.20, 0.56),
+        Family("hotel", "فندق", "story/backgrounds/hotel.jpg", WolfUploadedImageEngine.Atmosphere.DOOR, 0.45f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.62, 0.62, 1.10, 0.70),
+        Family("store", "مخزن", "story/backgrounds/store.jpg", WolfUploadedImageEngine.Atmosphere.QUIET, 0.58f, WolfUploadedImageEngine.CameraMove.RIGHT_TRACK, 0.30, 0.50, 1.20, 0.58)
     )
 
     fun family(id: String): Family? = FAMILIES.firstOrNull { it.id == id }
@@ -197,7 +200,10 @@ internal object Wolf25DFamilyRenderer {
                 for (x in 0 until width) {
                     val nx = (2.0 * (x + 0.5) / width - 1.0) * tanHalfH
                     val length = kotlin.math.sqrt(nx * nx + ny * ny + 1.0)
-                    val pitch = kotlin.math.asin((ny / length).coerceIn(-1.0, 1.0))
+                    // The lens looks a little above the horizon: centred on it, a wide lens
+                    // spends half the frame on the ground, which is what frame 161xxx showed.
+                    val pitch = kotlin.math.asin((ny / length).coerceIn(-1.0, 1.0)) +
+                        Math.toRadians(RECTILINEAR_PITCH_DEGREES)
                     val yaw = kotlin.math.atan2(nx, 1.0)
                     val u = (yaw / (2.0 * Math.PI) + 0.5) * (srcWidth - 1)
                     val v = (0.5 - pitch / Math.PI) * (srcHeight - 1)
