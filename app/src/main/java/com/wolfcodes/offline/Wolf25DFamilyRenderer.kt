@@ -74,6 +74,13 @@ internal object Wolf25DFamilyRenderer {
 
         private val plate: Bitmap = load(context, family)
         private val layers: WolfImageDepthSegmenter.Layers = WolfImageDepthSegmenter.segment(plate)
+        /**
+         * The source rect is in the layer bitmaps' own pixels, not the plate's: the segmenter
+         * analyses at a reduced size (768 px / 262k pixels), and passing the plate's size here
+         * drew the whole still into a third of the frame with black beside it - the frame
+         * 092513 proved it before this line existed.
+         */
+        private val source = Rect(0, 0, layers.background.width, layers.background.height)
         private val plan = WolfUploadedImageEngine.MotionPlan(
             cameraMove = family.cameraMove,
             atmosphere = family.atmosphere,
@@ -83,7 +90,6 @@ internal object Wolf25DFamilyRenderer {
         )
         private val frameBitmap: Bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         private val canvas = Canvas(frameBitmap)
-        private val source = Rect(0, 0, plate.width, plate.height)
         private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, HEIGHT * 0.42f, 0f, HEIGHT.toFloat(),
