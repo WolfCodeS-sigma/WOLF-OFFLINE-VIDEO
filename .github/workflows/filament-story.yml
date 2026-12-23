@@ -158,6 +158,12 @@ jobs:
           status=0
           for manifest in "${manifests[@]}"; do
             echo "== ${manifest}"
+            # A 2.5D segment has no rigged character and no camera matrices: its manifest says
+            # so, and the projected-bounds instrument has nothing to measure in it (item 9.5).
+            if ! grep -q '"character_boxes"' "$manifest"; then
+              echo "not a 3D segment; skipping the framing gate"
+              continue
+            fi
             python3 scripts/verify-projected-bounds.py "${character}" "${manifest}" --self-test || status=1
             python3 scripts/verify-projected-bounds.py "${character}" "${manifest}" --assert || status=1
           done
