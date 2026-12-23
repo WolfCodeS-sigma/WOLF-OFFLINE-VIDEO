@@ -94,4 +94,16 @@ class WolfAudioMixerTest {
         assertTrue(withEffects > mutedEffects)
         assertEquals(narrationOnly, mutedEffects)
     }
+
+    @Test
+    fun theEffectsAreDuckedByAtLeastFiveDecibelsWhileTheNarratorSpeaks() {
+        // A ducking that only shaves a decibel is not ducking: the bed has to get out of the
+        // narrator's way. The mixer's own curve is the contract, and it is measured here in
+        // decibels so a change that quietly weakens it fails.
+        val silent = WolfAudioMixer.effectsDuckingGain(0.0)
+        val speaking = WolfAudioMixer.effectsDuckingGain(0.06)
+        assertEquals(1.0, silent, 1e-6)
+        val depthDb = 20.0 * kotlin.math.log10(speaking / silent)
+        assertTrue("ducking depth was ${depthDb} dB", depthDb <= -5.0)
+    }
 }
