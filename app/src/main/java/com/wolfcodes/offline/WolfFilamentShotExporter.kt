@@ -101,7 +101,16 @@ internal object WolfFilamentShotExporter {
          * his plane. The offset is constant, so the two paths never cross.
          */
         val entityLateralMetres: Float = -2.20f,
-        val entityDepthMetres: Float = -1.20f
+        val entityDepthMetres: Float = -1.20f,
+        /**
+         * Item 9.5: the environment family this shot happens in when no place serves it.
+         *
+         * Seven families have no place in the catalog, so there is no room to build and no
+         * location id to name. Naming the family here sends the shot down the 2.5D path, which
+         * draws it from that family's licensed CC0 still with its own light and fog; leaving it
+         * empty keeps the Filament room.
+         */
+        val environmentFamily: String = ""
     )
 
     data class Result(
@@ -186,6 +195,22 @@ internal object WolfFilamentShotExporter {
         WolfPerformanceLog.start()
         require(spec.durationMs > 0) { "مدة اللقطة لازم تكون أكبر من صفر" }
         require(fps > 0) { "معدل الإطارات غير صالح" }
+        // Item 9.5: a family the catalog does not serve is drawn by the 2.5D engine, and the
+        // shot never reaches the 3D scene at all - no room to build, no place parameters, no
+        // procedural geometry standing in for a place.
+        if (spec.environmentFamily.isNotBlank()) {
+            val frames = if (spec.frames > 0) spec.frames else (spec.durationMs.toLong() * fps / 1000L).toInt()
+            return Wolf25DFamilyExporter.export(
+                context = context,
+                outputDir = outputDir,
+                familyId = spec.environmentFamily,
+                frames = frames,
+                fps = fps,
+                bitRate = bitRate,
+                seriesNumber = spec.seriesNumber,
+                seed = spec.seed
+            ) { frame, total -> onProgress?.invoke(frame, total) }
+        }
         val (width, height) = dimensionsFor(spec.aspectRatio)
         val frameCount = if (spec.frames > 0) spec.frames else (spec.durationMs.toLong() * fps / 1000L).toInt()
         require(frameCount > 0) { "عدد إطارات اللقطة لازم يكون أكبر من صفر" }
