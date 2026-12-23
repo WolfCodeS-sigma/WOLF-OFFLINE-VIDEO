@@ -26,9 +26,16 @@ object WolfAudioMixer {
     private const val MIME = "audio/mp4a-latm"
     private const val CHUNK_SAMPLES = 2048
 
-    /** Item 7: where the silence sits, as a fraction of the film, and how long it lasts. */
-    private const val SILENCE_BEFORE_PEAK_FRACTION = 0.90
-    private const val SILENCE_BEFORE_PEAK_US = 2_500_000L
+    /**
+     * The intentional silence of R-10.13 item 9: **once per film, 0.3-1.2 s AFTER the peak**.
+     *
+     * The peak is the last tenth of the film. The mixer used to cut 2.5 s BEFORE that point,
+     * which is neither the spec's length nor its side of the peak - the note in the code said
+     * "item 7" and item 7 is the level of the continuous animal layer, not the silence. The
+     * window here is the spec's own: it starts where the peak ends and lasts 0.8 s.
+     */
+    private const val PEAK_FRACTION = 0.90
+    private const val SILENCE_AFTER_PEAK_US = 800_000L
 
     internal fun noiseGateGain(voiceEnvelope: Double): Double {
         val amount = ((voiceEnvelope - 0.0008) / 0.0042).coerceIn(0.0, 1.0)
@@ -284,12 +291,13 @@ object WolfAudioMixer {
                     // spectrum left alone), each with its own biquad state: x1, x2, y1, y2.
                     val sfxStages = WolfSfxBus.bandCut(SAMPLE_RATE)
                     val sfxState = Array(sfxStages.size) { DoubleArray(4) }
-                    // Item 7: the silence before the peak. The peak is the last tenth of the
-                    // film, and the two and a half seconds before it carry nothing at all -
-                    // no narration, no effects, no music, because there is no music anywhere
-                    // in this film.
-                    val silenceEndUs = (maxDurationUs * SILENCE_BEFORE_PEAK_FRACTION).toLong()
-                    val silenceStartUs = (silenceEndUs - SILENCE_BEFORE_PEAK_US).coerceAtLeast(0L)
+                    // R-10.13 item 9: one intentional silence per film, 0.3-1.2 s long, and it
+                    // sits AFTER the peak. The peak is the last tenth of the film, so the
+                    // window starts there and lasts 0.8 s - no narration, no effects, no music,
+                    // because there is no music anywhere in this film.
+                    val silenceStartUs = (maxDurationUs * PEAK_FRACTION).toLong()
+                    val silenceEndUs = (silenceStartUs + SILENCE_AFTER_PEAK_US)
+                        .coerceAtMost(maxDurationUs)
                     while (offset < maxBytes) {
                         val count = minOf(voiceBuffer.size.toLong(), maxBytes - offset).toInt()
                         val aligned = count - count % 2
