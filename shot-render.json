@@ -1,5 +1,5 @@
 {
   "clip": "walk",
   "durationMs": 2400,
-  "note": "9.6 verification: the renderer loads the MPFB2 character (mixamorig rig, WolfWalk/WolfStand)."
+  "note": "9.5 verification: 7 empty families through the 2.5D path (fixed layer source rect)."
 }
