@@ -382,12 +382,12 @@
       "modificationAllowed": true,
       "attributionRequired": false,
       "attribution": "",
-      "bytes": 5730924,
+      "bytes": 5732264,
       "format": "glb",
-      "sha256": "8d75544bcab0705a40318b29e6b82d4dbb3ac2f2f1aad662ee2c49fcf3db4696",
+      "sha256": "2fe84f70ff0aa8a32aedd98c951e421ff37fb78f5fbd5d9105a83ac508e7d68d",
       "engine": "filament-1.56.0",
       "verifiedAt": "2026-12-23",
-      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand، مقاس ١.٧٥ م"
+      "note": "جسم MPFB2 (بدون helper cube) + ريج mixamorig + كليبس WolfWalk/WolfStand، ارتفاع 1.75م، مادة wolf-skin"
     }
   ]
 }
