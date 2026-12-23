@@ -116,7 +116,10 @@ internal object WolfStoryFilmPlan {
             entityScale = record.optDouble("entityScale", 0.35).toFloat(),
             entityMotion = record.optString("entityMotion", "idle"),
             entityLateralMetres = record.optDouble("entityLateral", -2.20).toFloat(),
-            entityDepthMetres = record.optDouble("entityDepth", -1.20).toFloat()
+            entityDepthMetres = record.optDouble("entityDepth", -1.20).toFloat(),
+            // Item 9.5: a segment in a family the catalog has no place for names the family,
+            // and the exporter draws it with the 2.5D engine from that family's CC0 still.
+            environmentFamily = record.optString("environmentFamily", "")
         )
         return Segment(index = sceneIndex, scene = scene, frames = frames, spec = spec)
     }
