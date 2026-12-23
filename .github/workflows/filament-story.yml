@@ -289,6 +289,10 @@ jobs:
           path: |
             evidence/story/WOLF-story-16x9.mp4
             evidence/story/WOLF-sequence-16x9.mp4
+            # The plan decides the film's name, so the glob takes the name the plan gave it:
+            # the 90-second demo was assembled and then left out of the artifact because only
+            # the old name was listed (run 51350100864).
+            evidence/story/*.mp4
             evidence/story/assembly-report.txt
             evidence/story/sequence-assembly-report.txt
             evidence/story/logcat-assembly.txt
