@@ -388,6 +388,25 @@
       "engine": "filament-1.56.0",
       "verifiedAt": "2026-12-23",
       "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand، مقاس ١.٧٥ م"
+    },
+    {
+      "assetId": "background-hotel-jpg",
+      "path": "story/backgrounds/hotel.jpg",
+      "kind": "image",
+      "category": "environment-background",
+      "source": "https://polyhaven.com/a/hotel_room",
+      "author": "Poly Haven contributors",
+      "licence": "CC0-1.0",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": false,
+      "attribution": "",
+      "bytes": 159950,
+      "format": "jpg",
+      "sha256": "46bf1e7e18276e9842a898df2c1c5340fda60cc781e7514e5eab3214292589ba",
+      "engine": "2.5d-image",
+      "verifiedAt": "2026-12-23",
+      "note": "خلفية 2.5D للعائلة hotel من Poly Haven بترخيص CC0 (معاينة 1920)"
     }
   ]
 }
