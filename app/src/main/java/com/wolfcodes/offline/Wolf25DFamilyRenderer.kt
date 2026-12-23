@@ -197,8 +197,11 @@ internal object Wolf25DFamilyRenderer {
         private fun rectilinear(source: Bitmap, horizontalFovDegrees: Double): Bitmap {
             val yawOffset = Math.toRadians(family.yawDegrees)
             val pitchOffset = Math.toRadians(family.pitchDegrees)
-            val width = source.width * 2
-            val height = (width * 9) / 16
+            // Projected straight at the frame's own size: projecting at twice the source width
+            // and then scaling down cost 23 MB of ints per family on top of the grade's own
+            // array, which is what pushed the eight-family test past its slot in Phase 17.
+            val width = WIDTH
+            val height = HEIGHT
             val srcWidth = source.width
             val srcHeight = source.height
             val src = IntArray(srcWidth * srcHeight)

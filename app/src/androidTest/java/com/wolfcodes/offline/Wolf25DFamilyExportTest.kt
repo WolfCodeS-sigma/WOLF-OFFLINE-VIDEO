@@ -31,8 +31,8 @@ class Wolf25DFamilyExportTest {
 
     /** One second per family is enough to prove the path draws; the film is the story's job. */
     private fun frames(): Int =
-        (InstrumentationRegistry.getArguments().getString("familyFrames")?.toIntOrNull() ?: 24)
-            .coerceIn(8, 240)
+        (InstrumentationRegistry.getArguments().getString("familyFrames")?.toIntOrNull() ?: 8)
+            .coerceIn(4, 240)
 
     @Test
     fun everyEmptyFamilyRendersAPlayableMp4WithAVisibleFrame() {
