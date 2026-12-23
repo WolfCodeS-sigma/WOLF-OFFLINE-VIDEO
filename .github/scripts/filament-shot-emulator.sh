@@ -33,7 +33,12 @@ mark() {
 # means something about his device and not about a generic virtual screen.
 #   Android 12 (API 31) - the AVD's own system image
 #   8 GB RAM           - -memory 8192 on the emulator command line
-#   128 GB storage     - -partition-size 131072 MB
+#   storage            - -partition-size 81920 MB, the largest the runner can host.
+#                        131072 MB (the owner's 128 GB) needs 157286 MB of userdata and
+#                        the runner has 100859 MB free, so the emulator refuses to boot
+#                        with it: "Not enough space to create userdata partition".
+#                        81920 MB needs 98304 MB and boots; phone-profile.txt records the
+#                        size the device actually reports, so the gap is visible, not hidden.
 #   1080x2400 @ 405 dpi - set here, because the AVD profile is a different screen
 PHONE_WIDTH=1080
 PHONE_HEIGHT=2400

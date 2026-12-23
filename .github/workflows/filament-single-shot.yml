@@ -116,12 +116,12 @@ jobs:
           profile: pixel_2
           disable-animations: true
           disable-linux-hw-accel: false
-          # -partition-size 131072 keeps the AVD userdata small enough for the runner disk;
+          # -partition-size 81920 keeps the AVD userdata small enough for the runner disk;
           # The emulator's GL backend is the experiment variable: swiftshader_indirect is the
           # plain software GL stack, angle_indirect is ANGLE on top of software Vulkan, and
           # Filament's GLES 3 path behaves differently on each. The Filament GL vendor line
           # in the captured logcat records which backend actually served the run.
-          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 8192 -partition-size 131072
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -accel on -memory 8192 -partition-size 81920
           emulator-boot-timeout: 1800
           working-directory: ${{ github.workspace }}
           script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-shot-emulator.sh"
