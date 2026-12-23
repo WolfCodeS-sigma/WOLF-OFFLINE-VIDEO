@@ -30,6 +30,12 @@ internal object Wolf25DFamilyRenderer {
     const val HEIGHT = 1080
 
     /**
+     * The field of view the still is projected at. 80 degrees horizontal is a wide lens that
+     * keeps a room readable without the panorama's edge curvature.
+     */
+    private const val RECTILINEAR_HORIZONTAL_FOV_DEGREES = 80.0
+
+    /**
      * One empty family and the still that draws it.
      *
      * `atmosphere` is the 2.5D engine's own light rig for the family (a cold wash and a
@@ -43,17 +49,25 @@ internal object Wolf25DFamilyRenderer {
         val background: String,
         val atmosphere: WolfUploadedImageEngine.Atmosphere,
         val fog: Float,
-        val cameraMove: WolfUploadedImageEngine.CameraMove
+        val cameraMove: WolfUploadedImageEngine.CameraMove,
+        /** How warm the night grade is: 0 is blue moonlight, 1 is a lit room. */
+        val gradeWarmth: Double = 0.3,
+        /** Saturation left after the grade; a daylight still carries too much of it. */
+        val gradeSaturation: Double = 0.5,
+        /** Contrast around the grade's pivot. */
+        val gradeContrast: Double = 1.18,
+        /** Overall light left in the plate: the single biggest lever on the mood. */
+        val gradeLift: Double = 0.52
     )
 
     val FAMILIES: List<Family> = listOf(
-        Family("forest", "غابة", "story/backgrounds/forest.jpg", WolfUploadedImageEngine.Atmosphere.FOREST, 0.55f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH),
-        Family("ruins", "أطلال", "story/backgrounds/ruins.jpg", WolfUploadedImageEngine.Atmosphere.GHOST, 0.62f, WolfUploadedImageEngine.CameraMove.REVEAL),
-        Family("cave", "كهف", "story/backgrounds/cave.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.70f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH),
-        Family("cemetery", "مقبرة", "story/backgrounds/cemetery.jpg", WolfUploadedImageEngine.Atmosphere.CEMETERY, 0.60f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK),
-        Family("prison", "سجن", "story/backgrounds/prison.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.52f, WolfUploadedImageEngine.CameraMove.SLOW_PULL),
-        Family("hotel", "فندق", "story/backgrounds/hotel.jpg", WolfUploadedImageEngine.Atmosphere.DOOR, 0.45f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH),
-        Family("store", "مخزن", "story/backgrounds/store.jpg", WolfUploadedImageEngine.Atmosphere.QUIET, 0.58f, WolfUploadedImageEngine.CameraMove.RIGHT_TRACK)
+        Family("forest", "غابة", "story/backgrounds/forest.jpg", WolfUploadedImageEngine.Atmosphere.FOREST, 0.55f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.35, 0.55, 1.15, 0.58),
+        Family("ruins", "أطلال", "story/backgrounds/ruins.jpg", WolfUploadedImageEngine.Atmosphere.GHOST, 0.62f, WolfUploadedImageEngine.CameraMove.REVEAL, 0.28, 0.48, 1.22, 0.50),
+        Family("cave", "كهف", "story/backgrounds/cave.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.70f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.22, 0.45, 1.26, 0.46),
+        Family("cemetery", "مقبرة", "story/backgrounds/cemetery.jpg", WolfUploadedImageEngine.Atmosphere.CEMETERY, 0.60f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.18, 0.42, 1.22, 0.46),
+        Family("prison", "سجن", "story/backgrounds/prison.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.52f, WolfUploadedImageEngine.CameraMove.SLOW_PULL, 0.30, 0.48, 1.20, 0.48),
+        Family("hotel", "فندق", "story/backgrounds/hotel.jpg", WolfUploadedImageEngine.Atmosphere.DOOR, 0.45f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.62, 0.62, 1.10, 0.62),
+        Family("store", "مخزن", "story/backgrounds/store.jpg", WolfUploadedImageEngine.Atmosphere.QUIET, 0.58f, WolfUploadedImageEngine.CameraMove.RIGHT_TRACK, 0.30, 0.50, 1.20, 0.50)
     )
 
     fun family(id: String): Family? = FAMILIES.firstOrNull { it.id == id }
@@ -90,10 +104,11 @@ internal object Wolf25DFamilyRenderer {
         )
         private val frameBitmap: Bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         private val canvas = Canvas(frameBitmap)
+        private val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, HEIGHT * 0.42f, 0f, HEIGHT.toFloat(),
-                intArrayOf(Color.TRANSPARENT, Color.argb((family.fog * 96f).toInt().coerceIn(0, 96), 150, 165, 190)),
+                intArrayOf(Color.TRANSPARENT, Color.argb((family.fog * 150f).toInt().coerceIn(0, 150), 138, 152, 176)),
                 floatArrayOf(0f, 1f),
                 Shader.TileMode.CLAMP
             )
@@ -122,6 +137,15 @@ internal object Wolf25DFamilyRenderer {
             canvas.translate(0f, HEIGHT * drift)
             canvas.drawRect(0f, -HEIGHT.toFloat(), WIDTH.toFloat(), HEIGHT * 1.6f, fogPaint)
             canvas.restore()
+            // The night closes in at the edges: a deeper vignette than the engine's own, so the
+            // eye stays in the middle of the frame the way it does on the 3D shots.
+            vignettePaint.shader = RadialGradient(
+                WIDTH * 0.5f, HEIGHT * 0.46f, kotlin.math.max(WIDTH, HEIGHT) * 0.62f,
+                intArrayOf(Color.TRANSPARENT, Color.argb(96, 2, 3, 6)),
+                floatArrayOf(0.30f, 1f), Shader.TileMode.CLAMP
+            )
+            canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), vignettePaint)
+            vignettePaint.shader = null
             frameBitmap.copyPixelsToBuffer(rgba)
         }
 
@@ -135,14 +159,130 @@ internal object Wolf25DFamilyRenderer {
             val decoded = context.assets.open(family.background).use { stream ->
                 BitmapFactory.decodeStream(stream)
             } ?: error("خلفية العائلة ${family.id} مش مقروءة: ${family.background}")
-            val scaled = if (decoded.width == WIDTH && decoded.height == HEIGHT) {
-                decoded
-            } else {
-                Bitmap.createScaledBitmap(decoded, WIDTH, HEIGHT, true).also {
-                    if (it !== decoded) decoded.recycle()
+            // The Poly Haven previews are 2:1 equirectangular panoramas. Cropping or stretching
+            // one into 16:9 keeps the panorama's curvature at the edges - trees bend and the
+            // horizon wraps (frames 095424 and 100850). What a lens sees is a rectilinear view,
+            // so the plate is projected to one, then graded to the film's night look: the
+            // plate on its own is a daylight stock photograph, which is not the film.
+            val projected = rectilinear(decoded, RECTILINEAR_HORIZONTAL_FOV_DEGREES)
+            decoded.recycle()
+            val graded = grade(projected, family)
+            if (graded !== projected) projected.recycle()
+            return Bitmap.createScaledBitmap(graded, WIDTH, HEIGHT, true).also {
+                if (it !== graded) graded.recycle()
+            }
+        }
+
+        /**
+         * Projects an equirectangular panorama into a rectilinear (pinhole) view of
+         * [horizontalFovDegrees], centred on the panorama's middle.
+         *
+         * Every output pixel is a ray: the pixel gives a direction in camera space, the direction
+         * gives a longitude and a latitude, and that reads the panorama with bilinear sampling.
+         * No library and no shader - the same arithmetic a lens does.
+         */
+        private fun rectilinear(source: Bitmap, horizontalFovDegrees: Double): Bitmap {
+            val width = source.width * 2
+            val height = (width * 9) / 16
+            val srcWidth = source.width
+            val srcHeight = source.height
+            val src = IntArray(srcWidth * srcHeight)
+            source.getPixels(src, 0, srcWidth, 0, 0, srcWidth, srcHeight)
+            val out = IntArray(width * height)
+            val tanHalfH = kotlin.math.tan(Math.toRadians(horizontalFovDegrees) / 2.0)
+            val tanHalfV = tanHalfH * height.toDouble() / width.toDouble()
+            for (y in 0 until height) {
+                val ny = (1.0 - 2.0 * (y + 0.5) / height) * tanHalfV
+                for (x in 0 until width) {
+                    val nx = (2.0 * (x + 0.5) / width - 1.0) * tanHalfH
+                    val length = kotlin.math.sqrt(nx * nx + ny * ny + 1.0)
+                    val pitch = kotlin.math.asin((ny / length).coerceIn(-1.0, 1.0))
+                    val yaw = kotlin.math.atan2(nx, 1.0)
+                    val u = (yaw / (2.0 * Math.PI) + 0.5) * (srcWidth - 1)
+                    val v = (0.5 - pitch / Math.PI) * (srcHeight - 1)
+                    out[y * width + x] = sampleBilinear(src, srcWidth, srcHeight, u, v)
                 }
             }
-            return scaled
+            return Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
+        }
+
+        private fun sampleBilinear(
+            pixels: IntArray,
+            width: Int,
+            height: Int,
+            u: Double,
+            v: Double
+        ): Int {
+            val x0 = u.toInt().coerceIn(0, width - 1)
+            val y0 = v.toInt().coerceIn(0, height - 1)
+            val x1 = (x0 + 1).coerceAtMost(width - 1)
+            val y1 = (y0 + 1).coerceAtMost(height - 1)
+            val fx = (u - x0).coerceIn(0.0, 1.0)
+            val fy = (v - y0).coerceIn(0.0, 1.0)
+            var result = 0xFF shl 24
+            for (shift in intArrayOf(16, 8, 0)) {
+                val p00 = ((pixels[y0 * width + x0] shr shift) and 0xFF).toDouble()
+                val p10 = ((pixels[y0 * width + x1] shr shift) and 0xFF).toDouble()
+                val p01 = ((pixels[y1 * width + x0] shr shift) and 0xFF).toDouble()
+                val p11 = ((pixels[y1 * width + x1] shr shift) and 0xFF).toDouble()
+                val top = p00 + (p10 - p00) * fx
+                val bottom = p01 + (p11 - p01) * fx
+                val value = (top + (bottom - top) * fy).toInt().coerceIn(0, 255)
+                result = result or (value shl shift)
+            }
+            return result
+        }
+
+        /**
+         * The film's night grade on a daylight plate.
+         *
+         * A licensed still of a forest at noon is not a horror scene. This takes the light out
+         * of it (a cool, dark multiply), pulls the saturation down, lifts the contrast so the
+         * shadows still read, and adds a vertical haze that thickens towards the floor - the
+         * same mood the 3D room gets from its own lighting, so a 2.5D scene and a 3D scene can
+         * sit next to each other in one film.
+         */
+        private fun grade(source: Bitmap, family: Family): Bitmap {
+            val width = source.width
+            val height = source.height
+            val pixels = IntArray(width * height)
+            source.getPixels(pixels, 0, width, 0, 0, width, height)
+            val warmth = family.gradeWarmth
+            val saturation = family.gradeSaturation
+            val contrast = family.gradeContrast
+            val lift = family.gradeLift
+            for (index in pixels.indices) {
+                val pixel = pixels[index]
+                var r = ((pixel shr 16) and 0xFF) / 255.0
+                var g = ((pixel shr 8) and 0xFF) / 255.0
+                var b = (pixel and 0xFF) / 255.0
+                // Night light: blue is kept, red is pulled, green sits between.
+                val tintR = 0.55 + 0.25 * warmth
+                val tintG = 0.62 + 0.15 * warmth
+                val tintB = 0.86 - 0.20 * warmth
+                r = r * tintR * lift
+                g = g * tintG * lift
+                b = b * tintB * lift
+                // Desaturate towards the pixel's own luma.
+                val luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                r = luma + (r - luma) * saturation
+                g = luma + (g - luma) * saturation
+                b = luma + (b - luma) * saturation
+                // Contrast around a low pivot, so the deep shadows stay deep.
+                r = ((r - 0.42) * contrast + 0.42).coerceIn(0.0, 1.0)
+                g = ((g - 0.42) * contrast + 0.42).coerceIn(0.0, 1.0)
+                b = ((b - 0.42) * contrast + 0.42).coerceIn(0.0, 1.0)
+                // Haze: more of it lower in the frame, where the ground and the air meet.
+                val haze = family.fog * 0.22 * ((index / width).toDouble() / height)
+                r = r * (1.0 - haze) + 0.10 * haze
+                g = g * (1.0 - haze) + 0.12 * haze
+                b = b * (1.0 - haze) + 0.16 * haze
+                pixels[index] = (0xFF shl 24) or
+                    ((r * 255).toInt().coerceIn(0, 255) shl 16) or
+                    ((g * 255).toInt().coerceIn(0, 255) shl 8) or
+                    (b * 255).toInt().coerceIn(0, 255)
+            }
+            return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
         }
     }
 }
