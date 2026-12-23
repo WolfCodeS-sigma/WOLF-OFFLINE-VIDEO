@@ -21,7 +21,9 @@
       "floorReflective": false,
       "foregroundElement": true,
       "surveillanceFrame": false,
-      "diegeticDocument": false
+      "diegeticDocument": false,
+      "shotSize": "CLOSE",
+      "shotSizeReason": "المقطع 3D كان بيقيس ٠٫٣٤٣ من ارتفاع الكادر مقابل أرضية ٠٫٤٠ المعتمدة (R-7.6)؛ لقطة قريبة بتقرّب الكاميرا ٠٫٧٢ من المسافة فالشخصية بتبقى ٠٫٤٧٦"
     },
     {
       "index": 2,
