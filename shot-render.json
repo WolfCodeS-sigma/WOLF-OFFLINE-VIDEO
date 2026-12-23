@@ -1,5 +1,1 @@
-{
-  "clip": "walk",
-  "durationMs": 2400,
-  "note": "9.6 verification: the renderer loads the MPFB2 character (mixamorig rig, WolfWalk/WolfStand)."
-}
+{"clip":"none","durationMs":1000,"testClass":"com.wolfcodes.offline.Wolf25DFamilyExportTest","note":"9.5: all eight families including tomb."}
