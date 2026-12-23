@@ -150,7 +150,12 @@ internal object WolfStoryFilmAssembler {
             narrationUri = Uri.fromFile(narration),
             effectsFile = effectsBed.takeIf { it.isFile && it.length() > 0L },
             outputFile = mixed,
-            maxDurationUs = plan.totalFrames * 1_000_000L / plan.fps
+            maxDurationUs = plan.totalFrames * 1_000_000L / plan.fps,
+            // The bed is the room, not a background hum: at the mixer's old 0.30 the effects
+            // measured -47 dB in the gaps between lines, which is inaudible on a phone. The
+            // mixer still ducks it by 7.5 dB under the voice, so it stays out of the narration's
+            // way while being present whenever the narrator is not speaking.
+            effectsGain = 0.62
         )
         check(mixed.isFile && mixed.length() > 0L) { "المازج ما طلّعش صوت" }
         return mixed
