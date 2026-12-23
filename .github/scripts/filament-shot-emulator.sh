@@ -29,6 +29,41 @@ mark() {
   echo "[stage] ${name}"
 }
 
+# Item 9.12: the emulator is set to the owner's own phone, so a memory number measured here
+# means something about his device and not about a generic virtual screen.
+#   Android 12 (API 31) - the AVD's own system image
+#   8 GB RAM           - -memory 8192 on the emulator command line
+#   128 GB storage     - -partition-size 131072 MB
+#   1080x2400 @ 405 dpi - set here, because the AVD profile is a different screen
+PHONE_WIDTH=1080
+PHONE_HEIGHT=2400
+PHONE_DENSITY=405
+adb shell wm size "${PHONE_WIDTH}x${PHONE_HEIGHT}" || true
+adb shell wm density "${PHONE_DENSITY}" || true
+adb shell settings put system font_scale 1.0 || true
+{
+  echo "screen: $(adb shell wm size | tr -d '\r')"
+  echo "density: $(adb shell wm density | tr -d '\r')"
+  echo "ram: $(adb shell cat /proc/meminfo | head -1 | tr -d '\r')"
+  echo "storage: $(adb shell df -h /data | tail -1 | tr -d '\r')"
+} > "${EVIDENCE}/phone-profile.txt"
+cat "${EVIDENCE}/phone-profile.txt"
+
+# The memory and stability record: one sample every 15 s for the whole run, plus a crash and
+# ANR count at the end. The render is the memory stress: it is the only step that holds a
+# decoded GLB, a Filament scene and an encoder at once.
+MEMORY_LOG="${EVIDENCE}/memory-during-render.txt"
+(
+  while true; do
+    {
+      echo "at $(date -u +%H:%M:%S)"
+      adb shell dumpsys meminfo "${PKG}" 2>/dev/null | grep -E "TOTAL PSS|TOTAL RSS|Java Heap|Native Heap" | head -6
+    } >> "${MEMORY_LOG}" 2>/dev/null
+    sleep 15
+  done
+) &
+MEMORY_PID=$!
+
 mark "stage-01-emulator-ready"
 echo "Android API: $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 adb shell wm size || true
@@ -106,6 +141,13 @@ else
     STATUS=1
   fi
 fi
+kill "$MEMORY_PID" 2>/dev/null || true
+{
+  echo "crash lines: $(grep -ac "FATAL EXCEPTION" "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null || echo 0)"
+  echo "anr lines: $(grep -ac "ANR in ${PKG}" "${EVIDENCE}/logcat-during-test.txt" 2>/dev/null || echo 0)"
+  echo "peak total pss: $(grep -a "TOTAL PSS" "${MEMORY_LOG}" 2>/dev/null | awk '{print $3, $4}' | sort -k1 -n | tail -1)"
+} > "${EVIDENCE}/stability.txt"
+cat "${EVIDENCE}/stability.txt"
 echo "connectedDebugAndroidTest exit status: ${STATUS}"
 kill "$LOGCAT_PID" 2>/dev/null || true
 sleep 1
