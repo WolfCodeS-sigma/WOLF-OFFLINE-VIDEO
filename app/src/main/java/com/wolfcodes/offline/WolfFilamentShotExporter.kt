@@ -122,7 +122,7 @@ internal object WolfFilamentShotExporter {
     const val DEFAULT_LOCATION_ID = "place-04"
     /** The place catalog, as parameters (R-3.7). */
     const val PLACES_ASSET = "story/places.json"
-    const val CHARACTER_ASSET = "character/wolf-character-walk.glb"
+    const val CHARACTER_ASSET = "character/mpfb-human-mixamo.glb"
     const val CHARACTER_ASSET_RUN = "character/wolf-character-run.glb"
     private const val CHARACTER_MATERIAL_ASSET = "materials/wolf_character.filamat"
     private const val TAG = "WolfFilamentShot"

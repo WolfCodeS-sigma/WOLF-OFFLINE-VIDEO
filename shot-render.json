@@ -1,5 +1,5 @@
 {
   "clip": "walk",
   "durationMs": 2400,
-  "note": "9.7 part B: soft contact shadow under the figure's feet. One clip only - a second render in one process dies with RM-6 on this emulator."
+  "note": "9.6 verification: the renderer loads the MPFB2 character (mixamorig rig, WolfWalk/WolfStand)."
 }
