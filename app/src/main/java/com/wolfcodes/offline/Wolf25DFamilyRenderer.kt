@@ -30,6 +30,28 @@ internal object Wolf25DFamilyRenderer {
     const val WIDTH = 1920
     const val HEIGHT = 1080
 
+    /** The plate's breathing: a push-in from 1.06 to 1.09, and a sway well inside that margin. */
+    internal const val BREATH_SCALE_START = 1.06f
+    internal const val BREATH_SCALE_TRAVEL = 0.03f
+    internal const val BREATH_SWAY_X = 0.012f
+    internal const val BREATH_SWAY_Y = 0.008f
+
+    /**
+     * The plate's own breathing for a shot [progress] of 0..1: scale, then x and y offset.
+     *
+     * Kept as a pure function so the movement can be checked without a device: the scale only
+     * ever grows, so the last frame is never the first one, and the offsets stay inside the
+     * margin that scale creates. A plate that stops moving reads as a frozen frame even when
+     * its neighbours differ.
+     */
+    internal fun breath(progress: Float): FloatArray {
+        val t = progress.coerceIn(0f, 1f)
+        val scale = BREATH_SCALE_START + BREATH_SCALE_TRAVEL * t
+        val dx = WIDTH * BREATH_SWAY_X * kotlin.math.sin((t * 2.0 * Math.PI).toFloat())
+        val dy = HEIGHT * BREATH_SWAY_Y * kotlin.math.sin((t * 4.0 * Math.PI).toFloat())
+        return floatArrayOf(scale, dx, dy)
+    }
+
     /**
      * The field of view the still is projected at. 80 degrees horizontal is a wide lens that
      * keeps a room readable without the panorama's edge curvature.
@@ -140,9 +162,19 @@ internal object Wolf25DFamilyRenderer {
          */
         fun renderFrame(frameIndex: Int, frameCount: Int, fps: Int, rgba: ByteBuffer) {
             val progress = if (frameCount <= 1) 1f else frameIndex.toFloat() / (frameCount - 1).toFloat()
+            // The plate keeps breathing to its last frame (Mostafa, 25/12): the engine's own
+            // camera pose is subtle enough that a still family reads as a frozen frame, so the
+            // plate gets a slow push-in that never stops and a lateral sway on top of it. Both
+            // are a function of progress, so the movement is there on the last frame too.
+            val platePose = breath(progress)
+            canvas.save()
+            canvas.translate(WIDTH * 0.5f + platePose[1], HEIGHT * 0.5f + platePose[2])
+            canvas.scale(platePose[0], platePose[0])
+            canvas.translate(-WIDTH * 0.5f, -HEIGHT * 0.5f)
             Wolf25DCinematicImageEngine.render(
                 canvas, WIDTH, HEIGHT, 0, 0, progress, plan, layers, source
             )
+            canvas.restore()
             // The haze goes on after the camera pass: it is the room's air, not part of the
             // plate, and it drifts with the shot instead of sitting still on the still.
             val drift = (progress - 0.5f) * 0.10f

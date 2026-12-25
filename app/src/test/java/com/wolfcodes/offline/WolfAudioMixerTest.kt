@@ -106,4 +106,57 @@ class WolfAudioMixerTest {
         val depthDb = 20.0 * kotlin.math.log10(speaking / silent)
         assertTrue("ducking depth was ${depthDb} dB", depthDb <= -5.0)
     }
+
+    @Test
+    fun thePeakIsTheNarrationsLoudestWindowNotAPositionOnTheTimeline() {
+        val directory = Files.createTempDirectory("wolf-audio-peak-").toFile()
+        try {
+            // 6 s of quiet room tone with one loud second at 2.0-3.0 s: the peak is measured
+            // from the samples, so it has to land on the burst and not on 90 % of the film.
+            val samples = ShortArray(22_050 * 6)
+            for (i in samples.indices) samples[i] = 200
+            for (i in 22_050 * 2 until 22_050 * 3) samples[i] = 12_000
+            val narration = File(directory, "narration.pcm")
+            narration.writeBytes(samples.toLittleEndian())
+            val peakUs = WolfAudioMixer.findNarrationPeakUs(narration, 6_000_000L)
+            assertTrue("الذروة لازم تكون جوّه الثانية الصاخبة، طلعت ${peakUs / 1000} مللي",
+                peakUs >= 2_000_000L && peakUs < 3_000_000L)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun theSilenceOpensAfterThePeakAndStaysInsideTheSpecBand() {
+        val peakUs = 20_000_000L
+        val filmUs = 90_000_000L
+        val start = WolfAudioMixer.silenceStartUs(peakUs, filmUs)
+        val end = WolfAudioMixer.silenceEndUs(peakUs, filmUs)
+        val offsetUs = start - peakUs
+        val lengthUs = end - start
+        // R-10.13 item 9: after the peak, 0.3-1.2 s long; Mostafa, 25/12: 1.2-2.0 s after it.
+        assertTrue("الإزاحة بعد الذروة لازم تكون ١٫٢–٢٫٠ ث، طلعت ${offsetUs / 1000} مللي",
+            offsetUs in 1_200_000L..2_000_000L)
+        assertTrue("مدة الصمت لازم تكون ٠٫٣–١٫٢ ث، طلعت ${lengthUs / 1000} مللي",
+            lengthUs in 300_000L..1_200_000L)
+    }
+
+    @Test
+    fun aPeakAtTheEndOfTheFilmStillLeavesTheSilenceInsideTheFilm() {
+        val filmUs = 10_000_000L
+        val start = WolfAudioMixer.silenceStartUs(filmUs, filmUs)
+        val end = WolfAudioMixer.silenceEndUs(filmUs, filmUs)
+        assertTrue(start <= filmUs)
+        assertTrue(end <= filmUs)
+        assertTrue(end > start)
+    }
+
+    private fun ShortArray.toLittleEndian(): ByteArray {
+        val bytes = ByteArray(size * 2)
+        forEachIndexed { index, value ->
+            bytes[index * 2] = (value.toInt() and 0xff).toByte()
+            bytes[index * 2 + 1] = ((value.toInt() shr 8) and 0xff).toByte()
+        }
+        return bytes
+    }
 }

@@ -94,4 +94,37 @@ class Wolf25DFamilyRendererTest {
         assertTrue(drawn.containsAll(empty - namedGaps))
         assertTrue(empty.isNotEmpty())
     }
+
+    @Test
+    fun thePlateKeepsBreathingToItsLastFrame() {
+        val first = Wolf25DFamilyRenderer.breath(0f)
+        val middle = Wolf25DFamilyRenderer.breath(0.5f)
+        val last = Wolf25DFamilyRenderer.breath(1f)
+        // The push-in only ever grows: no frame of the shot is the previous frame's picture.
+        assertTrue(first[0] < middle[0])
+        assertTrue(middle[0] < last[0])
+        assertTrue(first[0] >= Wolf25DFamilyRenderer.BREATH_SCALE_START)
+        assertEquals(
+            Wolf25DFamilyRenderer.BREATH_SCALE_START + Wolf25DFamilyRenderer.BREATH_SCALE_TRAVEL,
+            last[0],
+            0.0001f
+        )
+        // The sway stays inside the margin the scale creates, so no black edge is exposed.
+        val margin = (first[0] - 1f) * Wolf25DFamilyRenderer.WIDTH * 0.5f
+        for (progress in listOf(0f, 0.17f, 0.5f, 0.83f, 1f)) {
+            val pose = Wolf25DFamilyRenderer.breath(progress)
+            assertTrue(kotlin.math.abs(pose[1]) < margin)
+            assertTrue(kotlin.math.abs(pose[2]) < (first[0] - 1f) * Wolf25DFamilyRenderer.HEIGHT * 0.5f)
+        }
+    }
+
+    @Test
+    fun twoFramesOfTheSameShotAreNeverTheSamePose() {
+        val frames = 540
+        val poses = (0 until frames).map { Wolf25DFamilyRenderer.breath(it.toFloat() / (frames - 1)) }
+        val distinctScales = poses.map { it[0] }.distinct().size
+        val distinctOffsets = poses.map { it[1].toDouble() to it[2].toDouble() }.distinct().size
+        assertEquals("كل فريم لازم يكون له مقاس مختلف", frames, distinctScales)
+        assertEquals("كل فريم لازم يكون له إزاحة مختلفة", frames, distinctOffsets)
+    }
 }

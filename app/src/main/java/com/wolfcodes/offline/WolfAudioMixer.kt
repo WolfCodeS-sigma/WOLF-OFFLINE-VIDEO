@@ -8,6 +8,7 @@ import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -22,20 +23,31 @@ import kotlin.math.tanh
  * The output is a real mix (not two selectable MP4 audio tracks).
  */
 object WolfAudioMixer {
+
+    private const val TAG = "WolfAudioMixer"
     private const val SAMPLE_RATE = 22050
     private const val MIME = "audio/mp4a-latm"
     private const val CHUNK_SAMPLES = 2048
 
     /**
-     * The intentional silence of R-10.13 item 9: **once per film, 0.3-1.2 s AFTER the peak**.
+     * The intentional silence of R-10.13 item 9: **once per film, 0.3-1.2 s long, after the peak**.
      *
-     * The peak is the last tenth of the film. The mixer used to cut 2.5 s BEFORE that point,
-     * which is neither the spec's length nor its side of the peak - the note in the code said
-     * "item 7" and item 7 is the level of the continuous animal layer, not the silence. The
-     * window here is the spec's own: it starts where the peak ends and lasts 0.8 s.
+     * The peak is measured from the narration itself (Mostafa, 25/12): the loudest [PEAK_WINDOW_US]
+     * window of the decoded narration, hopped every [PEAK_HOP_US], with windows under
+     * [PEAK_FLOOR_DBFS] dBFS ignored as noise floor. A fixed point on the timeline is not a peak -
+     * the mixer used to cut at 90 % of the film's length, and the film's own loudest moment sat at
+     * 9.0 s of a 90 s film, so the "peak" was a position, not a measurement.
+     *
+     * The window opens [SILENCE_OFFSET_US] after the peak window starts - the spec asks for
+     * 1.2-2.0 s after the peak, and 1.6 s sits in the middle of that band - and lasts
+     * [SILENCE_LENGTH_US], the middle of the spec's 0.3-1.2 s. Both are clamped so the silence
+     * stays inside the film.
      */
-    private const val PEAK_FRACTION = 0.90
-    private const val SILENCE_AFTER_PEAK_US = 800_000L
+    private const val PEAK_WINDOW_US = 100_000L
+    private const val PEAK_HOP_US = 50_000L
+    private const val PEAK_FLOOR_DBFS = -45.0
+    private const val SILENCE_OFFSET_US = 1_600_000L
+    private const val SILENCE_LENGTH_US = 800_000L
 
     internal fun noiseGateGain(voiceEnvelope: Double): Double {
         val amount = ((voiceEnvelope - 0.0008) / 0.0042).coerceIn(0.0, 1.0)
@@ -267,6 +279,70 @@ object WolfAudioMixer {
         pcm.write((value shr 8) and 0xff)
     }
 
+    /**
+     * The narration's loudest [PEAK_WINDOW_US] window, in microseconds from the track's start.
+     *
+     * Windows below [PEAK_FLOOR_DBFS] are ignored while a louder one exists, so a hiss or a room
+     * tone does not win over a spoken line. If nothing clears the floor the loudest window still
+     * wins: a film without a peak still gets its one silence, and the log carries the number.
+     */
+    internal fun findNarrationPeakUs(narration: File, maxDurationUs: Long): Long {
+        if (!narration.exists() || narration.length() < 2L) return 0L
+        val windowSamples = (SAMPLE_RATE * PEAK_WINDOW_US / 1_000_000L).toInt().coerceAtLeast(1)
+        val hopSamples = (SAMPLE_RATE * PEAK_HOP_US / 1_000_000L).toInt().coerceAtLeast(1)
+        val limitBytes = minOf(
+            narration.length(),
+            maxDurationUs.coerceAtLeast(1L) * SAMPLE_RATE * 2L / 1_000_000L
+        )
+        val floorRms = Math.pow(10.0, PEAK_FLOOR_DBFS / 20.0)
+        RandomAccessFile(narration, "r").use { file ->
+            val buffer = ByteArray(windowSamples * 2)
+            var offsetSamples = 0L
+            var bestUs = 0L
+            var bestRms = -1.0
+            var bestAboveFloorUs = -1L
+            var bestAboveFloorRms = -1.0
+            while (true) {
+                val startByte = offsetSamples * 2L
+                if (startByte >= limitBytes) break
+                file.seek(startByte)
+                val want = minOf(buffer.size.toLong(), limitBytes - startByte).toInt()
+                val read = file.read(buffer, 0, want).coerceAtLeast(0)
+                val frames = read / 2
+                if (frames <= 0) break
+                var sum = 0.0
+                for (i in 0 until frames) {
+                    val sample = (
+                        ((buffer[i * 2 + 1].toInt() shl 8) or (buffer[i * 2].toInt() and 0xff)).toShort()
+                        ).toDouble() / 32768.0
+                    sum += sample * sample
+                }
+                val rms = kotlin.math.sqrt(sum / frames)
+                val us = offsetSamples * 1_000_000L / SAMPLE_RATE
+                if (rms > bestRms) {
+                    bestRms = rms
+                    bestUs = us
+                }
+                if (rms >= floorRms && rms > bestAboveFloorRms) {
+                    bestAboveFloorRms = rms
+                    bestAboveFloorUs = us
+                }
+                offsetSamples += hopSamples
+            }
+            return if (bestAboveFloorUs >= 0L) bestAboveFloorUs else bestUs
+        }
+    }
+
+    /** Start of the intentional silence for a measured [peakUs] inside a film of [maxDurationUs]. */
+    internal fun silenceStartUs(peakUs: Long, maxDurationUs: Long): Long {
+        val latest = (maxDurationUs - SILENCE_LENGTH_US).coerceAtLeast(0L)
+        return (peakUs + SILENCE_OFFSET_US).coerceIn(0L, latest)
+    }
+
+    /** End of the intentional silence for a measured [peakUs] inside a film of [maxDurationUs]. */
+    internal fun silenceEndUs(peakUs: Long, maxDurationUs: Long): Long =
+        (silenceStartUs(peakUs, maxDurationUs) + SILENCE_LENGTH_US).coerceAtMost(maxDurationUs)
+
     internal fun mixPcmFiles(
         narration: File,
         effects: File,
@@ -292,12 +368,18 @@ object WolfAudioMixer {
                     val sfxStages = WolfSfxBus.bandCut(SAMPLE_RATE)
                     val sfxState = Array(sfxStages.size) { DoubleArray(4) }
                     // R-10.13 item 9: one intentional silence per film, 0.3-1.2 s long, and it
-                    // sits AFTER the peak. The peak is the last tenth of the film, so the
-                    // window starts there and lasts 0.8 s - no narration, no effects, no music,
-                    // because there is no music anywhere in this film.
-                    val silenceStartUs = (maxDurationUs * PEAK_FRACTION).toLong()
-                    val silenceEndUs = (silenceStartUs + SILENCE_AFTER_PEAK_US)
-                        .coerceAtMost(maxDurationUs)
+                    // sits AFTER the peak - and the peak is measured from the narration, not
+                    // read off the timeline. No narration, no effects, no music, because there
+                    // is no music anywhere in this film.
+                    val peakUs = findNarrationPeakUs(narration, maxDurationUs)
+                    val silenceFromUs = silenceStartUs(peakUs, maxDurationUs)
+                    val silenceToUs = silenceEndUs(peakUs, maxDurationUs)
+                    Log.i(
+                        TAG,
+                        "R-10.13 item 9: narration peak at ${peakUs / 1000} ms, " +
+                            "silence ${silenceFromUs / 1000}-${silenceToUs / 1000} ms " +
+                            "(${(silenceToUs - silenceFromUs) / 1000} ms)"
+                    )
                     while (offset < maxBytes) {
                         val count = minOf(voiceBuffer.size.toLong(), maxBytes - offset).toInt()
                         val aligned = count - count % 2
@@ -341,7 +423,7 @@ object WolfAudioMixer {
                                 sfxFiltered = y
                             }
                             val sampleTimeUs = (offset + i * 2L) * 1_000_000L / (SAMPLE_RATE * 2L)
-                            val inSilence = sampleTimeUs in silenceStartUs until silenceEndUs
+                            val inSilence = sampleTimeUs in silenceFromUs until silenceToUs
                             val sample = if (inSilence) {
                                 0
                             } else {
