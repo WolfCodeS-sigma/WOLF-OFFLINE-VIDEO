@@ -26,6 +26,10 @@ internal object WolfStoryPlanCompiler {
     const val MAX_SCENES = 30
     const val SECONDS_PER_SCENE = 9
 
+    /** The two rigged creatures the plan may cast: the wolf, and the CC-BY fox. */
+    const val WOLF_ENTITY = "entity/wolf-entity.glb"
+    const val FOX_ENTITY = "entity/fox-ccby.glb"
+
     /** The places verified to exist in `assets/story/places.json` and to build in the renderer. */
     val DEFAULT_PLACES = listOf("place-15", "place-03", "place-09", "place-04", "place-07")
 
@@ -82,7 +86,13 @@ internal object WolfStoryPlanCompiler {
             val place = placeFor(sceneText, scenePosition, places)
             val shotCount = if (wordCount(sceneText) >= 12) 3 else 2
             val shotFrames = splitFrames(sceneFrames[scenePosition], shotCount, MIN_SEGMENT_FRAMES)
-            val carriesEntity = hasEntity(sceneText) || share >= 0.5
+            // Which creature stands in this scene is the story's own word, not a constant:
+            // the plan used to name the wolf on every scene that carried anything, so two
+            // different stories produced the same cast (Mostafa, 25/12, item 9.3). The two
+            // rigged entities that ship are the wolf and the CC-BY fox.
+            val namedCreature = creatureFor(sceneText)
+            val carriesEntity = namedCreature.isNotEmpty() || hasEntity(sceneText) || share >= 0.5
+            val entityAsset = namedCreature.ifEmpty { WOLF_ENTITY }
             val moving = sceneText.contains("مشي") || sceneText.contains("جري") ||
                 sceneText.contains("بيمشي") || sceneText.contains("بيجري") ||
                 sceneText.contains("تحرك") || sceneText.contains("قرب") ||
@@ -117,7 +127,7 @@ internal object WolfStoryPlanCompiler {
                         else -> WolfPlaceFraming.SHOT_MEDIUM
                     }
                 )
-                record.put("entityAsset", if (carriesEntity) "entity/wolf-entity.glb" else "")
+                record.put("entityAsset", if (carriesEntity) entityAsset else "")
                 record.put("entityScale", 0.35)
                 record.put("entityMotion", if (moving) "walk" else "idle_head")
                 record.put("entityLateral", -2.20)
@@ -138,6 +148,18 @@ internal object WolfStoryPlanCompiler {
             segmentCount = segmentIndex,
             totalFrames = totalFrames
         )
+    }
+
+    /**
+     * The creature a scene names, from the rigged entities that ship with the app.
+     *
+     * Empty when the scene names none: a scene with no creature in it gets no creature, which
+     * is half of what makes two stories plan differently.
+     */
+    internal fun creatureFor(sceneText: String): String = when {
+        sceneText.contains("ذئب") || sceneText.contains("عوى") || sceneText.contains("أنياب") -> WOLF_ENTITY
+        sceneText.contains("تعلب") || sceneText.contains("ثعلب") -> FOX_ENTITY
+        else -> ""
     }
 
     /** Paragraphs first; a story written as one block falls back to its sentences. */

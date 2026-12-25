@@ -895,7 +895,7 @@ internal class WolfFilamentShotRenderer(
             clipDuration = characterWalkDuration
         )
         val figureX = motion.figureX
-        placeFigureAt(figureX)
+        placeFigureAt(figureX, seconds)
         // The key stays where it is built. It used to walk with the figure, so the figure's
         // luma never changed - but the walls take light on the same channel (channel 1 is
         // the only channel that carries light on this backend), so a moving key lifted the
@@ -2747,16 +2747,28 @@ internal class WolfFilamentShotRenderer(
      * here, at the clip's own stance speed (WolfPlaceFraming.WALK_SPEED), which is what keeps
      * the planted foot still on the floor instead of skating.
      */
-    private fun placeFigureAt(figureX: Double) {
+    private fun placeFigureAt(figureX: Double, seconds: Double = 0.0) {
         val root = characterRoot
         if (root == 0) return
         // Turn the model a quarter turn so its forward (+z, the way it faced the camera) points
-        // along +x, the direction it walks. Column-major, translation in 12..14.
+        // along +x, the direction it walks, and add the idle turn on top of it. Column-major,
+        // translation in 12..14.
+        //
+        // The stand clip in this GLB is a pose, not a performance: sampling it leaves the body
+        // still, and the frames 5 s and 20 s of the demo film came out with the figure in the
+        // same attitude (Mostafa, 25/12). The body therefore gets its own idle here - a breath,
+        // a weight shift and a slow turn - driven by the shot's clock, so the figure is alive on
+        // every frame including the last one. The walk still owns the travel; this is added to
+        // it, never instead of it.
+        val idle = WolfShotMotion.idlePose(seconds)
+        val yaw = idle[2]
+        val cos = kotlin.math.cos(yaw)
+        val sin = kotlin.math.sin(yaw)
         val matrix = floatArrayOf(
-            0f, 0f, -1f, 0f,
+            -sin, 0f, -cos, 0f,
             0f, 1f, 0f, 0f,
-            1f, 0f, 0f, 0f,
-            figureX.toFloat(), 0f, framing.figureZ.toFloat(), 1f
+            cos, 0f, -sin, 0f,
+            (figureX + idle[1]).toFloat(), idle[0], framing.figureZ.toFloat(), 1f
         )
         engine.transformManager.setTransform(root, matrix)
     }
@@ -2784,10 +2796,15 @@ internal class WolfFilamentShotRenderer(
             figureX,
             cameraMovement
         )
+        // A camera that only pushes in reaches its mark and then stands still, which is what
+        // made the interior read as a photograph for fifteen seconds (Mostafa, 25/12). The
+        // drift is a few centimetres of parallax on top of the solved move, keyed to progress,
+        // so the lens is never at rest on any frame of the shot.
+        val drift = WolfShotMotion.cameraDrift(progress)
         camera.lookAt(
-            solved.eyeX,
-            solved.eyeY,
-            solved.eyeZ,
+            solved.eyeX + drift[0],
+            solved.eyeY + drift[1],
+            solved.eyeZ + drift[2],
             solved.lookAtX,
             solved.lookAtY,
             solved.lookAtZ,
@@ -3165,6 +3182,7 @@ internal class WolfFilamentShotRenderer(
     }
 
     private companion object {
+
         /**
          * One stop per band, brightest first. A single CI run renders all six, so the
          * frames themselves say which level puts the figure at the target luma instead of

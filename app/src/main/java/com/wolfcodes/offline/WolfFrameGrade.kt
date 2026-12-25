@@ -63,11 +63,34 @@ class WolfFrameGrade(private val width: Int, private val height: Int) {
             }
             val add = (noise * 255f).toInt()
             for (channel in 0 until 3) {
-                val value = (rgba.get(index + channel).toInt() and 0xFF) * v + add
-                rgba.put(index + channel, value.toInt().coerceIn(0, 255).toByte())
+                val graded = (rgba.get(index + channel).toInt() and 0xFF) * v + add
+                // The character's material is gltfio's own (RM-7: an instance of ours broke the
+                // render), and its sheen clips to white on the back and the flank. The light is
+                // not the lever either - LightManager.setIntensity does nothing on this backend -
+                // so the highlight is rolled off on the read-back: a soft knee above
+                // HIGHLIGHT_KNEE that compresses the top of the range instead of clipping it.
+                val value = rollOff(graded.coerceIn(0f, 255f)) 
+                rgba.put(index + channel, value.coerceIn(0, 255).toByte())
             }
             index += 4
         }
+    }
+
+    /**
+     * Soft-knee highlight roll-off on one channel value in 0..255.
+     *
+     * Below [HIGHLIGHT_KNEE] the value is returned unchanged, so the picture's mids and shadows
+     * are exactly what the renderer drew. Above it the range is compressed into the headroom
+     * that is left, which turns a clipped white sheen into a bright but coloured highlight.
+     * Pure, so the curve can be checked without a device.
+     */
+    fun rollOff(value: Float): Int {
+        val v = value.coerceIn(0f, 255f)
+        val knee = HIGHLIGHT_KNEE * 255f
+        if (v <= knee) return v.toInt()
+        val span = 255f - knee
+        val compressed = knee + span * (1f - kotlin.math.exp(-(v - knee) / span))
+        return compressed.toInt().coerceIn(0, 255)
     }
 
     companion object {
@@ -80,5 +103,7 @@ class WolfFrameGrade(private val width: Int, private val height: Int) {
         const val FLICKER_RATE = 2.1
         /** Grain amplitude at full tension, as a fraction of full scale. */
         const val GRAIN_DEPTH = 0.030f
+        /** Where the highlight roll-off starts, as a fraction of full scale. */
+        const val HIGHLIGHT_KNEE = 0.82f
     }
 }
