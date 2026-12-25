@@ -208,7 +208,8 @@ internal object WolfFilamentShotExporter {
                 fps = fps,
                 bitRate = bitRate,
                 seriesNumber = spec.seriesNumber,
-                seed = spec.seed
+                seed = spec.seed,
+                textCues = spec.textCues
             ) { frame, total -> onProgress?.invoke(frame, total) }
         }
         val (width, height) = dimensionsFor(spec.aspectRatio)
