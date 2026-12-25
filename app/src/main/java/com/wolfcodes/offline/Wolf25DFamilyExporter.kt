@@ -44,6 +44,7 @@ internal object Wolf25DFamilyExporter {
         bitRate: Int = 6_000_000,
         seriesNumber: Int = 1,
         seed: Long = 20261213L,
+        textCues: List<WolfHorrorTypographyEngine.Cue> = emptyList(),
         onProgress: ((Int, Int) -> Unit)? = null
     ): WolfFilamentShotExporter.Result {
         val family = Wolf25DFamilyRenderer.family(familyId)
@@ -85,14 +86,32 @@ internal object Wolf25DFamilyExporter {
             muxer = MediaMuxer(raw.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             renderer = Wolf25DFamilyRenderer.Frame(context, family)
             Log.i(TAG, "stage: ${family.id} 2.5D من ${family.background} - $frames إطار")
+            // Item 9.10 / Mostafa 25/12: the subtitle band is drawn on the 2.5D plates exactly
+            // as it is on the 3D shots - the film's narration keeps talking over these segments,
+            // and a line that only appears over the first shot reads as a broken subtitle track.
+            val textOverlay = if (textCues.isEmpty()) null else WolfTextOverlay(width, height)
             for (frame in 0 until frames) {
                 rgba.clear()
                 renderer.renderFrame(frame, frames, fps, rgba)
+                val cue = if (textOverlay == null) null else WolfStoryTextCues.cueAt(textCues, frame)
+                if (textOverlay != null && cue != null) {
+                    // A plate has no figure to keep the line away from, so the band is the
+                    // bottom one: the placement the 3D path uses when nothing stands there.
+                    val placement = WolfHorrorTypographyEngine.placementFor(null)
+                    if (placement != null) {
+                        textOverlay.stamp(
+                            rgba,
+                            cue.copy(placement = placement),
+                            WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps)
+                        )
+                    }
+                }
                 rgbaToI420(rgba, i420, width, height)
                 queueFrame(codec, i420, frame.toLong() * 1_000_000L / fps.toLong())
                 drain(codec, muxer, info, state, waitForOutput = false)
                 onProgress?.invoke(frame + 1, frames)
             }
+            textOverlay?.release()
             renderer.release()
             renderer = null
             signalEndOfStream(codec, frames.toLong() * 1_000_000L / fps.toLong())
