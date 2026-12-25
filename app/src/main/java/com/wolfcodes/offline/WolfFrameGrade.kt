@@ -89,7 +89,7 @@ class WolfFrameGrade(private val width: Int, private val height: Int) {
         val knee = HIGHLIGHT_KNEE * 255f
         if (v <= knee) return v.toInt()
         val span = 255f - knee
-        val compressed = knee + span * (1f - kotlin.math.exp(-(v - knee) / span))
+        val compressed = knee + span * (1f - kotlin.math.exp(((knee - v) / span).toDouble()).toFloat())
         return compressed.toInt().coerceIn(0, 255)
     }
 
