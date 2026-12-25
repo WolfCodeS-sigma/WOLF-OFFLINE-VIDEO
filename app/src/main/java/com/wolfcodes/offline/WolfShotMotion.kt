@@ -11,7 +11,7 @@ package com.wolfcodes.offline
 internal object WolfShotMotion {
 
     /** The figure's breath, weight shift and turn. */
-    const val IDLE_BOB_METRES = 0.022
+    const val IDLE_BOB_METRES = 0.008
     const val IDLE_SWAY_METRES = 0.012
     const val IDLE_YAW_RADIANS = 0.12
     const val IDLE_BREATH_SECONDS = 3.6
@@ -30,9 +30,12 @@ internal object WolfShotMotion {
      */
     fun idlePose(seconds: Double): FloatArray {
         val t = seconds.coerceAtLeast(0.0)
-        // The breath only ever lifts the body: a bob that swings below zero pushes the feet
-        // through the floor, and the framing gate counted 128 such frames of 540 in run
-        // 51820846103. A raised cosine keeps every frame on or above the ground.
+        // The breath only ever lifts the body, and it stays inside the framing gate's 1 cm
+        // contact tolerance: a bob that swings below zero pushes the feet through the floor
+        // (128 frames of 540 in run 51820846103), and one that lifts more than a centimetre
+        // takes the feet off the ground (276 frames in run 51825549203). Eight millimetres of
+        // raised cosine keeps every frame on the floor while the turn below carries the visible
+        // part of the idle.
         val bob = (IDLE_BOB_METRES * 0.5 * (1.0 - kotlin.math.cos(t * 2.0 * Math.PI / IDLE_BREATH_SECONDS))).toFloat()
         val sway = (IDLE_SWAY_METRES * kotlin.math.sin(t * 2.0 * Math.PI / IDLE_SWAY_SECONDS)).toFloat()
         val yaw = (IDLE_YAW_RADIANS * kotlin.math.sin(t * 2.0 * Math.PI / IDLE_TURN_SECONDS)).toFloat()

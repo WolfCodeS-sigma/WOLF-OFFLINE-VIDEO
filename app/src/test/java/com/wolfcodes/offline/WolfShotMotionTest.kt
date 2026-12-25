@@ -22,7 +22,7 @@ class WolfShotMotionTest {
         assertEquals("كل فريم لازم يكون له وضعية مختلفة", frames, distinct)
         // And the body never settles: the breath keeps a measurable amplitude late in the shot.
         val late = poses.drop(frames - 48)
-        assertTrue(late.any { it[0] > 0.010f })
+        assertTrue(late.any { it[0] > 0.004f })
         assertTrue(late.any { kotlin.math.abs(it[1]) > 0.004f })
         assertTrue(late.any { kotlin.math.abs(it[2]) > 0.04f })
     }
@@ -52,7 +52,10 @@ class WolfShotMotionTest {
         }
         assertTrue("الإيدل مبياخدش خطوة", perFrame.max() < 0.010f)
         val travel = frames.maxOf { it[0] } - frames.minOf { it[0] }
-        assertTrue("الجسم لازم يتحرك مش متجمد", travel > 0.010f)
+        assertTrue("النَفَس لازم يبان", travel > 0.006f)
+        // The turn is what carries the visible idle, and it never stops either.
+        val yawTravel = frames.maxOf { it[2] } - frames.minOf { it[2] }
+        assertTrue("اللفة لازم تبان", yawTravel > 0.15f)
     }
 
     @Test
