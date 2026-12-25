@@ -51,9 +51,12 @@ CONTACT_TOLERANCE = 0.01
 # frames of 26, so the two are two orders of separation apart and 60% catches one without
 # failing the other.
 MIN_CONTACT_FRACTION = 0.60
-# A standing figure's vertices do not move between two frames. A leg taking a step moves them
-# by centimetres, so a millimetre is a wide margin on the right side of the line.
-STAND_STILL_TOLERANCE = 0.001
+# The standing figure now breathes and turns on the spot (Mostafa, 25/12: the interior read as a
+# still photograph), so its vertices move while it stands. The gate keeps both edges of that: a
+# body that steps moves centimetres per frame and is the walk-in-place defect, and a body that
+# never moves is the frozen-frame defect the same note named.
+STAND_MOVE_MAX = 0.010
+STAND_MOVE_MIN = 0.005
 
 
 def violations(bounds):
@@ -150,7 +153,9 @@ def main():
         worst = 0.0
         for previous, current in zip(stand_frames, stand_frames[1:]):
             worst = max(worst, float(np.linalg.norm(poses[current] - poses[previous], axis=1).max()))
-        stop_report.update({'travel_m': travel, 'pose_shift_m': worst})
+        first_pose = poses[stand_frames[0]]
+        moved = max(float(np.linalg.norm(poses[frame] - first_pose, axis=1).max()) for frame in stand_frames)
+        stop_report.update({'travel_m': travel, 'pose_shift_m': worst, 'pose_travel_m': moved})
         print('stop: %d standing frames from frame %d; the root travels %.6f m and the body '
               'moves at most %.6f m between two of them'
               % (len(stand_frames), stand_frames[0], travel, worst))
@@ -217,9 +222,12 @@ def main():
             if stop_report['travel_m'] > 1e-6:
                 failures.append('stop: the root still travels %.4f m while standing'
                                 % stop_report['travel_m'])
-            if stop_report['pose_shift_m'] > STAND_STILL_TOLERANCE:
-                failures.append('stop: the body moves %.4f m between two standing frames'
+            if stop_report['pose_shift_m'] > STAND_MOVE_MAX:
+                failures.append('stop: the body steps %.4f m between two standing frames'
                                 % stop_report['pose_shift_m'])
+            if stop_report['pose_travel_m'] < STAND_MOVE_MIN:
+                failures.append('stop: the standing body is frozen - it moves %.4f m over the '
+                                'whole standing run' % stop_report['pose_travel_m'])
         if failures:
             print('FAIL')
             for failure in failures:
