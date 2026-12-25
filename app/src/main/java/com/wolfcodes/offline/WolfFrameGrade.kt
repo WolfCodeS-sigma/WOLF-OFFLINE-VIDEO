@@ -69,7 +69,7 @@ class WolfFrameGrade(private val width: Int, private val height: Int) {
                 // not the lever either - LightManager.setIntensity does nothing on this backend -
                 // so the highlight is rolled off on the read-back: a soft knee above
                 // HIGHLIGHT_KNEE that compresses the top of the range instead of clipping it.
-                val value = rollOff(graded.coerceIn(0f, 255f)) 
+                val value = rollOff(graded.coerceIn(0.0, 255.0).toFloat())
                 rgba.put(index + channel, value.coerceIn(0, 255).toByte())
             }
             index += 4
