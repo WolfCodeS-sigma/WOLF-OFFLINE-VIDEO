@@ -80,4 +80,62 @@ class WolfStoryPlanCompilerTest {
         val segments = JSONObject(json).getJSONArray("segments")
         return (0 until segments.length()).map { segments.getJSONObject(it).getString("locationId") }
     }
+
+    private val foxStory = """
+        المشروع اللي ورثته عن جدي كان في آخر الشارع، والباب بتاعه مقفول بشمع أحمر.
+        أول ليلة قعدت فيها سمعت خطوات خفيفة على السطوح، وبعدها شفت التعلب واقف على الحيطة.
+        التعلب كان بيبص في الشباك وبعدين اختفى ورا الشجرة الكبيرة.
+        في الصبح لقيت آثار رجليه حوالين البيت كله، ومكتوب على التراب رقم.
+        المشروع اللي جوه كان بيولّد كهرباء لوحده من غير سلك، والعداد كان بيرجع لورا.
+        في آخر الليل التعلب رجع تاني، وقف قدام الباب، ودخل من غير ما يفتحه.
+    """.trimIndent()
+
+    @Test
+    fun twoStoriesCastDifferentCreatures() {
+        val house = WolfStoryPlanCompiler.compile(houseStory, 60)!!
+        val fox = WolfStoryPlanCompiler.compile(foxStory, 60)!!
+        // The cast is the story's word: the house story names a wolf, the project story a fox.
+        assertTrue(
+            "قصة البيت لازم ترشّح الذئب",
+            entities(house.json).contains(WolfStoryPlanCompiler.WOLF_ENTITY)
+        )
+        assertTrue(
+            "قصة التعلب لازم ترشّح التعلب",
+            entities(fox.json).contains(WolfStoryPlanCompiler.FOX_ENTITY)
+        )
+        assertTrue(
+            "القصتين لازم يرشّحوا مخلوقات مختلفة",
+            entities(house.json) != entities(fox.json)
+        )
+        // And the scenes themselves differ: places, camera moves and shot sizes all follow text.
+        assertNotEquals(places(house.json), places(fox.json))
+        assertNotEquals(cameraMoves(house.json), cameraMoves(fox.json))
+    }
+
+    @Test
+    fun aSceneThatNamesNoCreatureCastsNone() {
+        val plain = WolfStoryPlanCompiler.compile(
+            """
+            قعدت على المكتب أكتب التقرير لحد الفجر والشاشة كانت هي النور الوحيد في الأوضة.
+            الورق اللي على المكتب كان مرتّب زي ما سيبته بالليل، بس القلم كان في مكان تاني.
+            قفلت اللابتوب ونزلت المطبخ أعمل قهوة، ولقيت الكوباية فيها مية سخنة وجاهزة.
+            رجعت للأوضة ولقيت الشاشة نورت لوحدها، ومكتوب عليها اسمي.
+            فصلت الكهربا من الحيطة وقعدت في الضلمة أسمع، ومفيش حاجة حصلت.
+            في الصبح لقيت التقرير مكتوب ومطبوع، والخط مش خطي.
+            """.trimIndent(),
+            45
+        )!!
+        val cast = entities(plain.json)
+        assertTrue("مشهد من غير مخلوق ميتحطش فيه مخلوق", cast.isEmpty() || cast == listOf(""))
+    }
+
+    private fun entities(json: String): List<String> {
+        val segments = JSONObject(json).getJSONArray("segments")
+        return (0 until segments.length()).map { segments.getJSONObject(it).optString("entityAsset", "") }.distinct()
+    }
+
+    private fun cameraMoves(json: String): List<String> {
+        val segments = JSONObject(json).getJSONArray("segments")
+        return (0 until segments.length()).map { segments.getJSONObject(it).optString("cameraMovement", "") }
+    }
 }
