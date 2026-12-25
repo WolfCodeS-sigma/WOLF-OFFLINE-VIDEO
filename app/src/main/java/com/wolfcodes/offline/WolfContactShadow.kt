@@ -20,8 +20,13 @@ import java.nio.ByteBuffer
  */
 internal object WolfContactShadow {
 
-    /** How much of the floor's brightness the shadow takes at its centre. */
-    const val STRENGTH = 0.55f
+    /**
+     * How much of the floor's brightness the shadow takes at its centre.
+     *
+     * 0.68, not 0.55: on the demo film's interior frames the shadow under the figure was there
+     * and too faint to read as one (Mostafa, 25/12 asked for it clearer).
+     */
+    const val STRENGTH = 0.68f
 
     /**
      * The shadow's half-width as a fraction of the figure's projected height.
