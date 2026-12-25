@@ -76,6 +76,7 @@ class WolfFrameGrade(private val width: Int, private val height: Int) {
         }
     }
 
+    companion object {
     /**
      * Soft-knee highlight roll-off on one channel value in 0..255.
      *
@@ -93,7 +94,6 @@ class WolfFrameGrade(private val width: Int, private val height: Int) {
         return compressed.toInt().coerceIn(0, 255)
     }
 
-    companion object {
         /** Where the falloff starts, as a fraction of the distance to the corner. */
         const val VIGNETTE_START = 0.42f
         /** How much of the frame the falloff can take away at the corner. */
