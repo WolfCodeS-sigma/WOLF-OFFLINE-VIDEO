@@ -196,7 +196,7 @@ def main():
             # it was asked to do - run 79 failed 27 segments this way, all of them still shots.
             print('self-test: this shot has no walking frames, so the still check has no walk '
                   'to be tested against; the crop check above still applies')
-        elif moving <= STAND_STILL_TOLERANCE:
+        elif moving <= STAND_MOVE_MAX:
             print('SELF-TEST FAIL: the still check cannot tell a walking figure from a standing one')
             return 1
         print('SELF-TEST PASS: the deliberate crop is caught on every frame, and the still check '
