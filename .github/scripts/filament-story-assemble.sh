@@ -43,20 +43,24 @@ adb logcat -c || true
 adb logcat -v threadtime > "${EVIDENCE}/logcat-assembly.txt" 2>/dev/null &
 LOGCAT_PID=$!
 
+# Both versions are assembled inside one instrumentation run. Gradle uninstalls the app when a run
+# ends, and that takes the pushed segments and plan with it: a second run found an empty app
+# directory, and its TTS test failed on a missing plan.json (run 52004917573). One run, both tests,
+# one install.
+ASSEMBLY_CLASSES="com.wolfcodes.offline.WolfStoryAssemblyTest"
+TTS_ARGS=""
+if [ "${WANTS_NARRATION}" = "yes" ]; then
+  TTS_ARGS="-Pandroid.testInstrumentationRunnerArguments.tts=yes"
+fi
 timeout --signal=KILL 2400 gradle --no-daemon :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest \
-  -Pandroid.testInstrumentationRunnerArguments.plan=plan.json || STATUS=$?
+  -Pandroid.testInstrumentationRunnerArguments.class="${ASSEMBLY_CLASSES}" \
+  -Pandroid.testInstrumentationRunnerArguments.plan=plan.json \
+  ${TTS_ARGS} || STATUS=$?
 echo "assembly test exit status: ${STATUS}"
 
 # R-10.10: the second version of the same film - spoken by the device instead of the recording,
 # with the same script and the same dictionary - so the owner compares the voice and nothing else.
 if [ "${WANTS_NARRATION}" = "yes" ]; then
-  TTS_STATUS=0
-  timeout --signal=KILL 2400 gradle --no-daemon :app:connectedDebugAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest#theSameFilmIsSpokenByTheDevice \
-    -Pandroid.testInstrumentationRunnerArguments.plan=plan.json \
-    -Pandroid.testInstrumentationRunnerArguments.tts=yes || TTS_STATUS=$?
-  echo "tts assembly test exit status: ${TTS_STATUS}"
   TTS_NAME=$(python3 -c "import json;n=json.load(open('${PLAN_FILE}')).get('outputName','WOLF-story-16x9.mp4');print(n.replace('.mp4','-tts.mp4'))")
   # From the public folder, not the app's own: the app is uninstalled when the run ends.
   timeout 300 adb pull "${PUBLIC}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
