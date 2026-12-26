@@ -54,6 +54,11 @@ gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.notClass="$FILAMENT_CLASSES"
 echo "Phase 17 gated every non-rendering class; rendering is gated by filament-story.yml."
 
+# R-10.10: the narration is the device's own text-to-speech, so the run records what this
+# emulator actually carries. Non-fatal: no Arabic voice means the film is assembled without one,
+# and the fact is printed here rather than assumed.
+adb logcat -d -s WolfTtsProbe:I | tail -40 || true
+
 # connectedDebugAndroidTest manages the tested package lifecycle. Reinstall the
 # production debug APK explicitly before the independent application-launch smoke test.
 APP_ID="com.wolfcodes.offline"
