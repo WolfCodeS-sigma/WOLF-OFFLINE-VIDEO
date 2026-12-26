@@ -229,7 +229,29 @@ class MainActivity : Activity() {
         root.addView(label("المشاريع المحفوظة"))
         projectListContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(projectListContainer)
+
+        // R-10.17: the general dictionary and the film's font ask to be credited, so the text is
+        // one tap away from the main screen instead of being buried in a file.
+        root.addView(label("التراخيص والإسناد"))
+        root.addView(button("التراخيص والإسناد").apply {
+            setOnClickListener { showCredits() }
+        })
         setContentView(scroll)
+    }
+
+    /**
+     * Shows what the asset registry says needs crediting (item 9.8).
+     *
+     * The list comes from the registry, not from this file: the Wiktionary dictionary and the font
+     * are on it because their entries say they must be, and an asset that needs no credit is not
+     * shown.
+     */
+    private fun showCredits() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("التراخيص والإسناد")
+            .setMessage(WolfCredits.asText(WolfCredits.read(this)))
+            .setPositiveButton("تم") { dialog, _ -> dialog.dismiss() }
+            .show()
     }
 
     private fun field(hintText: String): EditText = EditText(this).apply {

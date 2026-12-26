@@ -458,7 +458,28 @@
       "sha256": "cd89b01db335b32ef5edc4bb681018ff404189c363ab02bee1496b1a5aac16da",
       "engine": "android-tts",
       "verifiedAt": "2026-12-26",
-      "note": "قاموس التشكيل والنطق (R-10.17) — مكتوب في المستودع؛ Mishkal (GPL-3.0) وTashkeela (GPL-2.0) مرفوضين ومسجلين تحت rejectedSources"
+      "note": "قاموس التشكيل والنطق (R-10.17) — مكتوب في المستودع؛ Mishkal (GPL-3.0) وTashkeela (GPL-2.0) مرفوضين ومسجلين تحت rejectedSources",
+      "attribution": "WolfCodeS — مكتوب في هذا المستودع"
+    },
+    {
+      "assetId": "lexicon-ar-wiktionary-lexicon-json-gz",
+      "path": "lexicon/ar-wiktionary-lexicon.json.gz",
+      "kind": "data",
+      "category": "narration",
+      "source": "kaikki.org Wiktionary extract (ar)",
+      "author": "Wiktionary contributors",
+      "licence": "CC-BY-SA-4.0",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": true,
+      "shareAlike": true,
+      "bytes": 735663,
+      "format": "json.gz",
+      "sha256": "639621615666008961c27211efb9adca344788cbf12273a3abd7f17640dea59f",
+      "engine": "android-tts",
+      "verifiedAt": "2026-12-26",
+      "note": "قاموس التشكيل العام (R-10.17) — مشتق من Wiktionary عبر kaikki.org بترخيص CC BY-SA 4.0؛ الإسناد في شاشة «التراخيص والإسناد» (WolfCredits). الترتيب بالتكرار من قائمة FrequencyWords (MIT). ٩٣٬٧٠١ مدخل.",
+      "attribution": "Wiktionary contributors — CC BY-SA 4.0 — مستخلص من ar.wiktionary.org عبر kaikki.org؛ أي توزيع أو تعديل للملف يفضل بنفس الترخيص مع ذكر المصدر."
     }
   ],
   "rejectedSources": [
