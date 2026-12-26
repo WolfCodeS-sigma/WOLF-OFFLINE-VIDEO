@@ -400,7 +400,7 @@ internal object WolfFilamentShotExporter {
             val textOverlay = if (spec.textCues.isEmpty() && !spec.surveillanceFrame) {
                 null
             } else {
-                WolfTextOverlay(width, height)
+                WolfTextOverlay(width, height, WolfFilmTypeface.load(context))
             }
             // Item 6: the 2.5D grade runs on the same read-back the text does, so the film
             // costs one more pass over the frame and no second render.
@@ -423,10 +423,13 @@ internal object WolfFilamentShotExporter {
                     // printed across the figure or the creature.
                     val placement = WolfHorrorTypographyEngine.placementFor(renderer?.lastSubjectBox())
                     if (placement != null) {
+                        // R-10.8: only the share of the line the engine has uncovered is drawn,
+                        // so the words are carved onto the frame instead of appearing whole.
                         textOverlay.stamp(
                             rgba,
                             cue.copy(placement = placement),
-                            WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps)
+                            WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps),
+                            WolfHorrorTypographyEngine.revealAtFrame(cue, frame)
                         )
                     }
                 }

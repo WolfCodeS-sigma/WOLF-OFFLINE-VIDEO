@@ -89,7 +89,8 @@ internal object Wolf25DFamilyExporter {
             // Item 9.10 / Mostafa 25/12: the subtitle band is drawn on the 2.5D plates exactly
             // as it is on the 3D shots - the film's narration keeps talking over these segments,
             // and a line that only appears over the first shot reads as a broken subtitle track.
-            val textOverlay = if (textCues.isEmpty()) null else WolfTextOverlay(width, height)
+            val textOverlay = if (textCues.isEmpty()) null else
+                WolfTextOverlay(width, height, WolfFilmTypeface.load(context))
             for (frame in 0 until frames) {
                 rgba.clear()
                 renderer.renderFrame(frame, frames, fps, rgba)
@@ -102,7 +103,8 @@ internal object Wolf25DFamilyExporter {
                         textOverlay.stamp(
                             rgba,
                             cue.copy(placement = placement),
-                            WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps)
+                            WolfHorrorTypographyEngine.alphaAtFrame(cue, frame, fps),
+                            WolfHorrorTypographyEngine.revealAtFrame(cue, frame)
                         )
                     }
                 }

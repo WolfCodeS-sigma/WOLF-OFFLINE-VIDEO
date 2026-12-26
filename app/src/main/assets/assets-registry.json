@@ -426,6 +426,21 @@
       "engine": "2.5d-image",
       "verifiedAt": "2026-12-23",
       "note": "خلفية 2.5D لعائلة tomb (سرداب مدفن أثري) من Poly Haven بترخيص CC0 (معاينة 1600×800)"
+    },
+    {
+      "assetId": "fonts-aref-ruqaa-ink-regular-ttf",
+      "path": "fonts/ArefRuqaaInk-Regular.ttf",
+      "kind": "font",
+      "category": "typography",
+      "source": "google-fonts",
+      "author": "The Aref Ruqaa Project Authors",
+      "licence": "OFL-1.1",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": false,
+      "bytes": 568056,
+      "format": "ttf",
+      "sha256": "0415c2410b1e453f5d0ea0db114fb95d01f65ba2e9e2dc4ae67c5fb73c33e863"
     }
   ],
   "rejectedSources": [
