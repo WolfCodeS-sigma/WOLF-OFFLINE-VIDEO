@@ -91,9 +91,10 @@ class WolfSfxSynthTest {
     }
 
     @Test
-    fun theSixEffectsAreTheOnesTheOwnerNamed() {
+    fun theEffectsAreTheOnesTheOwnerNamed() {
         assertEquals(
-            listOf("rain", "thunder", "heartbeat", "door-creak", "footsteps", "wind"),
+            // The six ambiences the owner named, then the two the text layer adds (R-10.22).
+            listOf("rain", "thunder", "heartbeat", "door-creak", "footsteps", "wind", "typewriter", "whoosh"),
             WolfSfxLibrary.ALL.map { it.name }
         )
         // Every effect belongs to a channel the audio contract allows, and none of them is music.

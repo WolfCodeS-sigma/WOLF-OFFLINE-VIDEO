@@ -33,6 +33,9 @@ object WolfSoundFxEngine {
     )
 
     private const val SAMPLE_RATE = 22050
+
+    /** How loud the text-cue sounds sit against the bed: present, never over the narrator. */
+    private const val TEXT_CUE_GAIN = 0.35
     private const val MIME = "audio/mp4a-latm"
     private const val CHUNK_SAMPLES = 1024
 
@@ -103,14 +106,21 @@ object WolfSoundFxEngine {
     internal fun applyLimiter(sample: Double, gain: Double = 1.0): Double =
         kotlin.math.tanh(sample * gain.coerceIn(0.5, 1.5) * 1.45).coerceIn(-0.96, 0.96)
 
-    fun renderAac(
+    internal fun renderAac(
         scenes: List<String>,
         durationSeconds: Int,
         output: File,
         introSeconds: Int = 0,
         sceneFrameCounts: List<Int>? = null,
         framesPerSecond: Int = 12,
-        masterGain: Double = 1.0
+        masterGain: Double = 1.0,
+        /**
+         * Sounds tied to the film's own text cues (R-10.22): a typewriter under the reveal, a
+         * creak as the line lands, a whoosh as it leaves. They are rendered by
+         * [WolfSfxTimeline] and summed into this bed at a gain well under the narrator, so they
+         * never cover the voice - the mixer ducks the whole bed again under the narration.
+         */
+        textCueSounds: List<WolfSfxTimeline.Cue> = emptyList()
     ) {
         require(scenes.isNotEmpty()) { "لا توجد مشاهد لتصميم الصوت" }
         val duration = durationSeconds.coerceIn(1, 1803)
@@ -135,6 +145,11 @@ object WolfSoundFxEngine {
         var whisperNoise = 0.0
         var previousNoise = 0.0
         require(framesPerSecond in 1..60) { "معدل الإطارات غير صالح لمزامنة المؤثرات" }
+        // The text-cue sounds are laid once, up front, and read sample by sample in the loop:
+        // rendering them inside the loop would cost a synth pass per sample.
+        val cueTrack = if (textCueSounds.isEmpty()) null else {
+            WolfSfxTimeline.render(textCueSounds, duration * 1000)
+        }
         val frameCounts = sceneFrameCounts?.takeIf { counts ->
             counts.size == scenes.size && counts.all { it > 0 }
         } ?: List(scenes.size) { 1 }
@@ -236,7 +251,14 @@ object WolfSoundFxEngine {
                                 val dcBlocked = stagedSample - previousDcInput + 0.995 * previousDcOutput
                                 previousDcInput = stagedSample
                                 previousDcOutput = dcBlocked
-                                val normalized = applyLimiter(dcBlocked, safeMasterGain)
+                                // R-10.22: the text-cue sounds ride on the bed, at a gain that
+                                // keeps them under the narrator (R-10.13 item 7 / P-31).
+                                val cueSample = cueTrack?.let { track ->
+                                    val index = (absoluteSample * 2L).toInt()
+                                    if (index >= 0 && index + 1 < track.size) track[index] else 0f
+                                } ?: 0f
+                                val withCues = dcBlocked + cueSample * TEXT_CUE_GAIN
+                                val normalized = applyLimiter(withCues, safeMasterGain)
                                 buffer.putShort((normalized * 32767.0).toInt().toShort())
                             }
                             codec.queueInputBuffer(
