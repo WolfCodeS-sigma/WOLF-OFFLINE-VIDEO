@@ -56,7 +56,13 @@ internal object WolfNarrator {
          * numbers as words, punctuation tidied, known words dotted - so the engine reads the
          * reading the film wants instead of its own guess (R-10.18).
          */
-        lexicon: WolfNarrationLexicon = WolfNarrationLexicon.EMPTY
+        lexicon: WolfNarrationLexicon = WolfNarrationLexicon.EMPTY,
+        /**
+         * Who is speaking (R-10.19). The narrator is a man, a character's box can be a woman or a
+         * man, and the entity takes whatever the device offers - the film is not given a voice it
+         * cannot have offline.
+         */
+        speaker: WolfNarrationVoice.Speaker = WolfNarrationVoice.Speaker.NARRATOR
     ): Result {
         if (text.isBlank()) {
             return Result(null, "", language.toLanguageTag(), "النص فاضي")
@@ -90,6 +96,29 @@ internal object WolfNarrator {
             // sounds processed is a narrator the owner did not ask for.
             engine.setPitch(1.0f)
             engine.setSpeechRate(0.95f)
+            // The voice itself (R-10.19): chosen from what the device reports, offline only, and
+            // the log says whether the gender was actually identified or fell back.
+            runCatching {
+                val wanted = WolfNarrationVoice.genderFor(speaker)
+                val installed = engine.voices.orEmpty().map { voice ->
+                    WolfNarrationVoice.VoiceInfo(
+                        name = voice.name,
+                        languageTag = voice.locale.toLanguageTag(),
+                        isDefault = voice == engine.defaultVoice,
+                        quality = voice.quality,
+                        requiresNetwork = voice.isNetworkConnectionRequired
+                    )
+                }
+                val selection = WolfNarrationVoice.select(installed, wanted)
+                Log.i(
+                    TAG,
+                    "stage: voice for $speaker -> ${selection.voice?.name ?: "الافتراضي"} " +
+                        "identified=${selection.identified} (${selection.reason})"
+                )
+                selection.voice?.let { chosen ->
+                    engine.voices.orEmpty().firstOrNull { it.name == chosen.name }?.let { engine.voice = it }
+                }
+            }.onFailure { Log.w(TAG, "stage: the voice list could not be read; the default voice speaks", it) }
 
             val spoken = CountDownLatch(1)
             var speechFailure: String? = null
