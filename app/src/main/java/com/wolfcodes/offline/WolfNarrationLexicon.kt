@@ -38,18 +38,56 @@ internal class WolfNarrationLexicon(private val words: Map<String, String>) {
     companion object {
 
         private const val TAG = "WolfNarrationLexicon"
+
+        /** The film's own dictionary: the words of its script, dotted by hand. */
         const val ASSET = "lexicon/ar-narration-lexicon.json"
+
+        /**
+         * The general Arabic dictionary (R-10.17): a Wiktionary extract under CC BY-SA, kept as its
+         * own data file and attributed in the app's credits. It answers for words the film's own
+         * dictionary does not carry - anything the owner types - and the film's dictionary always
+         * wins where both know a word.
+         */
+        const val GENERAL_ASSET = "lexicon/ar-wiktionary-lexicon.json.gz"
 
         /** A dictionary with no entries: the normaliser still runs, it just has nothing to swap. */
         val EMPTY = WolfNarrationLexicon(emptyMap())
 
-        /** Reads the asset once per call; a broken asset yields [EMPTY] and a log line. */
-        fun load(context: Context): WolfNarrationLexicon = try {
-            val raw = context.assets.open(ASSET).bufferedReader().use { it.readText() }
-            fromJson(raw).also { Log.i(TAG, "stage: lexicon ${it.size} words from $ASSET") }
-        } catch (error: Exception) {
-            Log.w(TAG, "stage: $ASSET could not be read, narration runs without the dictionary", error)
-            EMPTY
+        /**
+         * Reads both dictionaries, the film's own first so its reading wins.
+         *
+         * A broken or missing general dictionary leaves the film's own working: the narration is
+         * never lost because a data file is unreadable.
+         */
+        fun load(context: Context): WolfNarrationLexicon {
+            val own = try {
+                val raw = context.assets.open(ASSET).bufferedReader().use { it.readText() }
+                fromJson(raw)
+            } catch (error: Exception) {
+                Log.w(TAG, "stage: $ASSET could not be read, the film's words lose their dots", error)
+                EMPTY
+            }
+            val general = try {
+                val bytes = context.assets.open(GENERAL_ASSET).use { it.readBytes() }
+                val text = java.util.zip.GZIPInputStream(bytes.inputStream())
+                    .bufferedReader().use { it.readText() }
+                fromJson("{\"words\":$text}")
+            } catch (error: Exception) {
+                Log.w(TAG, "stage: $GENERAL_ASSET could not be read, only the film's words are dotted", error)
+                EMPTY
+            }
+            Log.i(TAG, "stage: lexicon ${own.size} film words + ${general.size} general = ${own.size + general.size}")
+            return merge(own, general)
+        }
+
+        /** [first]'s entries win over [second]'s for the same word. */
+        fun merge(first: WolfNarrationLexicon, second: WolfNarrationLexicon): WolfNarrationLexicon {
+            if (second.size == 0) return first
+            if (first.size == 0) return second
+            val words = HashMap<String, String>(second.size + first.size)
+            words.putAll(second.entries())
+            words.putAll(first.entries())
+            return WolfNarrationLexicon(words)
         }
 
         /** Parses the dictionary's JSON; separate from [load] so a JVM test can check it. */
