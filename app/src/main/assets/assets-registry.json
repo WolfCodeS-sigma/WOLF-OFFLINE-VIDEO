@@ -427,5 +427,29 @@
       "verifiedAt": "2026-12-23",
       "note": "خلفية 2.5D لعائلة tomb (سرداب مدفن أثري) من Poly Haven بترخيص CC0 (معاينة 1600×800)"
     }
+  ],
+  "rejectedSources": [
+    {
+      "name": "Mishkal",
+      "kind": "arabic-diacritization-engine",
+      "source": "https://github.com/linuxscout/mishkal",
+      "licence": "GPL-3.0",
+      "verifiedAt": "2026-12-26",
+      "verifiedHow": "صفحة المستودع على GitHub بتعلن License: GNU General Public License v3.0، والـREADME بيسجّل License: GPL",
+      "decision": "rejected",
+      "reason": "copyleft: تحميله جوه تطبيق مقفول المصدر بيفرض GPL على التطبيق كله. مفيش أي كود أو بيانات اتاخدت منه.",
+      "alternative": "قاموس نطق مكتوب في المستودع (R-10.17) — المصدر in-repo-authored"
+    },
+    {
+      "name": "Tashkeela",
+      "kind": "arabic-diacritized-corpus",
+      "source": "https://sourceforge.net/projects/tashkeela/",
+      "licence": "GPL-2.0",
+      "verifiedAt": "2026-12-26",
+      "verifiedHow": "بطاقة بيانات الكوربس على Hugging Face (bigscience-data/roots_ar_tashkeela) مسجّلة gpl-2.0؛ وصفحة SourceForge من غير ترخيص مسموح",
+      "decision": "rejected",
+      "reason": "copyleft: نفس مشكلة Mishkal، والكوربس نفسه محتوى GPL. مفيش أي بيانات اتاخدت منه.",
+      "alternative": "تشكيل نص التعليق بيتكتب عندنا في المستودع، والقاموس كذلك (R-10.17)"
+    }
   ]
 }
