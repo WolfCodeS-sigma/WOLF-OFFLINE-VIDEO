@@ -65,4 +65,29 @@ class WolfNarrationVoiceTest {
         assertTrue("the entity is lower than any human", entity.pitch < WolfNarrationVoice.dspFor(Speaker.MAN).pitch)
         assertTrue("the entity speaks slower than the narrator", entity.rate < narrator.rate)
     }
+
+    @Test
+    fun `a voice in another language is never chosen`() {
+        // The engine lists every language it carries, and en-US comes first on the CI emulator.
+        val voices = listOf(
+            VoiceInfo("en-US-language", "en-US", isDefault = true, quality = 400),
+            VoiceInfo("ar-xa-x-ard-local", "ar", quality = 400),
+            VoiceInfo("ar-language", "ar", quality = 300)
+        )
+        val selection = WolfNarrationVoice.select(voices, Gender.MALE)
+        assertTrue(
+            "the chosen voice must be Arabic, not ${selection.voice?.languageTag}",
+            selection.voice?.languageTag?.startsWith("ar") == true
+        )
+    }
+
+    @Test
+    fun `no voice in the wanted language is a reported failure`() {
+        val selection = WolfNarrationVoice.select(
+            listOf(VoiceInfo("en-US-language", "en-US", isDefault = true)),
+            Gender.MALE
+        )
+        assertNull(selection.voice)
+        assertTrue(selection.reason.contains("en".let { "ar" }))
+    }
 }

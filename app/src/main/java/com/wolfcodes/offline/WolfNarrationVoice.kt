@@ -75,10 +75,19 @@ internal object WolfNarrationVoice {
      * best quality wins among the voices that identify as the wanted gender; when none does, the
      * device default is used and reported as unidentified.
      */
-    fun select(voices: List<VoiceInfo>, gender: Gender): Selection {
-        val offline = voices.filter { !it.requiresNetwork }
+    fun select(voices: List<VoiceInfo>, gender: Gender, language: String = "ar"): Selection {
+        // The language comes first: an engine lists voices for every language it carries, and the
+        // first one it hands back is often en-US. Choosing by gender alone gave the film an English
+        // voice reading Arabic (run 52012456752: voice = en-US-language).
+        val offline = voices.filter {
+            !it.requiresNetwork && (language.isEmpty() || it.languageTag.substringBefore('-') == language)
+        }
         if (offline.isEmpty()) {
-            return Selection(null, identified = false, reason = "مفيش صوت أوفلاين على الجهاز")
+            return Selection(
+                null,
+                identified = false,
+                reason = "مفيش صوت أوفلاين للغة $language على الجهاز"
+            )
         }
         if (gender != Gender.ANY) {
             val named = offline.filter { identifies(it.name, gender) }
