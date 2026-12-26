@@ -48,6 +48,20 @@ timeout --signal=KILL 2400 gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.plan=plan.json || STATUS=$?
 echo "assembly test exit status: ${STATUS}"
 
+# R-10.10: the second version of the same film - spoken by the device instead of the recording,
+# with the same script and the same dictionary - so the owner compares the voice and nothing else.
+if [ "${WANTS_NARRATION}" = "yes" ]; then
+  TTS_STATUS=0
+  timeout --signal=KILL 2400 gradle --no-daemon :app:connectedDebugAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest#theSameFilmIsSpokenByTheDevice \
+    -Pandroid.testInstrumentationRunnerArguments.plan=plan.json \
+    -Pandroid.testInstrumentationRunnerArguments.tts=yes || TTS_STATUS=$?
+  echo "tts assembly test exit status: ${TTS_STATUS}"
+  TTS_NAME=$(python3 -c "import json;n=json.load(open('${PLAN_FILE}')).get('outputName','WOLF-story-16x9.mp4');print(n.replace('.mp4','-tts.mp4'))")
+  timeout 300 adb pull "${EXT}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
+  timeout 120 adb pull "${EXT}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
+fi
+
 kill "$LOGCAT_PID" 2>/dev/null || true
 sleep 1
 timeout 60 adb logcat -d -v threadtime > "${EVIDENCE}/logcat-assembly-tail.txt" 2>/dev/null || true
