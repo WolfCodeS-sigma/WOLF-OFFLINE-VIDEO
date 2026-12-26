@@ -3,7 +3,9 @@ package com.wolfcodes.offline
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Shader
 import android.graphics.Typeface
 import java.nio.ByteBuffer
 
@@ -17,7 +19,16 @@ import java.nio.ByteBuffer
  * A line is rasterised once into a bitmap and then blended per frame with the cue's fade, so
  * a two-second line costs one rasterisation and a buffer copy per frame.
  */
-class WolfTextOverlay(private val width: Int, private val height: Int) {
+class WolfTextOverlay(
+    private val width: Int,
+    private val height: Int,
+    /**
+     * The film's own typeface - Aref Ruqaa Ink, the font the roadmap decides (section 13) and
+     * the one the app already budgets for. It is passed in rather than looked up here so the
+     * overlay stays a rasteriser: the caller owns the asset and its licence.
+     */
+    filmTypeface: Typeface? = null
+) {
 
     private companion object {
         /** The surveillance frame's own opacity: readable, never brighter than the subject. */
@@ -30,7 +41,9 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+        // `this.` on the left: inside apply the name `typeface` is the Paint's own property,
+        // and the constructor's parameter is the one that carries the film's font.
+        this.typeface = filmTypeface ?: Typeface.create(Typeface.SERIF, Typeface.NORMAL)
         textAlign = Paint.Align.LEFT
         // A soft shadow keeps the line readable where it crosses a lit wall or the figure.
         setShadowLayer(6f, 0f, 2f, Color.argb(220, 0, 0, 0))
@@ -44,24 +57,33 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
      *
      * [rgba] is the frame the renderer read back: width * height * 4 bytes, RGBA order.
      */
-    fun stamp(rgba: ByteBuffer, cue: WolfHorrorTypographyEngine.Cue, alpha: Float) {
+    fun stamp(
+        rgba: ByteBuffer,
+        cue: WolfHorrorTypographyEngine.Cue,
+        alpha: Float,
+        visibleText: String = cue.text
+    ) {
         if (alpha <= 0.01f) return
-        val bitmap = rasterise(cue)
+        // R-10.8: the line is revealed a share of a word per frame, so what is drawn is the
+        // prefix the engine has uncovered, not the whole cue. A line that has not started
+        // yet draws nothing at all.
+        if (visibleText.isEmpty()) return
+        val bitmap = rasterise(cue, visibleText)
         val originX = marginX(cue.placement)
         val originY = marginY(cue.placement, bitmap.height)
         blend(rgba, bitmap, originX, originY, alpha)
     }
 
     /** Draws a line into a transparent bitmap at the frame's width. */
-    private fun rasterise(cue: WolfHorrorTypographyEngine.Cue): Bitmap {
-        val key = "${cue.placement}|${cue.text}"
+    private fun rasterise(cue: WolfHorrorTypographyEngine.Cue, visibleText: String): Bitmap {
+        val key = "${cue.placement}|$visibleText"
         cache[key]?.let { return it }
         val textSize = height * 0.052f
         paint.textSize = textSize
         val available = width - 2 * marginX(cue.placement)
         // A line that still does not fit is shrunk rather than clipped: the text is the
         // approved line, so it is never trimmed.
-        val measured = paint.measureText(cue.text)
+        val measured = paint.measureText(visibleText)
         if (measured > available && measured > 0f) {
             paint.textSize = textSize * (available / measured)
         }
@@ -69,18 +91,44 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
         val bitmapHeight = (paint.textSize * 2.2f).toInt().coerceAtLeast(8)
         val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        // R-10.21: the ink runs from fresh blood at the start of the line to dried black at its
+        // end. One shader on one draw call, because Arabic is shaped as a whole line - drawing
+        // glyph by glyph would break the joins.
+        val ink = LinearGradient(
+            0f, 0f, bitmapWidth.toFloat(), 0f,
+            intArrayOf(
+                WolfTensionTextStyle.inkColour(0f),
+                WolfTensionTextStyle.inkColour(0.55f),
+                WolfTensionTextStyle.inkColour(1f)
+            ),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        paint.shader = ink
         if (isSubtitle(cue.placement)) {
             paint.textAlign = Paint.Align.CENTER
             canvas.drawText(
-                cue.text,
+                visibleText,
                 bitmapWidth / 2f,
                 paint.textSize * 1.4f,
                 paint
             )
             paint.textAlign = Paint.Align.LEFT
         } else {
-            canvas.drawText(cue.text, marginX(cue.placement).toFloat(), paint.textSize * 1.4f, paint)
+            canvas.drawText(visibleText, marginX(cue.placement).toFloat(), paint.textSize * 1.4f, paint)
         }
+        // The drips go on before the paint's shader is cleared, so they carry the same ink.
+        val dripPaint = Paint(paint).apply { strokeWidth = 2f }
+        for (column in 0 until bitmapWidth step 3) {
+            val length = WolfTensionTextStyle.dripLength(visibleText, column)
+            if (length == 0) continue
+            val baseline = paint.textSize * 1.4f
+            canvas.drawLine(
+                column.toFloat(), baseline, column.toFloat(), baseline + length, dripPaint
+            )
+        }
+        paint.shader = null
+        erode(bitmap, visibleText)
         cache[key] = bitmap
         return bitmap
     }
@@ -217,6 +265,28 @@ class WolfTextOverlay(private val width: Int, private val height: Int) {
         placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM ||
             placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_LEFT ||
             placement == WolfHorrorTypographyEngine.Placement.SUBTITLE_RIGHT
+
+    /**
+     * Eats holes in the ink (R-10.21): the line reads as carved and drying, not printed.
+     *
+     * Deterministic per text and pixel, so the same frame re-renders identically.
+     */
+    private fun erode(bitmap: Bitmap, text: String) {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        var changed = false
+        for (y in 0 until bitmap.height) {
+            for (x in 0 until bitmap.width) {
+                val index = y * bitmap.width + x
+                val pixel = pixels[index]
+                if ((pixel ushr 24) == 0) continue
+                if (!WolfTensionTextStyle.isEroded(text, x, y, bitmap.height)) continue
+                pixels[index] = pixel and 0x00FFFFFF
+                changed = true
+            }
+        }
+        if (changed) bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    }
 
     /**
      * Alpha-blends [bitmap] into [rgba] at ([originX], [originY]).
