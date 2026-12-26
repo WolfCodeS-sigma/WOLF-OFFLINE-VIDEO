@@ -41,6 +41,25 @@ internal object WolfNarrationVoice {
         val reason: String
     )
 
+    /**
+     * How a speaker's voice is shaped before it is spoken (R-10.20).
+     *
+     * Android's text-to-speech takes a pitch and a rate, so those are the two the film can shape
+     * here: they are what separates the narrator from a man's line, a woman's line and the
+     * entity's. Formant shifting and EQ would have to be applied to the rendered audio, which is
+     * not implemented - the export log and the roadmap say so instead of implying it is.
+     */
+    data class Dsp(val pitch: Float, val rate: Float)
+
+    /** The shape each speaker is given. The narrator is the reference and stays unprocessed. */
+    fun dspFor(speaker: Speaker): Dsp = when (speaker) {
+        Speaker.NARRATOR -> Dsp(pitch = 1.00f, rate = 0.95f)
+        Speaker.MAN -> Dsp(pitch = 0.92f, rate = 0.95f)
+        Speaker.WOMAN -> Dsp(pitch = 1.12f, rate = 0.98f)
+        // The entity is slower and lower than anything human in the film: it is heard as other.
+        Speaker.ENTITY -> Dsp(pitch = 0.78f, rate = 0.86f)
+    }
+
     /** The gender each speaker asks for. The entity is deliberately not a human voice. */
     fun genderFor(speaker: Speaker): Gender = when (speaker) {
         Speaker.NARRATOR -> Gender.MALE

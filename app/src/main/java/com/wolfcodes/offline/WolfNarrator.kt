@@ -92,10 +92,12 @@ internal object WolfNarrator {
                 )
             }
             engine.language = language
-            // The narration is spoken plainly: no pitch games, no rate games. A narrator that
-            // sounds processed is a narrator the owner did not ask for.
-            engine.setPitch(1.0f)
-            engine.setSpeechRate(0.95f)
+            // R-10.20: each speaker gets its own shape. The narrator is the reference (1.00/0.95);
+            // a man's line sits slightly lower, a woman's higher, and the entity slower and lower
+            // than any human in the film.
+            val dsp = WolfNarrationVoice.dspFor(speaker)
+            engine.setPitch(dsp.pitch)
+            engine.setSpeechRate(dsp.rate)
             // The voice itself (R-10.19): chosen from what the device reports, offline only, and
             // the log says whether the gender was actually identified or fell back.
             runCatching {
