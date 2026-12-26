@@ -453,9 +453,9 @@
       "commercialUse": true,
       "modificationAllowed": true,
       "attributionRequired": false,
-      "bytes": 2485,
+      "bytes": 4823,
       "format": "json",
-      "sha256": "5df2768a8120ee86fa50a2f55fb693c3525c25ff52f910df9e53e2fe31972839",
+      "sha256": "7c3a06742b58cd32c1a492ae5f17358ca3f0a1adc516fcde7460b2bc98658c99",
       "engine": "android-tts",
       "verifiedAt": "2026-12-26",
       "note": "قاموس التشكيل والنطق (R-10.17) — مكتوب في المستودع؛ Mishkal (GPL-3.0) وTashkeela (GPL-2.0) مرفوضين ومسجلين تحت rejectedSources"
