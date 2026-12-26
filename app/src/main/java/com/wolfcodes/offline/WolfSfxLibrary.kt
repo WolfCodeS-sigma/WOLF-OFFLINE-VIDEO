@@ -157,9 +157,54 @@ internal object WolfSfxLibrary {
         reverbMix = 0.14
     )
 
+
+    /**
+     * The typewriter under a revealed line (R-10.22): a short, dry click per keystroke.
+     *
+     * Two layers, both noise: a bright narrow one for the key's own snap, and a duller, quieter
+     * one under it for the paper. Under a fifth of a second, so a line revealed word by word
+     * reads as keys and not as a rattle.
+     */
+    val TYPEWRITER = WolfSfxSynth.Recipe(
+        name = "typewriter",
+        seconds = 0.16,
+        layers = listOf(
+            WolfSfxSynth.Layer(
+                source = WolfSfxSynth.Source.Noise(seed = 71L),
+                gain = 0.62, attack = 0.001, decay = 0.018, sustain = 0.02, release = 0.02,
+                bandLowHz = 1_800.0, bandHighHz = 7_500.0, resonance = 0.85, pan = 0.05
+            ),
+            WolfSfxSynth.Layer(
+                source = WolfSfxSynth.Source.Noise(seed = 72L),
+                gain = 0.30, attack = 0.002, decay = 0.040, sustain = 0.0, release = 0.03,
+                bandLowHz = 400.0, bandHighHz = 1_400.0, resonance = 0.7, pan = -0.05
+            )
+        ),
+        reverbMix = 0.06
+    )
+
+    /** The whoosh as a line leaves (R-10.22): band-limited noise with a soft swell and tail. */
+    val WHOOSH = WolfSfxSynth.Recipe(
+        name = "whoosh",
+        seconds = 0.55,
+        layers = listOf(
+            WolfSfxSynth.Layer(
+                source = WolfSfxSynth.Source.Noise(seed = 81L),
+                gain = 0.55, attack = 0.16, decay = 0.18, sustain = 0.35, release = 0.30,
+                bandLowHz = 600.0, bandHighHz = 4_200.0, resonance = 0.6, pan = -0.25
+            ),
+            WolfSfxSynth.Layer(
+                source = WolfSfxSynth.Source.Noise(seed = 82L),
+                gain = 0.32, attack = 0.10, decay = 0.22, sustain = 0.30, release = 0.34,
+                bandLowHz = 2_400.0, bandHighHz = 8_000.0, resonance = 0.6, pan = 0.25
+            )
+        ),
+        reverbMix = 0.18
+    )
+
     /** Every effect the film may reach, by its own name. */
     val ALL: List<WolfSfxSynth.Recipe> =
-        listOf(RAIN, THUNDER, HEARTBEAT, DOOR_CREAK, FOOTSTEPS, WIND)
+        listOf(RAIN, THUNDER, HEARTBEAT, DOOR_CREAK, FOOTSTEPS, WIND, TYPEWRITER, WHOOSH)
 
     fun byName(name: String): WolfSfxSynth.Recipe? = ALL.firstOrNull { it.name == name }
 

@@ -138,7 +138,14 @@ internal object WolfStoryFilmAssembler {
                 durationSeconds = plan.durationSeconds.coerceAtLeast(1),
                 output = effectsBed,
                 sceneFrameCounts = plan.segments.map { it.frames },
-                framesPerSecond = plan.fps
+                framesPerSecond = plan.fps,
+                // R-10.22: the words make their own sounds. The cues are the ones that draw the
+                // text, so a line cannot type in the ear a second after it types on screen.
+                textCueSounds = WolfTextCueSfx.planFilm(
+                    cuesPerSegment = plan.segments.map { it.spec.textCues },
+                    framesPerSegment = plan.segments.map { it.frames },
+                    fps = plan.fps
+                )
             )
         }.onFailure {
             android.util.Log.w("WolfStoryAssembly", "the effects bed failed; the film keeps its voice", it)
