@@ -1,0 +1,10 @@
+{
+  "segments": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "plan": "story/demo-90s-plan.json",
+  "note": "ديمو ٩٠ ث بنسختين (MP3 + TTS بالصوت العربي بعد إصلاح اختيار اللغة)، تشغيل instrumentation واحد، والنشر في /sdcard/Download/WolfStory."
+}
