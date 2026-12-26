@@ -23,8 +23,23 @@ internal object WolfStoryFilmEngine {
         val frames: Long,
         val durationMs: Long,
         val segments: List<File>,
-        val assembly: WolfStoryFilmAssembler.Result
+        val assembly: WolfStoryFilmAssembler.Result,
+        /**
+         * Which voice the film was assembled with: a recording the owner made, the device's own
+         * text-to-speech, or none. The two versions the owner compares are told apart by this.
+         */
+        val narrationSource: String = NARRATION_NONE,
+        val narrationFile: File? = null
     )
+
+    /** The film was assembled with a voice file the owner recorded. */
+    const val NARRATION_RECORDING = "recording"
+
+    /** The film was assembled with the device's own text-to-speech. */
+    const val NARRATION_TTS = "tts"
+
+    /** The film was assembled with no voice at all. */
+    const val NARRATION_NONE = "none"
 
     /**
      * Renders every segment of the plan and assembles the film.
@@ -37,6 +52,12 @@ internal object WolfStoryFilmEngine {
         dir: File,
         planAsset: String = WolfStoryFilmPlan.DEFAULT_PLAN_ASSET,
         narration: File? = null,
+        /**
+         * When no recording is given, speak the film's own script with the device's text-to-speech
+         * (R-10.10). The owner's two versions - TTS and the recorded MP3 - come from the same text
+         * and the same dictionary, so the comparison is the voice and nothing else.
+         */
+        speakWhenUnrecorded: Boolean = true,
         publishToDownloads: Boolean = false,
         onProgress: ((Int, String) -> Unit)? = null
     ): Result {
@@ -77,6 +98,18 @@ internal object WolfStoryFilmEngine {
             }
             segmentFiles += target
         }
+        val recording = narration?.takeIf { it.isFile && it.length() > 0L }
+        val spoken = if (recording != null || !speakWhenUnrecorded) {
+            null
+        } else {
+            speakScript(context, dir, plan, onProgress)
+        }
+        val voice = recording ?: spoken
+        val narrationSource = when {
+            recording != null -> NARRATION_RECORDING
+            spoken != null -> NARRATION_TTS
+            else -> NARRATION_NONE
+        }
         onProgress?.invoke(92, "تجميع الفيلم")
         val output = File(dir, plan.outputName)
         val assembly = WolfStoryFilmAssembler.assemble(
@@ -85,13 +118,15 @@ internal object WolfStoryFilmEngine {
             plan = plan,
             segmentFiles = segmentFiles,
             output = output,
-            narration = narration?.takeIf { it.isFile && it.length() > 0L },
+            narration = voice,
             publishToDownloads = publishToDownloads,
             onProgress = { message -> onProgress?.invoke(96, message) }
         )
         onProgress?.invoke(100, "تم")
         return Result(
             film = assembly.film,
+            narrationSource = narrationSource,
+            narrationFile = voice,
             frames = assembly.frames,
             durationMs = assembly.durationMs,
             segments = segmentFiles,
@@ -100,6 +135,34 @@ internal object WolfStoryFilmEngine {
     }
 
     /** A segment counts as done when the file opens and reports the plan's frame count. */
+    /**
+     * Speaks the film's script into a file with the device's own text-to-speech.
+     *
+     * The text is the plan's own story paragraphs in order, run through the dictionary and the
+     * normaliser by [WolfNarrator]; a device with no Arabic voice returns null and the film is
+     * assembled without a voice rather than with the wrong one.
+     */
+    private fun speakScript(
+        context: Context,
+        dir: File,
+        plan: WolfStoryFilmPlan.Plan,
+        onProgress: ((Int, String) -> Unit)?
+    ): File? {
+        val script = plan.storyParagraphs.joinToString("\n").trim()
+        if (script.isBlank()) return null
+        onProgress?.invoke(91, "نطق النص بصوت الجهاز")
+        val target = File(dir, "narration-tts.wav")
+        val result = runCatching {
+            WolfNarrator.synthesize(
+                context = context,
+                text = script,
+                output = target,
+                lexicon = WolfNarrationLexicon.load(context)
+            )
+        }.getOrNull()
+        return result?.takeIf { it.ok }?.file
+    }
+
     private fun segmentIsComplete(file: File, frames: Int): Boolean {
         if (!file.isFile || file.length() == 0L) return false
         val retriever = MediaMetadataRetriever()
