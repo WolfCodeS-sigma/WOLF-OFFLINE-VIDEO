@@ -72,9 +72,21 @@ internal object WolfNarrator {
         val ready = CountDownLatch(1)
         var engineName = ""
         var initFailure: String? = null
-        val engine = TextToSpeech(context) { status ->
-            if (status != TextToSpeech.SUCCESS) initFailure = "محرك النطق لم يبدأ (status=$status)"
-            ready.countDown()
+        // A device with no text-to-speech engine at all throws here, and the film must still be
+        // produced: the narration is a track the mixer can do without (R-10.10).
+        val engine = try {
+            TextToSpeech(context) { status ->
+                if (status != TextToSpeech.SUCCESS) initFailure = "محرك النطق لم يبدأ (status=$status)"
+                ready.countDown()
+            }
+        } catch (error: Throwable) {
+            Log.w(TAG, "stage: no text-to-speech engine on this device", error)
+            return Result(
+                null,
+                "",
+                language.toLanguageTag(),
+                "مفيش محرك نطق على الجهاز (${error.javaClass.simpleName}) — الفيلم هيتجمّع من غير تعليق"
+            )
         }
         try {
             if (!ready.await(INIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
@@ -84,12 +96,19 @@ internal object WolfNarrator {
             engineName = runCatching { engine.defaultEngine }.getOrNull().orEmpty()
             val availability = engine.isLanguageAvailable(language)
             if (availability < TextToSpeech.LANG_AVAILABLE) {
-                return Result(
-                    null,
-                    engineName,
-                    language.toLanguageTag(),
-                    "مفيش صوت عربي على الجهاز (availability=$availability)"
-                )
+                // LANG_MISSING_DATA (-1) is the common case on a fresh emulator or a phone whose
+                // Arabic voice was never downloaded. The app never fetches it itself: the message
+                // says what to do instead, and the film goes on without a voice.
+                val reason = when (availability) {
+                    TextToSpeech.LANG_MISSING_DATA ->
+                        "حزمة الصوت العربي مش متفعلة على الجهاز (LANG_MISSING_DATA) — نزّلها من إعدادات " +
+                            "النطق مرة واحدة وأنت متصل، وبعدها الفيلم بيتكلم أوفلاين"
+                    TextToSpeech.LANG_NOT_SUPPORTED ->
+                        "محرك النطق على الجهاز مش بيدعم العربي (LANG_NOT_SUPPORTED)"
+                    else -> "مفيش صوت عربي متاح (availability=$availability)"
+                }
+                Log.w(TAG, "stage: $reason — the film is assembled without narration")
+                return Result(null, engineName, language.toLanguageTag(), reason)
             }
             engine.language = language
             // R-10.20: each speaker gets its own shape. The narrator is the reference (1.00/0.95);
