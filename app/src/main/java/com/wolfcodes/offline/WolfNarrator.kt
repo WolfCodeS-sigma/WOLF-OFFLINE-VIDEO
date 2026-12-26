@@ -50,7 +50,13 @@ internal object WolfNarrator {
         context: Context,
         text: String,
         output: File,
-        language: Locale = Locale("ar")
+        language: Locale = Locale("ar"),
+        /**
+         * The pronunciation dictionary (R-10.17). The text is normalised before it is spoken -
+         * numbers as words, punctuation tidied, known words dotted - so the engine reads the
+         * reading the film wants instead of its own guess (R-10.18).
+         */
+        lexicon: WolfNarrationLexicon = WolfNarrationLexicon.EMPTY
     ): Result {
         if (text.isBlank()) {
             return Result(null, "", language.toLanguageTag(), "النص فاضي")
@@ -111,7 +117,9 @@ internal object WolfNarrator {
                     putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_MUSIC)
                 }
             }
-            val queued = engine.synthesizeToFile(text, params, output, UTTERANCE_ID)
+            val narration = WolfNarrationNormalizer.normalize(text, lexicon)
+            Log.i(TAG, "stage: narration text ${text.length} chars, spoken ${narration.length} chars")
+            val queued = engine.synthesizeToFile(narration, params, output, UTTERANCE_ID)
             if (queued != TextToSpeech.SUCCESS) {
                 return Result(null, engineName, language.toLanguageTag(), "synthesizeToFile رجع $queued")
             }

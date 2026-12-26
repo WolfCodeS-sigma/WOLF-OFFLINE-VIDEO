@@ -1,6 +1,6 @@
 {
   "registryVersion": "asset-registry-v1",
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-26",
   "policy": "كل أصل بلا ترخيص أو بلا مصدر مرفوض للنشر (9.8). الاستخدام التجاري لازم يكون مسموحًا صريحًا.",
   "entries": [
     {
@@ -441,6 +441,24 @@
       "bytes": 568056,
       "format": "ttf",
       "sha256": "0415c2410b1e453f5d0ea0db114fb95d01f65ba2e9e2dc4ae67c5fb73c33e863"
+    },
+    {
+      "assetId": "lexicon-ar-narration-lexicon-json",
+      "path": "lexicon/ar-narration-lexicon.json",
+      "kind": "data",
+      "category": "narration",
+      "source": "authored-in-repo",
+      "author": "WolfCodeS",
+      "licence": "in-house",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": false,
+      "bytes": 2485,
+      "format": "json",
+      "sha256": "5df2768a8120ee86fa50a2f55fb693c3525c25ff52f910df9e53e2fe31972839",
+      "engine": "android-tts",
+      "verifiedAt": "2026-12-26",
+      "note": "قاموس التشكيل والنطق (R-10.17) — مكتوب في المستودع؛ Mishkal (GPL-3.0) وTashkeela (GPL-2.0) مرفوضين ومسجلين تحت rejectedSources"
     }
   ],
   "rejectedSources": [
