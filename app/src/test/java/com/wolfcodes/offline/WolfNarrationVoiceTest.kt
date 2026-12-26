@@ -53,4 +53,16 @@ class WolfNarrationVoiceTest {
         assertNull(selection.voice)
         assertFalse(selection.identified)
     }
+
+    @Test
+    fun `each speaker gets its own shape and the narrator is the reference`() {
+        val narrator = WolfNarrationVoice.dspFor(Speaker.NARRATOR)
+        assertEquals(1.00f, narrator.pitch, 0.001f)
+        assertEquals(0.95f, narrator.rate, 0.001f)
+        assertTrue("a man sits at or below the narrator", WolfNarrationVoice.dspFor(Speaker.MAN).pitch <= narrator.pitch)
+        assertTrue("a woman sits above the narrator", WolfNarrationVoice.dspFor(Speaker.WOMAN).pitch > narrator.pitch)
+        val entity = WolfNarrationVoice.dspFor(Speaker.ENTITY)
+        assertTrue("the entity is lower than any human", entity.pitch < WolfNarrationVoice.dspFor(Speaker.MAN).pitch)
+        assertTrue("the entity speaks slower than the narrator", entity.rate < narrator.rate)
+    }
 }
