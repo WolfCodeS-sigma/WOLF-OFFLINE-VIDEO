@@ -58,8 +58,9 @@ if [ "${WANTS_NARRATION}" = "yes" ]; then
     -Pandroid.testInstrumentationRunnerArguments.tts=yes || TTS_STATUS=$?
   echo "tts assembly test exit status: ${TTS_STATUS}"
   TTS_NAME=$(python3 -c "import json;n=json.load(open('${PLAN_FILE}')).get('outputName','WOLF-story-16x9.mp4');print(n.replace('.mp4','-tts.mp4'))")
-  timeout 300 adb pull "${EXT}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
-  timeout 120 adb pull "${EXT}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
+  # From the public folder, not the app's own: the app is uninstalled when the run ends.
+  timeout 300 adb pull "${PUBLIC}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
+  timeout 120 adb pull "${PUBLIC}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
 fi
 
 kill "$LOGCAT_PID" 2>/dev/null || true

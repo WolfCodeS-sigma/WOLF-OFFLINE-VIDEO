@@ -191,7 +191,10 @@ class WolfStoryAssemblyTest {
             segmentFiles = segmentFiles,
             output = output,
             narration = spoken.file,
-            publishToDownloads = false
+            // Published to the public folder for the same reason the recorded version is: Gradle
+            // uninstalls the app when the run ends, and that deletes the app's own files before
+            // the job can pull them (runs 51990967076 and 51997431592 both lost the film that way).
+            publishToDownloads = true
         )
         assertEquals("assembled video frames", plan.totalFrames.toLong(), result.frames)
         assertTrue("the TTS film carries no audio track", result.hasAudio)
