@@ -139,4 +139,66 @@ class WolfStoryAssemblyTest {
         val pack = result.assembly.packFiles.map { it.name }
         assertTrue("the app path produced no publish pack", pack.contains("cover_landscape.png"))
     }
+
+    /**
+     * The same film, spoken by the device instead of by the recorded MP3 (R-10.10).
+     *
+     * The owner compares two versions of the same film: one with his recorded narration, one with
+     * Android's own text-to-speech reading the same script through the same dictionary. This test
+     * produces the second one next to the first, and is asked for explicitly with the `tts`
+     * instrumentation argument so the ordinary assembly run does not pay for it.
+     */
+    @Test
+    fun theSameFilmIsSpokenByTheDevice() {
+        Assume.assumeTrue(
+            "this run did not ask for the TTS version",
+            InstrumentationRegistry.getArguments().getString("tts") == "yes"
+        )
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val dir = context.getExternalFilesDir(null) ?: context.filesDir
+        val planAsset = InstrumentationRegistry.getArguments().getString("plan")
+            ?: WolfStoryFilmPlan.DEFAULT_PLAN_ASSET
+        val plan = WolfStoryFilmPlan.read(context, planAsset)
+        Assume.assumeTrue("this plan declares no narration", plan.narration)
+
+        val segmentFiles = plan.segments.map { segment ->
+            File(dir, "segment-%02d.mp4".format(segment.index))
+        }
+        val missing = segmentFiles.filterNot { it.isFile && it.length() > 0L }
+        Assume.assumeTrue(
+            "this run rendered ${plan.segments.size - missing.size} of ${plan.segments.size} segments",
+            missing.isEmpty()
+        )
+
+        val script = plan.storyParagraphs.joinToString("\n").trim()
+        Assume.assumeTrue("the plan carries no script to speak", script.isNotBlank())
+        val spoken = WolfNarrator.synthesize(
+            context = context,
+            text = script,
+            output = File(dir, "narration-tts.wav"),
+            lexicon = WolfNarrationLexicon.load(context)
+        )
+        assertTrue(
+            "the device did not speak the script: ${spoken.failure}",
+            spoken.ok
+        )
+
+        val output = File(dir, plan.outputName.replace(".mp4", "-tts.mp4"))
+        val result = WolfStoryFilmAssembler.assemble(
+            context = context,
+            dir = dir,
+            plan = plan,
+            segmentFiles = segmentFiles,
+            output = output,
+            narration = spoken.file,
+            publishToDownloads = false
+        )
+        assertEquals("assembled video frames", plan.totalFrames.toLong(), result.frames)
+        assertTrue("the TTS film carries no audio track", result.hasAudio)
+        assertTrue("the TTS film is empty", result.film.isFile && result.film.length() > 0L)
+        android.util.Log.i(
+            "WolfStoryAssembly",
+            "stage: TTS film ${result.film.name} ${result.film.length()} bytes from ${spoken.engine}"
+        )
+    }
 }
