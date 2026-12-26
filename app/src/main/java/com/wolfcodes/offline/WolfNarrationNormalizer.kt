@@ -159,7 +159,10 @@ internal object WolfNarrationNormalizer {
         val token = StringBuilder()
         fun flush() {
             if (token.isEmpty()) return
-            out.append(lexicon.diacritize(token.toString()))
+            val word = token.toString()
+            // A word the dictionary does not know may still be one of its words with a prefix, a
+            // suffix, or both joined to it - "وبالبيت" is "و" + "بال" + "بيت".
+            out.append(WolfNarrationAffixes.resolve(word, lexicon) ?: word)
             token.setLength(0)
         }
         text.forEach { character ->
