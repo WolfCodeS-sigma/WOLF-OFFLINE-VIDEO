@@ -29,7 +29,12 @@ internal object WolfStoryFilmEngine {
          * text-to-speech, or none. The two versions the owner compares are told apart by this.
          */
         val narrationSource: String = NARRATION_NONE,
-        val narrationFile: File? = null
+        val narrationFile: File? = null,
+        /**
+         * Why the film has no spoken narration, when it has none. The owner is told what the
+         * device is missing instead of being left with a silent film and no reason.
+         */
+        val narrationNote: String? = null
     )
 
     /** The film was assembled with a voice file the owner recorded. */
@@ -99,11 +104,12 @@ internal object WolfStoryFilmEngine {
             segmentFiles += target
         }
         val recording = narration?.takeIf { it.isFile && it.length() > 0L }
-        val spoken = if (recording != null || !speakWhenUnrecorded) {
+        val speech = if (recording != null || !speakWhenUnrecorded) {
             null
         } else {
             speakScript(context, dir, plan, onProgress)
         }
+        val spoken = speech?.takeIf { it.ok }?.file
         val voice = recording ?: spoken
         val narrationSource = when {
             recording != null -> NARRATION_RECORDING
@@ -127,6 +133,7 @@ internal object WolfStoryFilmEngine {
             film = assembly.film,
             narrationSource = narrationSource,
             narrationFile = voice,
+            narrationNote = if (voice == null) speech?.failure else null,
             frames = assembly.frames,
             durationMs = assembly.durationMs,
             segments = segmentFiles,
@@ -134,7 +141,6 @@ internal object WolfStoryFilmEngine {
         )
     }
 
-    /** A segment counts as done when the file opens and reports the plan's frame count. */
     /**
      * Speaks the film's script into a file with the device's own text-to-speech.
      *
@@ -147,7 +153,7 @@ internal object WolfStoryFilmEngine {
         dir: File,
         plan: WolfStoryFilmPlan.Plan,
         onProgress: ((Int, String) -> Unit)?
-    ): File? {
+    ): WolfNarrator.Result? {
         val script = plan.storyParagraphs.joinToString("\n").trim()
         if (script.isBlank()) return null
         onProgress?.invoke(91, "نطق النص بصوت الجهاز")
@@ -160,9 +166,16 @@ internal object WolfStoryFilmEngine {
                 lexicon = WolfNarrationLexicon.load(context)
             )
         }.getOrNull()
-        return result?.takeIf { it.ok }?.file
+        if (result == null || !result.ok) {
+            android.util.Log.w(
+                "WolfStoryFilmEngine",
+                "stage: narration not spoken: ${result?.failure ?: "المحرك رمى استثناء"} — الفيلم هيتجمّع من غير تعليق"
+            )
+        }
+        return result
     }
 
+    /** A segment counts as done when the file opens and reports the plan's frame count. */
     private fun segmentIsComplete(file: File, frames: Int): Boolean {
         if (!file.isFile || file.length() == 0L) return false
         val retriever = MediaMetadataRetriever()
