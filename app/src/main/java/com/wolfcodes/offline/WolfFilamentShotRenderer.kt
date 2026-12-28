@@ -72,6 +72,11 @@ internal class WolfFilamentShotRenderer(
      */
     private val entityMotion: String = ENTITY_MOTION_IDLE,
     /**
+     * R-10.28: a baked action the shot performs on its own props. "open" swings the wooden door
+     * leaf on its hinge; empty leaves the room still.
+     */
+    private val doorAction: String = "",
+    /**
      * Where the walking animal keeps itself, relative to the narrator, in metres: negative is
      * behind him along his own path, and negative depth is further from the camera than his
      * plane. Both together are the offset that never crosses his path.
@@ -362,7 +367,13 @@ internal class WolfFilamentShotRenderer(
         val color: FloatArray,
         val roughness: Float,
         val metallic: Float,
-        val channel: Int
+        val channel: Int,
+        /**
+         * R-10.28: a part that moves on its own must not be merged into a room surface, because
+         * a merged renderable is one transform for the whole group. The door leaf is its own
+         * renderable so it can swing on its hinge.
+         */
+        val ownGroup: String = ""
     )
 
     private val pendingBoxes = mutableListOf<BoxPart>()
@@ -481,6 +492,11 @@ internal class WolfFilamentShotRenderer(
     private val meshes = mutableListOf<BuiltMesh>()
     private val instances = mutableListOf<MaterialInstance>()
     private val renderables = mutableListOf<Int>()
+    /** R-10.28: the door leaf is its own renderable so it can swing on its hinge. */
+    private var doorLeafEntity: Int = -1
+    private var doorHingeX: Float = 0f
+    private var doorHingeZ: Float = 0f
+    private var doorActionFrames: Int = 0
     private val lights = mutableListOf<Int>()
     private val keyBandEntities = IntArray(KEY_LEVELS.size)
     private var activeKeyBand: Int = -1
@@ -896,6 +912,8 @@ internal class WolfFilamentShotRenderer(
         )
         val figureX = motion.figureX
         placeFigureAt(figureX, seconds)
+        doorActionFrames = frameCount
+        applyDoorAction(frameIndex)
         // The key stays where it is built. It used to walk with the figure, so the figure's
         // luma never changed - but the walls take light on the same channel (channel 1 is
         // the only channel that carries light on this backend), so a moving key lifted the
@@ -1523,7 +1541,19 @@ internal class WolfFilamentShotRenderer(
         addRenderable(boxMesh(-doorWidth / 2f, doorHeight / 2f, doorZ, 0.08f, doorHeight, 0.08f), frameColor, 0.85f, 0f)
         addRenderable(boxMesh(doorWidth / 2f, doorHeight / 2f, doorZ, 0.08f, doorHeight, 0.08f), frameColor, 0.85f, 0f)
         addRenderable(boxMesh(0f, doorHeight + 0.04f, doorZ, doorWidth + 0.16f, 0.08f, 0.08f), frameColor, 0.85f, 0f)
-        addRenderable(boxMesh(0f, doorHeight / 2f, doorZ - 0.02f, doorWidth, doorHeight, 0.04f), doorColor, 0.95f, 0f)
+        // R-10.28: the leaf is its own renderable, hinged on the jamb's left edge, so a shot
+        // whose plan asks for the action can swing it open. It stays merged with the room in
+        // every other shot (ownGroup is empty there and it falls into its colour group).
+        val leafZ = doorZ - 0.02f
+        doorHingeX = -doorWidth / 2f
+        doorHingeZ = leafZ
+        addRenderable(
+            boxMesh(0f, doorHeight / 2f, leafZ, doorWidth, doorHeight, 0.04f),
+            doorColor,
+            0.95f,
+            0f,
+            ownGroup = if (WolfDoorAction.requested(doorAction)) DOOR_LEAF_GROUP else ""
+        )
         // The threshold: the ground anchor the entity stands on (R-3.19).
         addRenderable(boxMesh(0f, 0.02f, doorZ + 0.12f, doorWidth + 0.2f, 0.04f, 0.26f), frameColor, 0.9f, 0f)
 
@@ -2555,9 +2585,10 @@ internal class WolfFilamentShotRenderer(
         color: FloatArray,
         roughness: Float,
         metallic: Float,
-        channel: Int = SUBJECT_CHANNEL
+        channel: Int = SUBJECT_CHANNEL,
+        ownGroup: String = ""
     ): Int {
-        pendingBoxes += BoxPart(mesh, color, roughness, metallic, channel)
+        pendingBoxes += BoxPart(mesh, color, roughness, metallic, channel, ownGroup)
         return 0
     }
 
@@ -2571,8 +2602,12 @@ internal class WolfFilamentShotRenderer(
     private fun flushBoxes() {
         val groups = LinkedHashMap<String, MutableList<BoxPart>>()
         for (part in pendingBoxes) {
-            val key = part.color.joinToString(",") +
-                "|${part.roughness}|${part.metallic}|${part.channel}"
+            val key = if (part.ownGroup.isNotBlank()) {
+                "own:${part.ownGroup}"
+            } else {
+                part.color.joinToString(",") +
+                    "|${part.roughness}|${part.metallic}|${part.channel}"
+            }
             groups.getOrPut(key) { mutableListOf() } += part
         }
         val merged = mergeToBudget(groups)
@@ -2582,7 +2617,8 @@ internal class WolfFilamentShotRenderer(
                 "(budget $ROOM_RENDERABLE_BUDGET, ${groups.size} distinct surfaces)"
         )
         for ((key, parts) in merged) {
-            buildMergedRenderable(key, parts)
+            val entity = buildMergedRenderable(key, parts)
+            if (key == "own:$DOOR_LEAF_GROUP") doorLeafEntity = entity
         }
         pendingBoxes.clear()
         verifyRenderables("after the merged room")
@@ -2641,7 +2677,7 @@ internal class WolfFilamentShotRenderer(
 
     private fun square(value: Float) = value * value
 
-    private fun buildMergedRenderable(key: String, parts: List<BoxPart>) {
+    private fun buildMergedRenderable(key: String, parts: List<BoxPart>): Int {
         val tag = "renderable-${renderables.size}"
         var vertexTotal = 0
         var indexTotal = 0
@@ -2720,6 +2756,13 @@ internal class WolfFilamentShotRenderer(
         builder.build(engine, entity)
         setRenderableChannel(entity, first.channel)
         scene.addEntity(entity)
+        // R-10.28: an entity made by entityManager has no transform component, and
+        // TransformManager.setTransform on it reads back correct and draws nothing - which is
+        // exactly the "it moved and disappeared" this file records from runs 54 to 63. The
+        // leaf's own renderable gets the component when it is built.
+        if (key == "own:$DOOR_LEAF_GROUP") {
+            runCatching { engine.transformManager.create(entity) }
+        }
         renderables += entity
         meshes += mesh
         roomTriangleCount += indexTotal / 3
@@ -2729,6 +2772,7 @@ internal class WolfFilamentShotRenderer(
                 "${indexTotal / 3} triangles, key=$key channel=${first.channel}"
         )
         verifyRenderables("after $tag")
+        return entity
     }
 
     /**
@@ -2880,6 +2924,37 @@ internal class WolfFilamentShotRenderer(
         ) {
             focusTrace.add(doubleArrayOf(frameIndex.toDouble(), focus.toDouble(), target))
         }
+    }
+
+    /**
+     * Swings the door leaf on its hinge (R-10.28).
+     *
+     * The angle comes from [WolfDoorAction], which is the shot's own clock and nothing else, so
+     * the same frame is the same angle in every render. The transform is a rotation about the
+     * hinge point: the leaf's geometry is authored in the room's own coordinates, so a plain
+     * rotation would swing it about the room's middle instead of the jamb.
+     */
+    private fun applyDoorAction(frameIndex: Int) {
+        if (!WolfDoorAction.requested(doorAction)) return
+        if (doorLeafEntity < 0) return
+        val start = WolfDoorAction.startFrame(doorActionFrames)
+        val angle = Math.toRadians(WolfDoorAction.angleDegrees(frameIndex, start))
+        val cos = kotlin.math.cos(angle).toFloat()
+        val sin = kotlin.math.sin(angle).toFloat()
+        val hx = doorHingeX
+        val hz = doorHingeZ
+        // The hinge stays where it is: t = h - R*h.
+        val tx = hx - (cos * hx - sin * hz)
+        val tz = hz - (sin * hx + cos * hz)
+        engine.transformManager.setTransform(
+            doorLeafEntity,
+            floatArrayOf(
+                cos, 0f, -sin, 0f,
+                0f, 1f, 0f, 0f,
+                sin, 0f, cos, 0f,
+                tx, 0f, tz, 1f
+            )
+        )
     }
 
     fun release() {
@@ -3182,6 +3257,9 @@ internal class WolfFilamentShotRenderer(
     }
 
     private companion object {
+
+        /** The group key the door leaf's own renderable is built under (R-10.28). */
+        const val DOOR_LEAF_GROUP = "door-leaf"
 
         /**
          * One stop per band, brightest first. A single CI run renders all six, so the
