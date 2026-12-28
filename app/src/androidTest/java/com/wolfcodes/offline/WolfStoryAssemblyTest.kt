@@ -63,8 +63,27 @@ class WolfStoryAssemblyTest {
             publishToDownloads = true
         )
 
-        assertEquals("assembled video frames", plan.totalFrames.toLong(), result.frames)
-        val expectedMs = plan.totalFrames * 1000L / plan.fps
+        // R-1.3: with a narration the film is as long as the voice, so the expectation is the
+        // plan's own frames capped by the narration's measured length, not the plan alone.
+        val narrationMs = if (narration.isFile) {
+            val retriever = android.media.MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(narration.absolutePath)
+                retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    ?.toLongOrNull() ?: 0L
+            } finally {
+                runCatching { retriever.release() }
+            }
+        } else {
+            0L
+        }
+        val expectedFrames = if (narrationMs > 0L) {
+            minOf(plan.totalFrames.toLong(), WolfFilmTiming.targetFrames(narrationMs, plan.fps).toLong())
+        } else {
+            plan.totalFrames.toLong()
+        }
+        assertEquals("assembled video frames", expectedFrames, result.frames)
+        val expectedMs = expectedFrames * 1000L / plan.fps
         assertTrue(
             "the film is ${result.durationMs}ms, expected about ${expectedMs}ms",
             abs(result.durationMs - expectedMs) <= 500L
