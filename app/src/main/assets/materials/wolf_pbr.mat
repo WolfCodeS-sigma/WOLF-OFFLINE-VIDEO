@@ -1,0 +1,22 @@
+material {
+    name : wolf_pbr,
+    requires : [ uv0 ],
+    shadingModel : lit,
+    blending : opaque,
+    culling : none,
+    parameters : [
+        { type : sampler2d, name : baseColorMap },
+        { type : sampler2d, name : roughnessMap },
+        { type : sampler2d, name : aoMap }
+    ]
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        material.baseColor = texture(materialParams_baseColorMap, getUV0());
+        material.roughness = texture(materialParams_roughnessMap, getUV0()).r;
+        material.ambientOcclusion = texture(materialParams_aoMap, getUV0()).r;
+        material.metallic = 0.0;
+    }
+}
