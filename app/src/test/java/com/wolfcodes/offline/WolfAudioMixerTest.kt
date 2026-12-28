@@ -159,4 +159,48 @@ class WolfAudioMixerTest {
         }
         return bytes
     }
+
+    /** Writes a mono 16-bit PCM WAV: loud everywhere except a silent stretch between [gapFrom] and [gapTo]. */
+    private fun wavWithGap(totalMs: Int, gapFromMs: Int, gapToMs: Int): File {
+        val sampleRate = 22_050
+        val samples = totalMs * sampleRate / 1000
+        val data = ByteArray(samples * 2)
+        for (i in 0 until samples) {
+            val ms = i * 1000 / sampleRate
+            val value = if (ms in gapFromMs until gapToMs) 0 else (6000 * kotlin.math.sin(i * 0.35)).toInt()
+            data[i * 2] = value.toByte()
+            data[i * 2 + 1] = (value shr 8).toByte()
+        }
+        val out = java.io.ByteArrayOutputStream()
+        fun ascii(v: String) = out.write(v.toByteArray(Charsets.US_ASCII))
+        fun int(v: Int) = out.write(java.nio.ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(v).array())
+        fun short(v: Int) = out.write(java.nio.ByteBuffer.allocate(2).order(java.nio.ByteOrder.LITTLE_ENDIAN).putShort(v.toShort()).array())
+        ascii("RIFF"); int(36 + data.size); ascii("WAVE"); ascii("fmt "); int(16)
+        short(1); short(1); int(sampleRate); int(sampleRate * 2); short(2); short(16)
+        ascii("data"); int(data.size); out.write(data)
+        val file = File.createTempFile("narration-gap", ".wav")
+        file.writeBytes(out.toByteArray())
+        return file
+    }
+
+    @Test
+    fun `the intentional silence sits in a gap between sentences, never on a word`() {
+        // 20 s of speech with a real pause between 6.0 s and 7.2 s, and a loud peak near 4 s.
+        val narration = wavWithGap(totalMs = 20_000, gapFromMs = 6_000, gapToMs = 7_200)
+        val peakUs = 4_000_000L
+        val gapUs = WolfAudioMixer.findSilenceGapUs(narration, peakUs, 20_000_000L)
+        assertTrue("a real gap must be found", gapUs != null)
+        assertTrue(
+            "the silence must start inside the gap, not on a word: ${gapUs!! / 1000} ms",
+            gapUs in 5_900_000L..7_200_000L
+        )
+    }
+
+    @Test
+    fun `no gap after the peak means no cut in the voice`() {
+        // Continuous speech: no window clears the gap threshold.
+        val narration = wavWithGap(totalMs = 20_000, gapFromMs = -1, gapToMs = -1)
+        val gapUs = WolfAudioMixer.findSilenceGapUs(narration, 4_000_000L, 20_000_000L)
+        assertTrue("continuous speech has no gap to sit in", gapUs == null)
+    }
 }
