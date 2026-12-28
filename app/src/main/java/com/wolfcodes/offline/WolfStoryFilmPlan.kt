@@ -150,6 +150,22 @@ internal object WolfStoryFilmPlan {
             frames = frames,
             locationId = locationId,
             textCues = textCues,
+            // R-10.28: a shot whose plan asks for it swings the wooden door leaf open, and the
+            // creak that belongs to that swing lands on the frame it starts moving.
+            doorAction = record.optString("doorAction", ""),
+            soundCues = if (WolfDoorAction.requested(record.optString("doorAction", ""))) {
+                listOf(
+                    WolfFilmAudioPlan.Cue(
+                        effect = "door-creak",
+                        startMs = WolfDoorAction.creakStartMs(
+                            WolfDoorAction.startFrame(frames),
+                            fps
+                        )
+                    )
+                )
+            } else {
+                emptyList()
+            },
             entityAsset = record.optString("entityAsset", ""),
             entityScale = record.optDouble("entityScale", 0.35).toFloat(),
             entityMotion = record.optString("entityMotion", "idle"),

@@ -57,6 +57,11 @@ internal object WolfFilamentShotExporter {
         val narrationFile: String = "",
         /** Item 9.10: which procedural effect starts where in this shot. */
         val soundCues: List<WolfFilmAudioPlan.Cue> = emptyList(),
+        /**
+         * A baked action the shot performs on its own props. "open" swings the wooden door leaf
+         * on its hinge (R-10.28); an empty string leaves everything still.
+         */
+        val doorAction: String = "",
         val durationMs: Int,
         val seed: Long,
         val aspectRatio: String = "9:16",
@@ -372,6 +377,7 @@ internal object WolfFilamentShotExporter {
                 entityPayload,
                 spec.entityScale,
                 spec.entityMotion,
+                spec.doorAction,
                 spec.entityLateralMetres,
                 spec.entityDepthMetres,
                 spec.cameraMovement,
