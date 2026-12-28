@@ -66,8 +66,29 @@ internal object WolfStoryFilmEngine {
         publishToDownloads: Boolean = false,
         onProgress: ((Int, String) -> Unit)? = null
     ): Result {
-        val plan = WolfStoryFilmPlan.read(context, planAsset)
+        val declared = WolfStoryFilmPlan.read(context, planAsset)
         dir.mkdirs()
+        // R-1.3: the voice is spoken before anything is rendered, because its measured length is
+        // what the scenes and the text cues are timed to. The first delivery timed the film from
+        // the plan and left twenty silent seconds after the TTS voice stopped (owner's review).
+        val recording = narration?.takeIf { it.isFile && it.length() > 0L }
+        val speech = if (recording != null || !speakWhenUnrecorded) {
+            null
+        } else {
+            speakScript(context, dir, declared, onProgress)
+        }
+        val spoken = speech?.takeIf { it.ok }?.file
+        val voice = recording ?: spoken
+        val narrationMs = voice?.let { readDurationMs(it) } ?: 0L
+        val plan = if (narrationMs > 0L) declared.timedTo(narrationMs) else declared
+        if (narrationMs > 0L) {
+            android.util.Log.i(
+                "WolfStoryFilmEngine",
+                "R-1.3: narration ${narrationMs} ms, film re-timed from " +
+                    "${declared.totalFrames} to ${plan.totalFrames} frames, scenes " +
+                    plan.segments.joinToString(",") { it.frames.toString() }
+            )
+        }
         val total = plan.segments.size
         val segmentFiles = mutableListOf<File>()
         plan.segments.forEachIndexed { position, segment ->
@@ -103,14 +124,6 @@ internal object WolfStoryFilmEngine {
             }
             segmentFiles += target
         }
-        val recording = narration?.takeIf { it.isFile && it.length() > 0L }
-        val speech = if (recording != null || !speakWhenUnrecorded) {
-            null
-        } else {
-            speakScript(context, dir, plan, onProgress)
-        }
-        val spoken = speech?.takeIf { it.ok }?.file
-        val voice = recording ?: spoken
         val narrationSource = when {
             recording != null -> NARRATION_RECORDING
             spoken != null -> NARRATION_TTS
@@ -173,6 +186,20 @@ internal object WolfStoryFilmEngine {
             )
         }
         return result
+    }
+
+    /** The narration's own length, in milliseconds, as the device measures the file it will mux. */
+    private fun readDurationMs(file: File): Long {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: 0L
+        } catch (_: Exception) {
+            0L
+        } finally {
+            runCatching { retriever.release() }
+        }
     }
 
     /** A segment counts as done when the file opens and reports the plan's frame count. */

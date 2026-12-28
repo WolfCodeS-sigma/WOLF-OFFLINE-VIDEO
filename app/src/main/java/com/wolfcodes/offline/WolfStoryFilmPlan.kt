@@ -42,6 +42,32 @@ internal object WolfStoryFilmPlan {
         val storyParagraphs: List<String> = emptyList()
     ) {
         val durationSeconds: Int get() = if (fps > 0) totalFrames / fps else 0
+
+        /**
+         * The same plan, re-timed to the narration that will actually be muxed (R-1.3).
+         *
+         * The scene lengths and every text cue's frames follow the measured voice, so the picture
+         * and the words end where the narration ends instead of running on in silence.
+         */
+        fun timedTo(narrationMs: Long): Plan {
+            if (narrationMs <= 0L || fps <= 0 || segments.isEmpty()) return this
+            val target = WolfFilmTiming.targetFrames(narrationMs, fps)
+            val scaled = WolfFilmTiming.scaleFrames(segments.map { it.frames }, target, fps)
+            val retimed = segments.mapIndexed { index, segment ->
+                val frames = scaled[index]
+                segment.copy(
+                    frames = frames,
+                    spec = segment.spec.copy(
+                        frames = frames,
+                        durationMs = frames * 1000 / fps,
+                        textCues = WolfFilmTiming.rescaleCues(
+                            segment.spec.textCues, segment.frames, frames
+                        )
+                    )
+                )
+            }
+            return copy(totalFrames = retimed.sumOf { it.frames }, segments = retimed)
+        }
     }
 
     fun read(context: Context, planAsset: String = DEFAULT_PLAN_ASSET): Plan {

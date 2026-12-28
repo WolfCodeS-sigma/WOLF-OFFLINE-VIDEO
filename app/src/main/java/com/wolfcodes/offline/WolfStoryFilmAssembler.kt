@@ -30,6 +30,8 @@ import kotlin.math.roundToInt
  */
 internal object WolfStoryFilmAssembler {
 
+    private const val TAG = "WolfStoryFilmAssembler"
+
     data class Result(
         val film: File,
         val frames: Long,
@@ -65,10 +67,27 @@ internal object WolfStoryFilmAssembler {
 
         onProgress?.invoke("تجميع الفيلم")
         if (output.exists()) output.delete()
+        // R-1.3: the picture ends where the voice ends. The segments are rendered at the plan's
+        // own lengths, so a narration shorter than the plan used to leave the film running in
+        // silence after the last word (owner's review, 28/12: twenty seconds). The join stops at
+        // the frame the narration's own length reaches.
+        val narrationMs = narration?.takeIf { it.isFile }?.let { readDurationMs(it) } ?: 0L
+        val limitFrames = if (narrationMs > 0L) {
+            minOf(plan.totalFrames.toLong(), WolfFilmTiming.targetFrames(narrationMs, fps).toLong())
+        } else {
+            plan.totalFrames.toLong()
+        }
+        if (narrationMs > 0L) {
+            android.util.Log.i(
+                TAG,
+                "R-1.3: narration ${narrationMs} ms, film cut at $limitFrames of " +
+                    "${plan.totalFrames} frames"
+            )
+        }
         val writtenFrames = if (mixedAudio == null) {
             joinVideoOnly(dir, segmentFiles, fps, plan.totalFrames, output)
         } else {
-            joinWithAudio(segmentFiles, mixedAudio, fps, output)
+            joinWithAudio(segmentFiles, mixedAudio, fps, output, limitFrames)
         }
 
         val retriever = MediaMetadataRetriever()
@@ -84,6 +103,7 @@ internal object WolfStoryFilmAssembler {
         report.writeText(
             "segments: ${segmentFiles.size}\n" +
                 "frames: $writtenFrames\n" +
+                "narration: ${narrationMs}ms, limit: $limitFrames frames\n" +
                 "expected frames: ${plan.totalFrames}\n" +
                 "duration: ${durationMs}ms\n" +
                 "fps: $fps\n" +
@@ -108,6 +128,20 @@ internal object WolfStoryFilmAssembler {
             teaserMillis = pack.second,
             subjectCentreX = pack.third
         )
+    }
+
+    /** The narration's own length, in milliseconds, as the device measures the file it muxes. */
+    private fun readDurationMs(file: File): Long {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull() ?: 0L
+        } catch (_: Exception) {
+            0L
+        } finally {
+            runCatching { retriever.release() }
+        }
     }
 
     /**
@@ -173,7 +207,8 @@ internal object WolfStoryFilmAssembler {
         segmentFiles: List<File>,
         mixedAudio: File,
         fps: Int,
-        output: File
+        output: File,
+        limitFrames: Long = Long.MAX_VALUE
     ): Long {
         val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         val buffer = ByteBuffer.allocateDirect(2 * 1024 * 1024)
@@ -196,13 +231,15 @@ internal object WolfStoryFilmAssembler {
             muxer.start()
 
             var startUs = 0L
-            for (file in segmentFiles) {
+            segments@ for (file in segmentFiles) {
+                if (writtenFrames >= limitFrames) break@segments
                 val extractor = MediaExtractor()
                 extractor.setDataSource(file.absolutePath)
                 val track = firstTrack(extractor, "video/") ?: error("${file.name} مفيهوش مسار فيديو")
                 extractor.selectTrack(track)
                 var lastUs = startUs
                 while (true) {
+                    if (writtenFrames >= limitFrames) break
                     buffer.clear()
                     val size = extractor.readSampleData(buffer, 0)
                     if (size < 0) break
@@ -223,6 +260,7 @@ internal object WolfStoryFilmAssembler {
                 // never repeats or drops a frame.
                 startUs = lastUs + 1_000_000L / fps
                 extractor.release()
+                if (writtenFrames >= limitFrames) break@segments
             }
 
             var audioSamples = 0L
