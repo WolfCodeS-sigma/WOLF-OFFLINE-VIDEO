@@ -59,8 +59,12 @@ object WolfPublishPack {
     }
 
     /** The band the film burns its subtitle line into, as fractions of the frame height. */
-    const val SUBTITLE_BAND_TOP_FRACTION = 0.72f
-    const val SUBTITLE_BAND_BOTTOM_FRACTION = 0.85f
+    // The cover's subtitle band is the film's band, read from the typography engine so the two
+    // cannot drift: a bigger line and a wider bottom margin (28/12 review) land in both.
+    const val SUBTITLE_BAND_TOP_FRACTION =
+        WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION
+    const val SUBTITLE_BAND_BOTTOM_FRACTION =
+        WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
 
     /** Luma a burned-in glyph reaches; the band's own floor is far below it. */
     private const val TEXT_LUMA = 170.0

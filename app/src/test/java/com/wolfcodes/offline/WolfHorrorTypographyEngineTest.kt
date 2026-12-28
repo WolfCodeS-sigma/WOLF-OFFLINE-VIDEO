@@ -57,13 +57,15 @@ class WolfHorrorTypographyEngineTest {
     )
 
     @Test
-    fun theBandKeepsTheBottomFifteenPercentClear() {
-        // Mostafa, 20/12 (item 21): the line must sit above the bottom 15% of the frame so a
-        // platform's own captions never cover it.
+    fun theBandKeepsTheBottomTwentyPercentClear() {
+        // Mostafa, 20/12 (item 21) asked for at least 15% of the frame clear under the line;
+        // his review of the first delivery (28/12) asked for a wider margin on a phone, so the
+        // band's bottom edge is now 0.80 and the margin is 20%.
         val bottomMargin = 1.0f - WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
-        // 1.0f - 0.85f is 0.14999998f in binary floating point, so the 15% floor is asserted
-        // with a float epsilon; the rule itself is exactly 0.85 and did not change.
-        assertTrue(bottomMargin >= 0.15f - 1e-6f)
+        // The floor is the 15% Mostafa asked for on 20/12; the band sits at 20% now, so this is
+        // a floor and not an equality, and a later tightening stays legal.
+        assertTrue("bottom margin is $bottomMargin", bottomMargin >= 0.15f - 1e-6f)
+        assertTrue("the band sits at the 20% the review asked for", bottomMargin >= 0.20f - 1e-6f)
         assertTrue(
             WolfHorrorTypographyEngine.SUBTITLE_BAND_TOP_FRACTION <
                 WolfHorrorTypographyEngine.SUBTITLE_BAND_BOTTOM_FRACTION
@@ -73,9 +75,10 @@ class WolfHorrorTypographyEngineTest {
 
     @Test
     fun aFigureReachingIntoTheBandIsReportedAsAnOverlap() {
-        // The band now starts at 0.736, so a figure framed to 0.70 of the frame leaves it
-        // clear and anything from 0.80 down through the band is an overlap.
-        assertTrue(!WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.70f))
+        // The band now starts at 0.664 (0.80 - 2.2 x 0.062), so a figure framed to 0.60 of the
+        // frame leaves it clear and anything from 0.70 down through the band is an overlap.
+        assertTrue(!WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.60f))
+        assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.70f))
         assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.80f))
         assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(0.90f))
         assertTrue(WolfHorrorTypographyEngine.subtitleOverlapsSubject(1.0f))
@@ -88,10 +91,11 @@ class WolfHorrorTypographyEngineTest {
             WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
             WolfHorrorTypographyEngine.placementFor(null)
         )
-        // A subject that clears the band leaves the line where it is.
+        // A subject that clears the band leaves the line where it is. The band's top edge is
+        // 0.664 now (0.80 - 2.2 x 0.062), so a figure framed to 0.60 clears it.
         assertEquals(
             WolfHorrorTypographyEngine.Placement.SUBTITLE_BOTTOM,
-            WolfHorrorTypographyEngine.placementFor(floatArrayOf(0.10f, 0.70f, 0.60f, 0.80f))
+            WolfHorrorTypographyEngine.placementFor(floatArrayOf(0.10f, 0.60f, 0.60f, 0.80f))
         )
         // A subject standing on the right of the band pushes the line to the left.
         assertEquals(

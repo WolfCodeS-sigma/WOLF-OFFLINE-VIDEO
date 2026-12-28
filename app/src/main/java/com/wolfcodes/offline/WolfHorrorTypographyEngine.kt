@@ -31,14 +31,21 @@ object WolfHorrorTypographyEngine {
      * solved sideways: a line whose subject reaches into the band is moved to the free side of
      * the frame instead of being drawn over it (see [placementFor]).
      */
-    const val SUBTITLE_SAFE_BOTTOM_FRACTION = 0.85f
-    /** One line is 2.2 text sizes tall, and a text size is 5.2% of the height. */
-    const val SUBTITLE_LINE_HEIGHT_FRACTION = 0.114f
+    const val SUBTITLE_SAFE_BOTTOM_FRACTION = 0.80f
+    /**
+     * The line's text size, as a fraction of the frame height.
+     *
+     * 5.2 % was too small on a phone: the owner's review of the first delivery (28/12) asked for a
+     * bigger line, and a 1080-high frame puts 6.2 % at 67 px instead of 56 px.
+     */
+    const val SUBTITLE_TEXT_SIZE_FRACTION = 0.062f
+    /** One line is 2.2 text sizes tall, and the text size is [SUBTITLE_TEXT_SIZE_FRACTION]. */
+    const val SUBTITLE_LINE_HEIGHT_FRACTION = 2.2f * SUBTITLE_TEXT_SIZE_FRACTION
     const val SUBTITLE_BAND_TOP_FRACTION = SUBTITLE_SAFE_BOTTOM_FRACTION - SUBTITLE_LINE_HEIGHT_FRACTION
     const val SUBTITLE_BAND_BOTTOM_FRACTION = SUBTITLE_SAFE_BOTTOM_FRACTION
 
     /** Horizontal margin of the subtitle band, as a fraction of the frame width. */
-    const val SUBTITLE_SIDE_MARGIN_FRACTION = 0.07f
+    const val SUBTITLE_SIDE_MARGIN_FRACTION = 0.055f
 
     /** How many lines the band holds. A longer line is shrunk, never trimmed. */
     const val SUBTITLE_MAX_LINES = 2
