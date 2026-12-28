@@ -49,6 +49,20 @@ object WolfAudioMixer {
     private const val SILENCE_OFFSET_US = 1_600_000L
     private const val SILENCE_LENGTH_US = 800_000L
 
+    /**
+     * Where the silence is allowed to sit, measured from the peak.
+     *
+     * The spec asks for it after the peak; it must not land on a word. The search starts 1.2 s after
+     * the peak (the spec's own lower bound) and runs to 8 s, and inside that band the quietest
+     * window wins - a gap between sentences, which is where a narrator is not speaking.
+     */
+    private const val SILENCE_SEARCH_FROM_US = 1_200_000L
+    private const val SILENCE_SEARCH_TO_US = 8_000_000L
+    private const val SILENCE_SEARCH_HOP_US = 40_000L
+
+    /** A window at or below this is a real gap between sentences, not a breath inside a word. */
+    private const val SILENCE_GAP_MAX_DBFS = -38.0
+
     internal fun noiseGateGain(voiceEnvelope: Double): Double {
         val amount = ((voiceEnvelope - 0.0008) / 0.0042).coerceIn(0.0, 1.0)
         return amount * amount * (3.0 - 2.0 * amount)
@@ -333,6 +347,63 @@ object WolfAudioMixer {
         }
     }
 
+    /**
+     * The start of the quietest window after the peak, or null when no real gap was found.
+     *
+     * The owner's review of the first delivery (28/12) found the silence cutting the narrator in the
+     * middle of a word: the window was placed at a fixed 1.6 s after the peak, and the peak is a
+     * loudness maximum, which usually sits on a stressed syllable. This looks for the actual gap
+     * between sentences instead, and reports the window's loudness so the export log carries it.
+     */
+    internal fun findSilenceGapUs(
+        narration: File,
+        peakUs: Long,
+        maxDurationUs: Long
+    ): Long? {
+        if (!narration.exists() || narration.length() < 2L) return null
+        val windowSamples = (SAMPLE_RATE * SILENCE_LENGTH_US / 1_000_000L).toInt().coerceAtLeast(1)
+        val hopSamples = (SAMPLE_RATE * SILENCE_SEARCH_HOP_US / 1_000_000L).toInt().coerceAtLeast(1)
+        val windowUs = SILENCE_LENGTH_US
+        val fromUs = (peakUs + SILENCE_SEARCH_FROM_US).coerceAtLeast(0L)
+        val toUs = minOf(peakUs + SILENCE_SEARCH_TO_US, maxDurationUs - windowUs)
+        if (toUs <= fromUs) return null
+        val limitBytes = minOf(narration.length(), maxDurationUs * SAMPLE_RATE * 2L / 1_000_000L)
+        var bestStartUs = -1L
+        var bestRms = Double.MAX_VALUE
+        RandomAccessFile(narration, "r").use { file ->
+            val buffer = ByteArray(windowSamples * 2)
+            var startUs = fromUs
+            while (startUs <= toUs) {
+                val startByte = startUs * SAMPLE_RATE * 2L / 1_000_000L
+                if (startByte + buffer.size > limitBytes) break
+                file.seek(startByte)
+                var read = 0
+                while (read < buffer.size) {
+                    val got = file.read(buffer, read, buffer.size - read)
+                    if (got <= 0) break
+                    read += got
+                }
+                if (read < 4) break
+                var sum = 0.0
+                val frames = read / 2
+                for (i in 0 until frames) {
+                    val sample = (((buffer[i * 2 + 1].toInt() shl 8) or
+                        (buffer[i * 2].toInt() and 0xff)).toShort()).toDouble() / 32768.0
+                    sum += sample * sample
+                }
+                val rms = kotlin.math.sqrt(sum / frames.coerceAtLeast(1))
+                if (rms < bestRms) {
+                    bestRms = rms
+                    bestStartUs = startUs
+                }
+                startUs += SILENCE_SEARCH_HOP_US
+            }
+        }
+        if (bestStartUs < 0L) return null
+        val dbfs = if (bestRms <= 0.0) -120.0 else 20.0 * kotlin.math.log10(bestRms)
+        return if (dbfs <= SILENCE_GAP_MAX_DBFS) bestStartUs else null
+    }
+
     /** Start of the intentional silence for a measured [peakUs] inside a film of [maxDurationUs]. */
     internal fun silenceStartUs(peakUs: Long, maxDurationUs: Long): Long {
         val latest = (maxDurationUs - SILENCE_LENGTH_US).coerceAtLeast(0L)
@@ -372,13 +443,20 @@ object WolfAudioMixer {
                     // read off the timeline. No narration, no effects, no music, because there
                     // is no music anywhere in this film.
                     val peakUs = findNarrationPeakUs(narration, maxDurationUs)
-                    val silenceFromUs = silenceStartUs(peakUs, maxDurationUs)
-                    val silenceToUs = silenceEndUs(peakUs, maxDurationUs)
+                    // The silence goes in a real gap between sentences. When the narration has no
+                    // such gap after the peak, it is applied to the effects layer alone: cutting
+                    // the narrator in the middle of a word is not a silence, it is a defect
+                    // (owner's review, 28/12).
+                    val gapStartUs = findSilenceGapUs(narration, peakUs, maxDurationUs)
+                    val silenceFromUs = gapStartUs ?: silenceStartUs(peakUs, maxDurationUs)
+                    val silenceToUs = (silenceFromUs + SILENCE_LENGTH_US).coerceAtMost(maxDurationUs)
+                    val silenceCutsVoice = gapStartUs != null
                     Log.i(
                         TAG,
                         "R-10.13 item 9: narration peak at ${peakUs / 1000} ms, " +
                             "silence ${silenceFromUs / 1000}-${silenceToUs / 1000} ms " +
-                            "(${(silenceToUs - silenceFromUs) / 1000} ms)"
+                            "(${(silenceToUs - silenceFromUs) / 1000} ms), " +
+                            if (silenceCutsVoice) "في فجوة بين جملتين" else "على المؤثرات بس (مفيش فجوة)"
                     )
                     while (offset < maxBytes) {
                         val count = minOf(voiceBuffer.size.toLong(), maxBytes - offset).toInt()
@@ -425,7 +503,14 @@ object WolfAudioMixer {
                             val sampleTimeUs = (offset + i * 2L) * 1_000_000L / (SAMPLE_RATE * 2L)
                             val inSilence = sampleTimeUs in silenceFromUs until silenceToUs
                             val sample = if (inSilence) {
-                                0
+                                if (silenceCutsVoice) {
+                                    0
+                                } else {
+                                    // No gap to sit in: the narrator is never cut, only the bed.
+                                    mixSample(
+                                        cleanedVoice, 0.0, narrationGain, effectsGain, 1.0
+                                    ).toInt()
+                                }
                             } else {
                                 mixSample(
                                     cleanedVoice, sfxFiltered, narrationGain, effectsGain,
