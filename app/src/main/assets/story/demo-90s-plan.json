@@ -28,8 +28,7 @@
       "scene": 2,
       "frames": 540,
       "characterAsset": "character/mpfb-human-mixamo.glb",
-      "environmentFamily": "forest",
-      "locationReason": "الغابة اللي بعد المغرب: خلفية CC0 مسجّلة",
+      "locationReason": "الطريق الريفي اللي بعد المغرب: مكان من كتالوج الـ٥٥ مكان (R-3.33) بدل الغابة المبنية",
       "cameraMovement": "TRUCK_LATERAL",
       "warmth": 0.5,
       "entityAsset": "",
@@ -37,7 +36,8 @@
       "floorReflective": false,
       "foregroundElement": false,
       "surveillanceFrame": false,
-      "diegeticDocument": false
+      "diegeticDocument": false,
+      "locationId": "place-31"
     },
     {
       "index": 3,
