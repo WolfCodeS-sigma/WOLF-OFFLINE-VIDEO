@@ -78,7 +78,7 @@ class WolfTextOverlay(
     private fun rasterise(cue: WolfHorrorTypographyEngine.Cue, visibleText: String): Bitmap {
         val key = "${cue.placement}|$visibleText"
         cache[key]?.let { return it }
-        val textSize = height * 0.052f
+        val textSize = height * WolfHorrorTypographyEngine.SUBTITLE_TEXT_SIZE_FRACTION
         paint.textSize = textSize
         val available = width - 2 * marginX(cue.placement)
         // A line that still does not fit is shrunk rather than clipped: the text is the
