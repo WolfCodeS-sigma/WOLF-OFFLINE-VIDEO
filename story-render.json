@@ -1,0 +1,5 @@
+{
+  "segments": [1, 2, 3, 4],
+  "plan": "story/demo-90s-plan.json",
+  "note": "v11: the whole 90-second film after the open-place, cave, caption and character fixes, assembled with the 90-minute join timeout."
+}
