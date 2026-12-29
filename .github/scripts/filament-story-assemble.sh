@@ -43,7 +43,10 @@ adb logcat -c || true
 adb logcat -v threadtime > "${EVIDENCE}/logcat-assembly.txt" 2>/dev/null &
 LOGCAT_PID=$!
 
-timeout --signal=KILL 2400 gradle --no-daemon :app:connectedDebugAndroidTest \
+# 40 minutes was not enough: run 52528188368's assembly was killed at 2400 s with 1719 of
+# 2160 frames written (AssertionError: expected 2160 but was 1719), so the join of a 90-second
+# film - 2160 frames through MediaMuxer on the emulator - needs about 50 minutes and gets 90.
+timeout --signal=KILL 5400 gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest \
   -Pandroid.testInstrumentationRunnerArguments.plan=plan.json || STATUS=$?
 echo "assembly test exit status: ${STATUS}"
@@ -52,7 +55,8 @@ echo "assembly test exit status: ${STATUS}"
 # with the same script and the same dictionary - so the owner compares the voice and nothing else.
 if [ "${WANTS_NARRATION}" = "yes" ]; then
   TTS_STATUS=0
-  timeout --signal=KILL 2400 gradle --no-daemon :app:connectedDebugAndroidTest \
+  # The TTS version is a second full join of the same film, so it gets the same 90 minutes.
+  timeout --signal=KILL 5400 gradle --no-daemon :app:connectedDebugAndroidTest \
     -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest#theSameFilmIsSpokenByTheDevice \
     -Pandroid.testInstrumentationRunnerArguments.plan=plan.json \
     -Pandroid.testInstrumentationRunnerArguments.tts=yes || TTS_STATUS=$?

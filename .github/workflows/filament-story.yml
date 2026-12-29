@@ -192,7 +192,8 @@ jobs:
     name: Assemble the film on the device
     needs: [prepare, render-segment]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Two joins of 2160 frames at up to 90 minutes each, plus the emulator's boot.
+    timeout-minutes: 240
     env:
       WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
     steps:
