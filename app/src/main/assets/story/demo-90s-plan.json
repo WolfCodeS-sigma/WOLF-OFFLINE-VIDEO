@@ -38,7 +38,8 @@
       "foregroundElement": false,
       "surveillanceFrame": false,
       "diegeticDocument": false,
-      "locationId": "place-31"
+      "locationId": "place-31",
+      "shotSize": "CLOSE"
     },
     {
       "index": 3,
