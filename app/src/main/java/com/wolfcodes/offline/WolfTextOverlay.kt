@@ -74,6 +74,9 @@ class WolfTextOverlay(
         blend(rgba, bitmap, originX, originY, alpha)
     }
 
+    /** One drip every this many pixels across the line: sparse enough to leave the words alone. */
+    private val DRIP_COLUMN_STEP = 9
+
     /** Draws a line into a transparent bitmap at the frame's width. */
     private fun rasterise(cue: WolfHorrorTypographyEngine.Cue, visibleText: String): Bitmap {
         val key = "${cue.placement}|$visibleText"
@@ -105,6 +108,23 @@ class WolfTextOverlay(
             Shader.TileMode.CLAMP
         )
         paint.shader = ink
+        // The drips are drawn UNDER the glyphs, not over them: the first delivery's review frames
+        // showed the line as a red smear because a drip every three pixels ran through the words.
+        // Fewer of them, thinner, shorter, and behind the text.
+        val dripPaint = Paint(paint).apply {
+            strokeWidth = 1.2f
+            alpha = 200
+        }
+        val baselineForDrips = paint.textSize * 1.4f
+        for (column in 0 until bitmapWidth step DRIP_COLUMN_STEP) {
+            val length = WolfTensionTextStyle.dripLength(visibleText, column)
+            if (length == 0) continue
+            canvas.drawLine(
+                column.toFloat(), baselineForDrips,
+                column.toFloat(), baselineForDrips + length, dripPaint
+            )
+        }
+        paint.shader = ink
         if (isSubtitle(cue.placement)) {
             paint.textAlign = Paint.Align.CENTER
             canvas.drawText(
@@ -116,16 +136,6 @@ class WolfTextOverlay(
             paint.textAlign = Paint.Align.LEFT
         } else {
             canvas.drawText(visibleText, marginX(cue.placement).toFloat(), paint.textSize * 1.4f, paint)
-        }
-        // The drips go on before the paint's shader is cleared, so they carry the same ink.
-        val dripPaint = Paint(paint).apply { strokeWidth = 2f }
-        for (column in 0 until bitmapWidth step 3) {
-            val length = WolfTensionTextStyle.dripLength(visibleText, column)
-            if (length == 0) continue
-            val baseline = paint.textSize * 1.4f
-            canvas.drawLine(
-                column.toFloat(), baseline, column.toFloat(), baseline + length, dripPaint
-            )
         }
         paint.shader = null
         erode(bitmap, visibleText)
