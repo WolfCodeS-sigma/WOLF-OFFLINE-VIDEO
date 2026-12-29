@@ -518,6 +518,8 @@ internal class WolfFilamentShotRenderer(
     private var doorHingeX: Float = 0f
     private var doorHingeZ: Float = 0f
     private var doorActionFrames: Int = 0
+    /** The frame rate of the shot being rendered, so the shake and the door run on the clock. */
+    private var shotFps: Int = 24
     private val lights = mutableListOf<Int>()
     private val keyBandEntities = IntArray(KEY_LEVELS.size)
     private var activeKeyBand: Int = -1
@@ -698,7 +700,45 @@ internal class WolfFilamentShotRenderer(
         )
         Log.i(
             TAG,
-            "stage: fog off (measuring the figure's climb without it); catalog=${place.fogDensity}"
+            "stage: fog on (cold veil, density ${WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.35f}); " +
+                "catalog=${place.fogDensity}"
+        )
+        // R-21.6: the rest of the cinema stack. These are the four post effects that separate a
+        // rendered room from a photographed one, and each is set from a number rather than left
+        // on its default: ACES tone mapping for the highlight roll-off, screen-space ambient
+        // occlusion so corners and the door frame take a contact shadow, a low bloom so the one
+        // warm strip bleeds a little, and a vignette that pulls the eye to the middle.
+        view.setToneMapping(View.ToneMapping.ACES)
+        view.setAmbientOcclusionOptions(
+            View.AmbientOcclusionOptions().apply {
+                enabled = true
+                radius = 0.45f
+                power = 1.8f
+                bias = 0.02f
+                quality = View.QualityLevel.HIGH
+            }
+        )
+        view.setBloomOptions(
+            View.BloomOptions().apply {
+                enabled = true
+                // Low on purpose: the film's brightest thing is a cold window and one warm strip.
+                // A strong bloom on either reads as a video effect, not as light in air.
+                strength = 0.06f
+                threshold = true
+            }
+        )
+        view.setVignetteOptions(
+            View.VignetteOptions().apply {
+                enabled = true
+                midPoint = 0.55f
+                roundness = 0.45f
+                feather = 0.35f
+                color = floatArrayOf(0f, 0f, 0f, 1f)
+            }
+        )
+        Log.i(
+            TAG,
+            "stage: cinema stack on - ACES, SSAO (radius 0.45, power 1.8), bloom 0.06, vignette 0.55"
         )
         // The lens is the place's, not a constant: a room too small to stand back in gets a
         // wider lens instead of a cropped figure, and every room deep enough keeps the
@@ -908,6 +948,7 @@ internal class WolfFilamentShotRenderer(
         // The shot's clock decides where the figure is; the clip only decides what its body is
         // doing. Seconds, not frames, so the travel is the same at any frame rate.
         val seconds = frameIndex.toDouble() / fps.toDouble()
+        shotFps = fps
         // The walk stops short of the entity. Before this the figure walked straight past the
         // wolf and out of the other side of the frame, which is exactly the note Mostafa
         // gave on the frames. The staging rule is now in the geometry: the figure's path ends
@@ -2875,9 +2916,12 @@ internal class WolfFilamentShotRenderer(
         // drift is a few centimetres of parallax on top of the solved move, keyed to progress,
         // so the lens is never at rest on any frame of the shot.
         val drift = WolfShotMotion.cameraDrift(progress)
+        // R-21.6: the handheld micro-shake, a few millimetres of drift on two slow rates. It is
+        // a function of the frame, so a re-render puts the camera in the same place.
+        val shake = WolfHandheldShake.offsetMetres(frameIndex, shotFps)
         camera.lookAt(
-            solved.eyeX + drift[0],
-            solved.eyeY + drift[1],
+            solved.eyeX + drift[0] + shake[0],
+            solved.eyeY + drift[1] + shake[1],
             solved.eyeZ + drift[2],
             solved.lookAtX,
             solved.lookAtY,
