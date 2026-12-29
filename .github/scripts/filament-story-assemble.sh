@@ -50,6 +50,19 @@ timeout --signal=KILL 9000 gradle --no-daemon :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest \
   -Pandroid.testInstrumentationRunnerArguments.plan=plan.json || STATUS=$?
 echo "assembly test exit status: ${STATUS}"
+# What the assembler itself said, straight into the job log. The numbers that decide whether a
+# join is short are in the app's own log, and until now they only existed inside the device's
+# logcat, which never reached the job when the assembly failed (runs 52528188368 and 52593547568).
+echo "--- assembler log ---"
+grep -a -E "R-1.3|WolfStoryFilmAssembler|assembled|MediaMuxer|frames" "${EVIDENCE}/logcat-assembly.txt" 2>/dev/null | tail -25 || true
+echo "--- the film as the app wrote it ---"
+timeout 60 adb shell ls -la "${EXT}" 2>/dev/null | grep -E "mp4|report|txt" || true
+timeout 300 adb pull "${EXT}/${OUTPUT_NAME}" "${EVIDENCE}/${OUTPUT_NAME}" || true
+timeout 120 adb pull "${EXT}/assembly-report.txt" "${EVIDENCE}/assembly-report.txt" || true
+if [ -f "${EVIDENCE}/assembly-report.txt" ]; then
+  echo "--- assembly report ---"
+  cat "${EVIDENCE}/assembly-report.txt"
+fi
 
 # R-10.10: the second version of the same film - spoken by the device instead of the recording,
 # with the same script and the same dictionary - so the owner compares the voice and nothing else.
