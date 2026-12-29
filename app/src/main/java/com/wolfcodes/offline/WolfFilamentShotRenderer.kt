@@ -495,17 +495,13 @@ internal class WolfFilamentShotRenderer(
     private val characterMaterial: Material = Material.Builder()
         .payload(characterMaterialBuffer, characterMaterialPayload.size)
         .build(engine)
-    // The material instance every character primitive renders with. The skin values live
-    // here, not in the per-primitive block further down: that block wrote to the gltfio
-    // instance it had just replaced, so its values never reached the screen and the skin
-    // kept the (0.52, 0.36, 0.29) at roughness 0.6 set here - a glossy tan whose broad
-    // specular read as a white sheen over the hue. Deeper albedo, full roughness.
-    private val characterMaterialInstance: MaterialInstance =
-        material.createInstance().apply {
-            setParameter("baseColor", 0.40f, 0.24f, 0.16f, 1.0f)
-            setParameter("roughness", 0.95f)
-            setParameter("metallic", 0.0f)
-        }
+    // R-4.3: the figure's parts are graded in the GLB, not at runtime.
+    //
+    // This used to hold a `characterMaterialInstance` built from the ROOM's material with skin
+    // values on it. Nothing ever read it: swapping an instance onto a glTF primitive with
+    // setMaterialInstanceAt is what corrupted the renderable store and crashed frame zero, so the
+    // figure has been drawn by its own baked materials since. A dead instance built from the
+    // wrong material is a trap for the next reader, so it is gone.
     // The figure's parts are graded in the GLB, not here. Its three materials carry the
     // recipe as data: the skin material's baseColorFactor is (0.30, 0.20, 0.155), the brows
     // and the body's baseColorTexture are multiplied down by their own baseColorFactor (see
