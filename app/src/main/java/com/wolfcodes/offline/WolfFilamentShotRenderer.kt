@@ -548,6 +548,19 @@ internal class WolfFilamentShotRenderer(
     private var rimLightEntity: Int = 0
     private var moonlightEntity: Int = 0
     private var currentKeyLux: Float = 0f
+    /**
+     * How much the character asset is scaled to reach the height the framing was solved for.
+     *
+     * [WolfPlaceFraming.FIGURE_HEIGHT] is 1.666 m and the shipped asset measures 1.115 m
+     * (`WolfCharacterMaterialTest` reads that number out of the GLB), so the figure is drawn
+     * 1.49x its own size. Nothing else changes: the feet stay on the floor because the scale
+     * multiplies the root's basis, not its translation.
+     */
+    private val CHARACTER_ASSET_HEIGHT_METRES: Float = 1.115f
+
+    private val CHARACTER_SCALE: Float =
+        (WolfPlaceFraming.FIGURE_HEIGHT / CHARACTER_ASSET_HEIGHT_METRES).toFloat()
+
     private var characterRoot: Int = 0
     private var entityAsset: com.google.android.filament.gltfio.FilamentAsset? = null
     private var entityAnimator: com.google.android.filament.gltfio.Animator? = null
@@ -2906,10 +2919,21 @@ internal class WolfFilamentShotRenderer(
         val yaw = idle[2]
         val cos = kotlin.math.cos(yaw)
         val sin = kotlin.math.sin(yaw)
+        // The figure is drawn at the height the framing was solved for.
+        //
+        // Every number in WolfPlaceFraming - FIGURE_HEIGHT, EYE_HEIGHT, the push-in distance,
+        // the lens - was solved for a 1.666 m person, but the asset in the tree measures
+        // 1.115 m from its own POSITION accessor (WolfCharacterMaterialTest holds that number).
+        // The frames of run 52485842874 therefore show a man about half the height of the
+        // 2.05 m door beside him, and the gate's projected bounds report 0.42 of the frame
+        // where the design says 0.627. Scaling the root closes the gap without touching the
+        // asset, and the scale rides in the recorded matrix, so the gate measures the same
+        // figure the frame shows.
+        val scale = CHARACTER_SCALE
         val matrix = floatArrayOf(
-            -sin, 0f, -cos, 0f,
-            0f, 1f, 0f, 0f,
-            cos, 0f, -sin, 0f,
+            -sin * scale, 0f, -cos * scale, 0f,
+            0f, scale, 0f, 0f,
+            cos * scale, 0f, -sin * scale, 0f,
             (figureX + idle[1]).toFloat(), idle[0], framing.figureZ.toFloat(), 1f
         )
         engine.transformManager.setTransform(root, matrix)
