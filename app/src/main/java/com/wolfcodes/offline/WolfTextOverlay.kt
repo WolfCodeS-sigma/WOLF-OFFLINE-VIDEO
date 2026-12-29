@@ -99,7 +99,7 @@ class WolfTextOverlay(
         // already dark, and the bright end of the ramp was drawn over empty frame. That is why
         // the frames of run 52485842874 showed a line barely brighter than the wall.
         val centre = bitmapWidth / 2f
-        val drawnWidth = paint.measureText(visibleText).coerceAtMost(available)
+        val drawnWidth = paint.measureText(visibleText).coerceAtMost(available.toFloat())
         val textLeft = if (isSubtitle(cue.placement)) centre - drawnWidth / 2f else marginX(cue.placement).toFloat()
         val textRight = textLeft + drawnWidth
         val ink = LinearGradient(
