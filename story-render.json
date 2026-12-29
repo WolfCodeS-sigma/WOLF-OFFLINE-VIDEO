@@ -1,0 +1,5 @@
+{
+  "segments": [1, 2, 3, 4],
+  "plan": "story/demo-90s-plan.json",
+  "note": "ديمو ٩٠ ث v7: إصلاحات ٢٨/١٢ + خامات Poly Haven PBR + حزمة السينما (ACES/SSAO/Bloom/Vignette/ضباب/اهتزاز يد) + ضلفة الباب كأصل GLB بحركة مخبوزة + الكاميرا بتحترم shotSize."
+}
