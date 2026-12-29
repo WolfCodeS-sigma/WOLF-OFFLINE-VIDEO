@@ -129,6 +129,8 @@ internal object WolfFilamentShotExporter {
     )
 
     private const val MATERIAL_ASSET = "materials/shot_lit.filamat"
+    /** R-21.5: the material the Poly Haven textures are bound to. */
+    private const val PBR_MATERIAL_ASSET = "materials/wolf_pbr.filamat"
     /**
      * The place a shot renders in when the caller names none. It is the room the shot was
      * graded in, and every place in `assets/story/places.json` is built by the same builder.
@@ -396,7 +398,16 @@ internal object WolfFilamentShotExporter {
                 // the whole shot, the idle clip plays, and the shot's own camera movement is
                 // what carries the approach.
                 false,
-                place
+                place,
+                // R-21.5: the textured material and the bytes behind it, read from the app's
+                // own assets. A build without them keeps the flat colours, so a missing
+                // texture never costs the shot its picture.
+                pbrPayload = runCatching {
+                    context.assets.open(PBR_MATERIAL_ASSET).use { it.readBytes() }
+                }.getOrNull(),
+                pbrTexture = { path ->
+                    runCatching { context.assets.open(path).use { it.readBytes() } }.getOrNull()
+                }
             ) }
             // The renderer is read through one local: it is assigned inside a measuring
             // lambda above, so the compiler cannot smart-cast the field in the frame loop.
