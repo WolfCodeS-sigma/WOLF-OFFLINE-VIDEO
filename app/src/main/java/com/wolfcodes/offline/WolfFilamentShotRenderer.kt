@@ -962,10 +962,14 @@ internal class WolfFilamentShotRenderer(
         val seconds = frameIndex.toDouble() / fps.toDouble()
         shotFps = fps
         // R-10.28: the leaf's opening is a clip in its own asset, played from the shot's clock.
+        //
+        // No `updateBoneMatrices` here: the leaf is a single rigid node with no skin, and the
+        // skinning pass was costing this shot more than an hour of extra render time in run
+        // 52447726571 (segment 1 at 87 minutes while the same room without the door took 30).
+        // The node's own transform is what the clip drives.
         doorAnimator?.let { animator ->
             if (doorClipSeconds > 0f) {
                 animator.applyAnimation(0, seconds.toFloat().coerceIn(0f, doorClipSeconds))
-                animator.updateBoneMatrices()
             }
         }
         // The walk stops short of the entity. Before this the figure walked straight past the
