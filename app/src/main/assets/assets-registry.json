@@ -388,12 +388,12 @@
       "modificationAllowed": true,
       "attributionRequired": false,
       "attribution": "",
-      "bytes": 5730804,
+      "bytes": 5954752,
       "format": "glb",
-      "sha256": "22a0e0aae695866d1f5bb72c22912cde55ea0259507a6cbe619837295f401340",
+      "sha256": "bb82f2d27678b5226f9859ebcbdd4b86816d2c9b5eb867fea88266a2a9cef344",
       "engine": "filament-1.56.0",
-      "verifiedAt": "2026-12-23",
-      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand، مقاس ١.٧٥ م — الـGLB فيه مجسم واحد بس (base) ومفيش صندوق MPFB المساعد — الأقدام على الأرض (الفرق ١٫٧٩ سم اتصلّح في القمة)"
+      "verifiedAt": "2026-12-29",
+      "note": "جسم MPFB2 + ريج mixamorig ٦٤ عظمة + كليبس WolfWalk/WolfStand. **مقاس فعلي: ١٫١١٥ م** (AABB بعد الـskinning، الأقدام على y=٠) مش ١٫٧٥. **كل الأوزان على `neutral_bone`** فالريج موجود والشبكة مش مربوطة بيه. المادة اتدرّجت ٢٩/١٢: ٤ مواد (`human_skin` ٠٫٥٢/٠٫٣٦/٠٫٢٩ r٠٫٦٢، `human_cloth` ٠٫٠٧٥ r٠٫٩٢، `human_shoe` ٠٫٠٢ r٠٫٥٥، `human_eye` ٠٫٠٠٦ r٠٫١٢) على ٤ primitives، بدل مادة واحدة رمادية ٠٫٨ — `scripts/bake-human-material.py`. مفيش صندوق MPFB المساعد."
     },
     {
       "assetId": "background-hotel-jpg",
