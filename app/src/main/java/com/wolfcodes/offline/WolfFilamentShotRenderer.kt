@@ -961,17 +961,11 @@ internal class WolfFilamentShotRenderer(
         // doing. Seconds, not frames, so the travel is the same at any frame rate.
         val seconds = frameIndex.toDouble() / fps.toDouble()
         shotFps = fps
-        // R-10.28: the leaf's opening is a clip in its own asset, played from the shot's clock.
-        //
-        // No `updateBoneMatrices` here: the leaf is a single rigid node with no skin, and the
-        // skinning pass was costing this shot more than an hour of extra render time in run
-        // 52447726571 (segment 1 at 87 minutes while the same room without the door took 30).
-        // The node's own transform is what the clip drives.
-        doorAnimator?.let { animator ->
-            if (doorClipSeconds > 0f) {
-                animator.applyAnimation(0, seconds.toFloat().coerceIn(0f, doorClipSeconds))
-            }
-        }
+        // R-10.28 is **off** on this backend: the leaf's own glTF costs more than an hour of
+        // render time for one shot (runs 52447726571 and 52461041256: segment 1 at 87 and 89
+        // minutes against 30-47 for the same room without it). The asset, the curve and the
+        // tests stay in the tree; the shot draws the box leaf it always had until there is a
+        // path this backend can carry. See R-10.28 in the roadmap.
         // The walk stops short of the entity. Before this the figure walked straight past the
         // wolf and out of the other side of the frame, which is exactly the note Mostafa
         // gave on the frames. The staging rule is now in the geometry: the figure's path ends
