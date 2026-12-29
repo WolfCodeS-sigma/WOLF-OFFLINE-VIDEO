@@ -641,7 +641,7 @@ internal class WolfFilamentShotRenderer(
      * "the scene is black" when a frame comes back empty.
      */
     private val clearColour: FloatArray =
-        if (place.ceiling == PlaceCeiling.OPEN) floatArrayOf(0f, 0f, 0f, 1f)
+        if (place.ceiling == PlaceCeiling.OPEN) floatArrayOf(0.008f, 0.012f, 0.026f, 1f)
         else floatArrayOf(0.020f, 0.024f, 0.032f, 1f)
 
     init {
@@ -1309,8 +1309,13 @@ internal class WolfFilamentShotRenderer(
         // Roughness 0.10 (inside 0.05-0.15) with a Metallic that lets the IBL show in it.
         val floorRoughness = if (floorReflective) REFLECTIVE_FLOOR_ROUGHNESS else framing.floorRoughness.toFloat()
         val floorMetallic = if (floorReflective) REFLECTIVE_FLOOR_METALLIC else 0f
+        // R-3.24-ب: an open place has no walls, so the ground has to run to its own horizon.
+        // The plane used to stop at the place's radius, which left the frame's lower half on a
+        // 16 x 16 m slab with a black edge; it now runs six radii out and the fog closes it.
+        val open = place.ceiling == PlaceCeiling.OPEN
+        val groundHalf = if (open) (place.radiusMeters * 6.0).toFloat() else halfWidth
         addRenderable(
-            boxMesh(0f, -0.05f, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f),
+            boxMesh(0f, -0.05f, 0f, groundHalf * 2f, 0.1f, groundHalf * 2f),
             floorColor,
             floorRoughness,
             floorMetallic,
@@ -1321,23 +1326,24 @@ internal class WolfFilamentShotRenderer(
         // subject and the floor, never the walls. Without this the wall of a 3.6 m room takes
         // the key at close range and renders as a smooth lit backdrop - measured at about ten
         // times the figure's illuminance when the key stood half a radius out.
-        addRenderable(boxMesh(0f, ceiling / 2f, -halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
-        addRenderable(boxMesh(0f, ceiling / 2f, halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
-        addRenderable(boxMesh(-halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
-        addRenderable(boxMesh(halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+        // R-3.24-ب: the four walls belong to a covered place. An open place kept them, and
+        // because the figure stands 0.45 m in front of the back one (figureZ = -(radius - 0.45)),
+        // every outdoor shot was a man against a wall 45 cm behind him - run 52528188368's
+        // segment 2, where the narration says "the dirt road" and the frame shows plaster.
+        if (!open) {
+            addRenderable(boxMesh(0f, ceiling / 2f, -halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+            addRenderable(boxMesh(0f, ceiling / 2f, halfDepth, halfWidth * 2f, ceiling, 0.1f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+            addRenderable(boxMesh(-halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+            addRenderable(boxMesh(halfWidth, ceiling / 2f, 0f, 0.1f, ceiling, halfDepth * 2f), wallColor, 0.8f, 0f, ROOM_CHANNEL)
+        }
         // R-3.23: a place the catalog marks `open` has no ceiling at all. The lid used to be
         // built for every place, which is why a roof and a cellar rendered as the same box -
         // the night sky above the wall is half of what makes an open place read as outdoors.
         if (place.ceiling != PlaceCeiling.OPEN) {
             addRenderable(boxMesh(0f, ceiling, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f), wallColor, 0.9f, 0f, ROOM_CHANNEL)
         } else {
-            // The parapet: a darker cap along the top of each wall, so the wall's edge reads
-            // against the sky instead of dissolving into it.
-            val capColor = floatArrayOf(wallColor[0] * 0.6f, wallColor[1] * 0.6f, wallColor[2] * 0.6f, 1f)
-            addRenderable(boxMesh(0f, ceiling + 0.06f, -halfDepth, halfWidth * 2f, 0.12f, 0.22f), capColor, 0.95f, 0f, ROOM_CHANNEL)
-            addRenderable(boxMesh(0f, ceiling + 0.06f, halfDepth, halfWidth * 2f, 0.12f, 0.22f), capColor, 0.95f, 0f, ROOM_CHANNEL)
-            addRenderable(boxMesh(-halfWidth, ceiling + 0.06f, 0f, 0.22f, 0.12f, halfDepth * 2f), capColor, 0.95f, 0f, ROOM_CHANNEL)
-            addRenderable(boxMesh(halfWidth, ceiling + 0.06f, 0f, 0.22f, 0.12f, halfDepth * 2f), capColor, 0.95f, 0f, ROOM_CHANNEL)
+            // No parapet any more: there is no wall for it to cap. What stands on the horizon
+            // instead comes from buildOpenProps.
         }
         // Furniture as visual obstacles (R-3.14): plain blocks low enough to hide behind,
         // placed toward the camera side so they break the sightline to the figure. An open
@@ -1844,11 +1850,26 @@ internal class WolfFilamentShotRenderer(
         val trunkColor = floatArrayOf(0.014f, 0.011f, 0.008f, 1f)
         val wallColor = floatArrayOf(0.026f, 0.024f, 0.021f, 1f)
 
-        // A low rubble wall across the back, so the place has a horizon of its own. It is
-        // knee height, not waist height, and it stays on the back wall: at 0.84 m its top edge
-        // crossed the frame at the figure's waist and read as the wall cutting the character
-        // in half, which is what the street frame was rejected for.
-        addRenderable(boxMesh(0f, 0.23f, -halfDepth + 0.22f, halfWidth * 1.25f, 0.46f, 0.3f), wallColor, 0.95f, 0f)
+        // The rubble wall is the horizon now, not a thing behind the figure: it used to sit
+        // 22 cm behind the back wall, which put it 22 cm behind the character and read as a
+        // ledge across his waist (run 52528188368, segment 2). It stands 1.7 radii out.
+        addRenderable(boxMesh(0f, 0.27f, -halfDepth * 1.7f, halfWidth * 3f, 0.54f, 0.4f), wallColor, 0.95f, 0f)
+
+        // A treeline behind it: dark, low, and far enough that the fog takes the tops of it.
+        // Nothing here is a photo; it is the same box the rest of the film is built from, and
+        // it exists so the horizon is not a straight line against the sky.
+        val trees = listOf(
+            floatArrayOf(-halfWidth * 2.1f, -halfDepth * 2.4f, 4.2f, 1.6f),
+            floatArrayOf(-halfWidth * 1.2f, -halfDepth * 2.9f, 3.4f, 1.2f),
+            floatArrayOf(-halfWidth * 0.2f, -halfDepth * 2.2f, 4.8f, 1.9f),
+            floatArrayOf(halfWidth * 0.9f, -halfDepth * 2.7f, 3.8f, 1.4f),
+            floatArrayOf(halfWidth * 1.9f, -halfDepth * 2.1f, 4.4f, 1.7f)
+        )
+        for (tree in trees) {
+            val height = tree[2]
+            val canopy = tree[3]
+            addRenderable(boxMesh(tree[0], height * 0.5f, tree[1], canopy, height, canopy * 0.8f), trunkColor, 0.98f, 0f)
+        }
 
         // Stones, scattered at a fixed set of positions so the shot stays deterministic (R-2.6).
         val stones = listOf(
