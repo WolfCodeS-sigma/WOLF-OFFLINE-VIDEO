@@ -1,0 +1,5 @@
+{
+  "segments": [1, 2, 3, 4],
+  "plan": "story/demo-90s-plan.json",
+  "note": "v9: the whole 90-second film with the graded character, the readable caption and the cinema stack. Segment 1 already passed its own check in run 52512215892."
+}
