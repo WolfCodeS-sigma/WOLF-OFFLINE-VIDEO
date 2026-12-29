@@ -348,6 +348,8 @@ internal class WolfFilamentShotRenderer(
     private class Mesh(
         val positions: FloatArray,
         val normals: FloatArray,
+        /** R-21.5: texture coordinates, two floats per vertex, in the same order as positions. */
+        val uvs: FloatArray,
         val indices: ShortArray,
         val center: FloatArray,
         val halfExtent: FloatArray
@@ -2704,12 +2706,14 @@ internal class WolfFilamentShotRenderer(
         }
         val positions = FloatArray(vertexTotal * 3)
         val normals = FloatArray(vertexTotal * 3)
+        val uvs = FloatArray(vertexTotal * 2)
         val indices = ShortArray(indexTotal)
         var vertexBase = 0
         var indexBase = 0
         for (part in parts) {
             System.arraycopy(part.mesh.positions, 0, positions, vertexBase * 3, part.mesh.positions.size)
             System.arraycopy(part.mesh.normals, 0, normals, vertexBase * 3, part.mesh.normals.size)
+            System.arraycopy(part.mesh.uvs, 0, uvs, vertexBase * 2, part.mesh.uvs.size)
             for (index in part.mesh.indices.indices) {
                 indices[indexBase + index] = (part.mesh.indices[index] + vertexBase).toShort()
             }
@@ -2719,6 +2723,7 @@ internal class WolfFilamentShotRenderer(
         val mesh = createMesh(
             positions,
             normals,
+            uvs,
             indices,
             (minX + maxX) * 0.5f,
             (minY + maxY) * 0.5f,
@@ -3063,9 +3068,19 @@ internal class WolfFilamentShotRenderer(
         )
         val positions = FloatArray(24 * 3)
         val normals = FloatArray(24 * 3)
+        val uvs = FloatArray(24 * 2)
         var v = 0
+        var uvIndex = 0
         faceData.forEach { normal ->
             val corners = boxFaceCorners(normal, hx, hy, hz)
+            // R-21.5: every face is mapped in metres, so the texture keeps one grain over the
+            // whole room instead of stretching to each box's own size.
+            val size = WolfMeshUvs.faceSize(normal, hx, hy, hz)
+            val faceUvs = WolfMeshUvs.faceUvs(size[0], size[1])
+            faceUvs.forEach { uv ->
+                uvs[uvIndex] = uv
+                uvIndex += 1
+            }
             corners.forEach { corner ->
                 positions[v] = cx + corner[0]
                 positions[v + 1] = cy + corner[1]
@@ -3090,6 +3105,7 @@ internal class WolfFilamentShotRenderer(
         return Mesh(
             positions,
             normals,
+            uvs,
             indices,
             floatArrayOf(cx, cy, cz),
             floatArrayOf(hx, hy, hz)
@@ -3183,12 +3199,13 @@ internal class WolfFilamentShotRenderer(
             }
         }
         Log.i(TAG, "stage: sphere mesh built at ($cx,$cy,$cz) with $vertexCount vertices")
-        return createMesh(positions, normals, indices, cx, cy, cz, rx, ry, rz)
+        return createMesh(positions, normals, FloatArray(vertexCount * 2), indices, cx, cy, cz, rx, ry, rz)
     }
 
     private fun createMesh(
         positions: FloatArray,
         normals: FloatArray,
+        uvs: FloatArray,
         indices: ShortArray,
         centerX: Float,
         centerY: Float,
@@ -3198,7 +3215,8 @@ internal class WolfFilamentShotRenderer(
         halfZ: Float
     ): BuiltMesh {
         val vertexCount = positions.size / 3
-        val vertexData = ByteBuffer.allocateDirect(vertexCount * 28).order(ByteOrder.nativeOrder())
+        // R-21.5: 12 bytes position + 16 bytes tangent quaternion + 8 bytes uv = 36.
+        val vertexData = ByteBuffer.allocateDirect(vertexCount * 36).order(ByteOrder.nativeOrder())
         for (vertex in 0 until vertexCount) {
             vertexData.putFloat(positions[vertex * 3])
             vertexData.putFloat(positions[vertex * 3 + 1])
@@ -3212,13 +3230,17 @@ internal class WolfFilamentShotRenderer(
             vertexData.putFloat(quaternion[1])
             vertexData.putFloat(quaternion[2])
             vertexData.putFloat(quaternion[3])
+            val uvBase = vertex * 2
+            vertexData.putFloat(if (uvBase < uvs.size) uvs[uvBase] else 0f)
+            vertexData.putFloat(if (uvBase + 1 < uvs.size) uvs[uvBase + 1] else 0f)
         }
         vertexData.flip()
         val vertexBuffer = VertexBuffer.Builder()
             .vertexCount(vertexCount)
             .bufferCount(1)
-            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 28)
-            .attribute(VertexBuffer.VertexAttribute.TANGENTS, 0, VertexBuffer.AttributeType.FLOAT4, 12, 28)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 36)
+            .attribute(VertexBuffer.VertexAttribute.TANGENTS, 0, VertexBuffer.AttributeType.FLOAT4, 12, 36)
+            .attribute(VertexBuffer.VertexAttribute.UV0, 0, VertexBuffer.AttributeType.FLOAT2, 28, 36)
             .build(engine)
         vertexBuffer.setBufferAt(engine, 0, vertexData)
 
