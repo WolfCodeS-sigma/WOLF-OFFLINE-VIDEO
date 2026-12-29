@@ -937,8 +937,8 @@ internal class WolfFilamentShotRenderer(
         )
         val figureX = motion.figureX
         placeFigureAt(figureX, seconds)
-        doorActionFrames = frameCount
-        applyDoorAction(frameIndex)
+        // R-10.28 is not wired into the renderer: see the note on applyDoorAction. The leaf is
+        // merged with the room exactly as before.
         // The key stays where it is built. It used to walk with the figure, so the figure's
         // luma never changed - but the walls take light on the same channel (channel 1 is
         // the only channel that carries light on this backend), so a moving key lifted the
@@ -3025,33 +3025,23 @@ internal class WolfFilamentShotRenderer(
     }
 
     /**
-     * Swings the door leaf on its hinge (R-10.28).
+     * R-10.28 - the door leaf's baked action - is **not** wired into the renderer.
      *
-     * The angle comes from [WolfDoorAction], which is the shot's own clock and nothing else, so
-     * the same frame is the same angle in every render. The transform is a rotation about the
-     * hinge point: the leaf's geometry is authored in the room's own coordinates, so a plain
-     * rotation would swing it about the room's middle instead of the jamb.
+     * The leaf used to swing on its hinge by writing `transformManager.setTransform` on its own
+     * renderable every frame. Run 52428216279 is why that is not here: segment 1, the only
+     * segment with the action, was still rendering after three hours while the other segments
+     * finished in about thirty-five minutes, and this file already records the same failure from
+     * runs 54 to 64 - a per-frame transform on this backend reads back correct, stops drawing,
+     * and the render step stalls. The motion is a real requirement (Mostafa, 26/12) and it needs
+     * a path this backend can carry: a baked vertex animation, or the leaf as its own glTF asset
+     * with its clip, not a runtime transform.
      */
     private fun applyDoorAction(frameIndex: Int) {
         if (!WolfDoorAction.requested(doorAction)) return
-        if (doorLeafEntity < 0) return
-        val start = WolfDoorAction.startFrame(doorActionFrames)
-        val angle = Math.toRadians(WolfDoorAction.angleDegrees(frameIndex, start))
-        val cos = kotlin.math.cos(angle).toFloat()
-        val sin = kotlin.math.sin(angle).toFloat()
-        val hx = doorHingeX
-        val hz = doorHingeZ
-        // The hinge stays where it is: t = h - R*h.
-        val tx = hx - (cos * hx - sin * hz)
-        val tz = hz - (sin * hx + cos * hz)
-        engine.transformManager.setTransform(
-            doorLeafEntity,
-            floatArrayOf(
-                cos, 0f, -sin, 0f,
-                0f, 1f, 0f, 0f,
-                sin, 0f, cos, 0f,
-                tx, 0f, tz, 1f
-            )
+        Log.i(
+            TAG,
+            "stage: door action requested but not applied on this backend " +
+                "(see applyDoorAction's note); frame $frameIndex"
         )
     }
 
