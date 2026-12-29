@@ -2980,11 +2980,16 @@ internal class WolfFilamentShotRenderer(
         // narrow place ends up tight, an open field puts the figure at two thirds.
         // The look-at sits to the left of the figure so it lands on the right third with its
         // shadow running into frame.
+        // The shot's own size is part of the camera, not a label. This call used to drop the
+        // parameter, so every shot rendered at MEDIUM whatever the plan asked for - which is
+        // why the rural road framed the figure at 0.343 of the frame in run 52437980163 even
+        // with `shotSize: CLOSE` in the plan.
         val solved = WolfPlaceFraming.cameraFor(
             place,
             progress.toDouble(),
             figureX,
-            cameraMovement
+            cameraMovement,
+            shotSize
         )
         // A camera that only pushes in reaches its mark and then stands still, which is what
         // made the interior read as a photograph for fifteen seconds (Mostafa, 25/12). The
