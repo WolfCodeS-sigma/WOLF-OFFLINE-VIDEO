@@ -19,6 +19,7 @@ import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.SwapChain
 import com.google.android.filament.Texture
+import com.google.android.filament.TextureSampler
 import com.google.android.filament.VertexBuffer
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
@@ -130,7 +131,14 @@ internal class WolfFilamentShotRenderer(
      * the floor material, the fog and the camera all come from the place, so a different
      * location is different data, never different code.
      */
-    private val place: PlaceParameters
+    private val place: PlaceParameters,
+    /**
+     * R-21.5: the compiled PBR material (`materials/wolf_pbr.filamat`) and a way to read a
+     * texture's bytes. Both null on a shot that keeps the flat colours, which is also the
+     * fallback when anything in the textured path fails.
+     */
+    private val pbrPayload: ByteArray? = null,
+    private val pbrTexture: ((String) -> ByteArray?)? = null
 ) {
     /** The room and camera solved from [place]. */
     private val framing: WolfPlaceFraming.Room = WolfPlaceFraming.roomFor(place)
@@ -459,6 +467,21 @@ internal class WolfFilamentShotRenderer(
     private val material: Material = Material.Builder()
         .payload(materialPayloadBuffer, materialPayload.size)
         .build(engine)
+
+    /** True when a textured material was supplied; the shot falls back to colours otherwise. */
+    private val pbrEnabled: Boolean = pbrPayload != null && pbrPayload.isNotEmpty()
+
+    private val pbrMaterial: Material? = if (!pbrEnabled) null else runCatching {
+        val payload = pbrPayload!!
+        val buffer = ByteBuffer.allocateDirect(payload.size).order(ByteOrder.nativeOrder())
+            .apply { put(payload); flip() }
+        Material.Builder().payload(buffer, payload.size).build(engine)
+    }.onFailure {
+        Log.w(TAG, "stage: PBR material failed to build, keeping flat colours: ${it.message}")
+    }.getOrNull()
+
+    /** One material instance per surface, built once and reused by every group that wears it. */
+    private val pbrInstances = mutableMapOf<String, MaterialInstance>()
 
     // The character's own lit material. gltfio's ubershader renders the body flat on this
     // emulator, so the character gets a material compiled for its exact vertex layout.
@@ -1217,7 +1240,8 @@ internal class WolfFilamentShotRenderer(
             boxMesh(0f, -0.05f, 0f, halfWidth * 2f, 0.1f, halfDepth * 2f),
             floorColor,
             floorRoughness,
-            floorMetallic
+            floorMetallic,
+            ownGroup = if (pbrEnabled) WolfPbrSurfaces.FLOOR_GROUP else ""
         )
         // The walls sit just outside the floor so their inner faces are what the camera sees.
         // The walls and the ceiling sit on the room's own light channel: the key lights the
@@ -2735,10 +2759,15 @@ internal class WolfFilamentShotRenderer(
         val first = parts.first()
         val entity = entityManager.create()
         Log.i(TAG, "stage: $tag entity created")
-        val instance = material.createInstance()
-        instance.setParameter("baseColor", first.color[0], first.color[1], first.color[2], first.color[3])
-        instance.setParameter("roughness", first.roughness)
-        instance.setParameter("metallic", first.metallic)
+        // R-21.5: a surface with a Poly Haven material wears it; anything else, and anything
+        // that failed to load, keeps the colour instance this file has always used.
+        val textured = pbrInstanceFor(key, first.channel)
+        val instance = textured ?: material.createInstance()
+        if (textured == null) {
+            instance.setParameter("baseColor", first.color[0], first.color[1], first.color[2], first.color[3])
+            instance.setParameter("roughness", first.roughness)
+        }
+        if (textured == null) instance.setParameter("metallic", first.metallic)
         instances += instance
         Log.i(TAG, "stage: $tag material instance ready")
         val builder = RenderableManager.Builder(1)
@@ -2929,6 +2958,70 @@ internal class WolfFilamentShotRenderer(
         ) {
             focusTrace.add(doubleArrayOf(frameIndex.toDouble(), focus.toDouble(), target))
         }
+    }
+
+    /**
+     * The material instance a surface wears, or null to keep the flat colour (R-21.5).
+     *
+     * The textures are decoded once per material and kept: a room has six boxes and three
+     * materials, so decoding per group would decode the same JPEG six times. Anything that fails
+     * here - a missing asset, a JPEG the device cannot read, a sampler the build rejects - logs
+     * and returns null, because a textured surface is a quality step and a lost picture is not.
+     */
+    private fun pbrInstanceFor(groupKey: String, channel: Int): MaterialInstance? {
+        if (!pbrEnabled) return null
+        val mat = pbrMaterial ?: return null
+        val name = WolfPbrSurfaces.materialFor(groupKey, channel == ROOM_CHANNEL) ?: return null
+        pbrInstances[name]?.let { return it }
+        return runCatching {
+            val instance = mat.createInstance()
+            val sampler = TextureSampler(
+                TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
+                TextureSampler.MagFilter.LINEAR,
+                TextureSampler.WrapMode.REPEAT
+            )
+            val parameters = listOf("baseColorMap", "roughnessMap", "aoMap")
+            WolfPbrSurfaces.maps(name).forEachIndexed { index, path ->
+                val bytes = pbrTexture?.invoke(path)
+                    ?: error("texture $path is not readable")
+                val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    ?: error("texture $path did not decode")
+                instance.setParameter(parameters[index], uploadTexture(bitmap), sampler)
+                bitmap.recycle()
+            }
+            pbrInstances[name] = instance
+            Log.i(TAG, "stage: PBR surface $name textured for group=$groupKey")
+            instance
+        }.onFailure {
+            Log.w(TAG, "stage: PBR surface $name failed, keeping flat colour: ${it.message}")
+        }.getOrNull()
+    }
+
+    /**
+     * Uploads a decoded JPEG into a Filament texture (R-21.5).
+     *
+     * Filament's own bitmap helper is not on this build's classpath, so the pixels go up the way
+     * the engine documents them: RGBA8, one mip level, a direct buffer. The JPEG is 1k square, so
+     * the texture is square and needs no resize.
+     */
+    private fun uploadTexture(bitmap: android.graphics.Bitmap): Texture {
+        val pixels = ByteBuffer.allocateDirect(bitmap.byteCount).order(ByteOrder.nativeOrder())
+        bitmap.copyPixelsToBuffer(pixels)
+        pixels.flip()
+        val texture = Texture.Builder()
+            .sampler(Texture.Sampler.SAMPLER_2D)
+            .format(Texture.InternalFormat.RGBA8)
+            .width(bitmap.width)
+            .height(bitmap.height)
+            .levels(1)
+            .build(engine)
+        texture.setImage(
+            engine,
+            0,
+            // RGBA/UBYTE, tightly packed: exactly what Bitmap.copyPixelsToBuffer writes.
+            Texture.PixelBufferDescriptor(pixels, Texture.Format.RGBA, Texture.Type.UBYTE)
+        )
+        return texture
     }
 
     /**
