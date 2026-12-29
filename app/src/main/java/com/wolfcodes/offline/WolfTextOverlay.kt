@@ -74,9 +74,6 @@ class WolfTextOverlay(
         blend(rgba, bitmap, originX, originY, alpha)
     }
 
-    /** One drip every this many pixels across the line: sparse enough to leave the words alone. */
-    private val DRIP_COLUMN_STEP = 9
-
     /** Draws a line into a transparent bitmap at the frame's width. */
     private fun rasterise(cue: WolfHorrorTypographyEngine.Cue, visibleText: String): Bitmap {
         val key = "${cue.placement}|$visibleText"
@@ -92,13 +89,21 @@ class WolfTextOverlay(
         }
         val bitmapWidth = width
         val bitmapHeight = (paint.textSize * 2.2f).toInt().coerceAtLeast(8)
-        val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        // R-10.21: the ink runs from fresh blood at the start of the line to dried black at its
-        // end. One shader on one draw call, because Arabic is shaped as a whole line - drawing
-        // glyph by glyph would break the joins.
+        val baseline = paint.textSize * 1.4f
+        // R-10.21: the ink runs from fresh blood at the start of the line to dried dark red at
+        // its end. One shader on one draw call, because Arabic is shaped as a whole line -
+        // drawing glyph by glyph would break the joins.
+        //
+        // The ramp spans the LINE, not the frame. It used to run from the frame's left edge to
+        // its right edge, so a centred line sat in the middle of the ramp where the ink is
+        // already dark, and the bright end of the ramp was drawn over empty frame. That is why
+        // the frames of run 52485842874 showed a line barely brighter than the wall.
+        val centre = bitmapWidth / 2f
+        val drawnWidth = paint.measureText(visibleText).coerceAtMost(available.toFloat())
+        val textLeft = if (isSubtitle(cue.placement)) centre - drawnWidth / 2f else marginX(cue.placement).toFloat()
+        val textRight = textLeft + drawnWidth
         val ink = LinearGradient(
-            0f, 0f, bitmapWidth.toFloat(), 0f,
+            textLeft, 0f, textRight.coerceAtLeast(textLeft + 1f), 0f,
             intArrayOf(
                 WolfTensionTextStyle.inkColour(0f),
                 WolfTensionTextStyle.inkColour(0.55f),
@@ -108,39 +113,63 @@ class WolfTextOverlay(
             Shader.TileMode.CLAMP
         )
         paint.shader = ink
+        // The glyphs are drawn first, into their own bitmap, because the drips need to know
+        // where the ink actually is. The first delivery put a drip at every ninth column of the
+        // whole frame and drew a dashed red band under the empty space either side of the line.
+        val glyphs = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
+        val glyphCanvas = Canvas(glyphs)
+        if (isSubtitle(cue.placement)) {
+            paint.textAlign = Paint.Align.CENTER
+            glyphCanvas.drawText(visibleText, centre, baseline, paint)
+            paint.textAlign = Paint.Align.LEFT
+        } else {
+            glyphCanvas.drawText(visibleText, marginX(cue.placement).toFloat(), baseline, paint)
+        }
+        val covered = coveredColumns(glyphs, baseline)
+        val bitmap = Bitmap.createBitmap(bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
         // The drips are drawn UNDER the glyphs, not over them: the first delivery's review frames
         // showed the line as a red smear because a drip every three pixels ran through the words.
-        // Fewer of them, thinner, shorter, and behind the text.
+        // Fewer of them, thinner, shorter, behind the text, and only where a glyph ends.
         val dripPaint = Paint(paint).apply {
             strokeWidth = 1.2f
             alpha = 200
         }
-        val baselineForDrips = paint.textSize * 1.4f
-        for (column in 0 until bitmapWidth step DRIP_COLUMN_STEP) {
+        for (column in WolfTensionTextStyle.dripColumns(visibleText, bitmapWidth) { covered[it] }) {
             val length = WolfTensionTextStyle.dripLength(visibleText, column)
-            if (length == 0) continue
             canvas.drawLine(
-                column.toFloat(), baselineForDrips,
-                column.toFloat(), baselineForDrips + length, dripPaint
+                column.toFloat(), baseline,
+                column.toFloat(), baseline + length, dripPaint
             )
         }
-        paint.shader = ink
-        if (isSubtitle(cue.placement)) {
-            paint.textAlign = Paint.Align.CENTER
-            canvas.drawText(
-                visibleText,
-                bitmapWidth / 2f,
-                paint.textSize * 1.4f,
-                paint
-            )
-            paint.textAlign = Paint.Align.LEFT
-        } else {
-            canvas.drawText(visibleText, marginX(cue.placement).toFloat(), paint.textSize * 1.4f, paint)
-        }
+        canvas.drawBitmap(glyphs, 0f, 0f, null)
+        glyphs.recycle()
         paint.shader = null
         erode(bitmap, visibleText)
         cache[key] = bitmap
         return bitmap
+    }
+
+    /**
+     * Which columns of [glyphs] hold a letter body, read back from the rasteriser itself.
+     *
+     * Only the band between the top of the x-height and the baseline is sampled: that is where a
+     * letter's body sits, and it is the band a drip runs off. Reading the pixels is the only
+     * honest answer for Arabic, whose shaped glyphs cannot be mapped back to characters.
+     */
+    private fun coveredColumns(glyphs: Bitmap, baseline: Float): BooleanArray {
+        val covered = BooleanArray(glyphs.width)
+        val top = (baseline - glyphs.height * 0.62f).toInt().coerceAtLeast(0)
+        val bottom = baseline.toInt().coerceAtMost(glyphs.height - 1)
+        if (bottom < top) return covered
+        val row = IntArray(glyphs.width)
+        for (y in top..bottom) {
+            glyphs.getPixels(row, 0, glyphs.width, 0, y, glyphs.width, 1)
+            for (x in 0 until glyphs.width) {
+                if ((row[x] ushr 24) > 0x40) covered[x] = true
+            }
+        }
+        return covered
     }
 
     /**

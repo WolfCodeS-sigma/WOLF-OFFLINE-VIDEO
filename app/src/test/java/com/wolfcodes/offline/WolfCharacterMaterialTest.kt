@@ -44,8 +44,8 @@ class WolfCharacterMaterialTest {
         error("the GLB has no JSON chunk")
     }
 
-    /** The `count` of every accessor, in accessor order. */
-    private fun accessorCounts(doc: String): List<Int> {
+    /** Every accessor, as its own JSON object, in accessor order. */
+    private fun accessorEntries(doc: String): List<String> {
         val start = doc.indexOf("\"accessors\":[")
         assertTrue("the GLB has no accessors", start >= 0)
         val array = doc.substring(start + "\"accessors\":[".length)
@@ -67,11 +67,15 @@ class WolfCharacterMaterialTest {
                 }
             }
         }
-        return entries.map { entry ->
+        return entries
+    }
+
+    /** The `count` of every accessor, in accessor order. */
+    private fun accessorCounts(doc: String): List<Int> =
+        accessorEntries(doc).map { entry ->
             Regex("\"count\":(\\d+)").find(entry)?.groupValues?.get(1)?.toInt()
                 ?: error("an accessor has no count: $entry")
         }
-    }
 
     private fun meshJson(doc: String): String {
         val start = doc.indexOf("\"meshes\":[")
@@ -116,6 +120,25 @@ class WolfCharacterMaterialTest {
         // Ten morph targets per part: the shape keys travel with the cut, not only with the
         // part the baker happened to write first.
         assertEquals(4, Regex("\"targets\":\\[").findAll(mesh).count())
+    }
+
+    @Test
+    fun theShippedCharacterIsAsTallAsTheRendererAssumes() {
+        // WolfFilamentShotRenderer.CHARACTER_ASSET_HEIGHT_METRES is 1.115 and every framing
+        // number in WolfPlaceFraming was solved for FIGURE_HEIGHT = 1.666, so the renderer scales
+        // the root by 1.49 to reach it. If the asset is ever re-exported at another size, this
+        // fails here instead of on a 90-minute render that shows the wrong man in the doorway.
+        val doc = json()
+        val positionAt = Regex("\"POSITION\":(\\d+)").find(meshJson(doc))?.groupValues?.get(1)?.toInt()
+            ?: error("the mesh has no POSITION attribute")
+        val entry = accessorEntries(doc)[positionAt]
+        val min = Regex("\"min\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
+            ?: error("the POSITION accessor has no min: $entry")
+        val max = Regex("\"max\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
+            ?: error("the POSITION accessor has no max: $entry")
+        val lowY = min.split(',').map { it.trim().toFloat() }[1]
+        val highY = max.split(',').map { it.trim().toFloat() }[1]
+        assertEquals("the character's height in metres", 1.115f, highY - lowY, 0.01f)
     }
 
     @Test
