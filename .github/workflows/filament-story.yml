@@ -192,8 +192,8 @@ jobs:
     name: Assemble the film on the device
     needs: [prepare, render-segment]
     runs-on: ubuntu-latest
-    # Two joins of 2160 frames at up to 90 minutes each, plus the emulator's boot.
-    timeout-minutes: 240
+    # Two joins of 2160 frames at up to 150 minutes each, plus the emulator's boot.
+    timeout-minutes: 330
     env:
       WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
     steps:
@@ -283,6 +283,9 @@ jobs:
           script: bash "$GITHUB_WORKSPACE/.github/scripts/filament-story-assemble.sh"
 
       - name: Upload the film as an artifact
+        # Even when the assembly test fails, whatever the script pulled off the device is
+        # uploaded: run 52558371779 lost the whole film because the upload step never ran.
+        if: always()
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
