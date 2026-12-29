@@ -21,7 +21,8 @@
       "floorReflective": false,
       "foregroundElement": false,
       "surveillanceFrame": false,
-      "diegeticDocument": false
+      "diegeticDocument": false,
+      "doorAction": "open"
     },
     {
       "index": 2,
