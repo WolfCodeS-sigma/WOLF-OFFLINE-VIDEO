@@ -700,7 +700,9 @@ internal class WolfFilamentShotRenderer(
                 // shot with a 0.05 veil). Halving the density and taking the colour down to a
                 // third keeps the depth cue but shrinks how much the room can move.
                 color = floatArrayOf(0.014f, 0.016f, 0.022f)
-                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.35f
+                // R-21.6-ب: 0.35 of the catalogue's density washed the room out; 0.18 keeps the
+                // depth cue and lets the walls keep their own value.
+                density = WolfPlaceFraming.filamentFogDensity(place.fogDensity) * 0.18f
                 height = 0.0f
                 heightFalloff = 0.0f
                 inScatteringStart = 0.5f
@@ -1162,7 +1164,11 @@ internal class WolfFilamentShotRenderer(
         // camera is pinned to f/2.8 at 1/60 s, ISO 100 and the key to one measured level
         // for the whole shot, so every frame of the export is graded the same way.
         if (frameIndex == 0) {
-            setCameraExposure(2.8f, 1f / 60f, 100f)
+            // R-21.6-ب: one stop down from ISO 100. The frames of run 52461041256 showed the
+            // figure as a white silhouette with no skin left in it: ACES rolls highlights off,
+            // but the key was already past the point where a face keeps its colour. f/2.8 and
+            // 1/60 s stay as they were - the stop is taken on the sensor.
+            setCameraExposure(2.8f, 1f / 60f, 50f)
         }
         setKeyBand(0)
         if (frameIndex == 0) {
