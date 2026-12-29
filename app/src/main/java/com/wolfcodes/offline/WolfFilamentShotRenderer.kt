@@ -137,6 +137,11 @@ internal class WolfFilamentShotRenderer(
      * texture's bytes. Both null on a shot that keeps the flat colours, which is also the
      * fallback when anything in the textured path fails.
      */
+    /**
+     * R-10.28: the door leaf as a glTF with its opening baked into a clip. Null on a shot with
+     * no door action.
+     */
+    private val doorPayload: ByteArray? = null,
     private val pbrPayload: ByteArray? = null,
     private val pbrTexture: ((String) -> ByteArray?)? = null
 ) {
@@ -520,6 +525,13 @@ internal class WolfFilamentShotRenderer(
     private var doorActionFrames: Int = 0
     /** The frame rate of the shot being rendered, so the shake and the door run on the clock. */
     private var shotFps: Int = 24
+
+    /** R-10.28: the leaf's own asset, its animator, its clip length, and whether it is used. */
+    private var doorAssetLoader: AssetLoader? = null
+    private var doorResourceLoader: ResourceLoader? = null
+    private var doorAnimator: Animator? = null
+    private var doorClipSeconds: Float = 0f
+    private val doorEnabled: Boolean = doorPayload != null && doorPayload.isNotEmpty()
     private val lights = mutableListOf<Int>()
     private val keyBandEntities = IntArray(KEY_LEVELS.size)
     private var activeKeyBand: Int = -1
@@ -949,6 +961,13 @@ internal class WolfFilamentShotRenderer(
         // doing. Seconds, not frames, so the travel is the same at any frame rate.
         val seconds = frameIndex.toDouble() / fps.toDouble()
         shotFps = fps
+        // R-10.28: the leaf's opening is a clip in its own asset, played from the shot's clock.
+        doorAnimator?.let { animator ->
+            if (doorClipSeconds > 0f) {
+                animator.applyAnimation(0, seconds.toFloat().coerceIn(0f, doorClipSeconds))
+                animator.updateBoneMatrices()
+            }
+        }
         // The walk stops short of the entity. Before this the figure walked straight past the
         // wolf and out of the other side of the frame, which is exactly the note Mostafa
         // gave on the frames. The staging rule is now in the geometry: the figure's path ends
@@ -1320,6 +1339,7 @@ internal class WolfFilamentShotRenderer(
             )
         }
         buildProps(halfWidth, halfDepth, ceiling)
+        buildDoorLeaf(halfDepth)
     }
 
     /**
@@ -1610,13 +1630,16 @@ internal class WolfFilamentShotRenderer(
         val leafZ = doorZ - 0.02f
         doorHingeX = -doorWidth / 2f
         doorHingeZ = leafZ
-        addRenderable(
-            boxMesh(0f, doorHeight / 2f, leafZ, doorWidth, doorHeight, 0.04f),
-            doorColor,
-            0.95f,
-            0f,
-            ownGroup = if (WolfDoorAction.requested(doorAction)) DOOR_LEAF_GROUP else ""
-        )
+        // R-10.28: when the leaf arrives as its own glTF with a baked clip, the box leaf is not
+        // built at all - two leaves in one doorway is a double door.
+        if (!doorEnabled) {
+            addRenderable(
+                boxMesh(0f, doorHeight / 2f, leafZ, doorWidth, doorHeight, 0.04f),
+                doorColor,
+                0.95f,
+                0f
+            )
+        }
         // The threshold: the ground anchor the entity stands on (R-3.19).
         addRenderable(boxMesh(0f, 0.02f, doorZ + 0.12f, doorWidth + 0.2f, 0.04f, 0.26f), frameColor, 0.9f, 0f)
 
@@ -2895,6 +2918,58 @@ internal class WolfFilamentShotRenderer(
         val matrix = FloatArray(16)
         engine.transformManager.getTransform(root, matrix)
         return DoubleArray(16) { matrix[it].toDouble() }
+    }
+
+    /**
+     * Loads the door leaf and places it in the doorway (R-10.28).
+     *
+     * The leaf's geometry is authored with its hinge on the mesh's own x = 0 edge, so the node's
+     * baked rotation swings it out of the jamb. The asset's root is placed once, here: the motion
+     * is the clip, played by gltfio's Animator, and never a transform written per frame - that is
+     * the call that stalled this backend in runs 54-64 and again in 52428216279.
+     */
+    private fun buildDoorLeaf(halfDepth: Float) {
+        if (!doorEnabled) return
+        val payload = doorPayload ?: return
+        runCatching {
+            val buffer = ByteBuffer.allocateDirect(payload.size).order(ByteOrder.nativeOrder())
+                .apply { put(payload); flip() }
+            val loader = AssetLoader(engine, UbershaderProvider(engine), entityManager)
+                .also { doorAssetLoader = it }
+            val resourceLoader = ResourceLoader(engine).also { doorResourceLoader = it }
+            val asset = loader.createAsset(buffer) ?: error("gltfio could not parse the door GLB")
+            resourceLoader.loadResources(asset)
+            scene.addEntities(asset.entities)
+            for (entity in asset.entities) {
+                if (engine.renderableManager.getInstance(entity) != 0) {
+                    setRenderableChannel(entity, SUBJECT_CHANNEL)
+                }
+            }
+            val root = asset.root
+            if (root != 0) {
+                // The doorway sits in the back wall; the leaf's hinge is the left jamb.
+                val doorwayZ = -halfDepth + 0.05f - 0.02f
+                engine.transformManager.setTransform(
+                    root,
+                    floatArrayOf(
+                        1f, 0f, 0f, 0f,
+                        0f, 1f, 0f, 0f,
+                        0f, 0f, 1f, 0f,
+                        -0.475f, 0f, doorwayZ, 1f
+                    )
+                )
+            }
+            val animator = asset.instance.animator
+            doorAnimator = animator
+            doorClipSeconds = if (animator.animationCount > 0) animator.getAnimationDuration(0) else 0f
+            Log.i(
+                TAG,
+                "stage: door leaf loaded - ${animator.animationCount} clip(s), " +
+                    "clip 0 is ${doorClipSeconds}s"
+            )
+        }.onFailure {
+            Log.w(TAG, "stage: door leaf failed to load, keeping the box leaf: ${it.message}")
+        }
     }
 
     private fun identity16(): DoubleArray = DoubleArray(16).also { it[0] = 1.0; it[5] = 1.0; it[10] = 1.0; it[15] = 1.0 }

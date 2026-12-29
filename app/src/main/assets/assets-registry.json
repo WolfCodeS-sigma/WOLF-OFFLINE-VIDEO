@@ -714,6 +714,24 @@
       "engine": "filament-1.56.0",
       "verifiedAt": "2026-12-29",
       "note": "R-21.5: material بخامات baseColor/roughness/AO من Poly Haven"
+    },
+    {
+      "assetId": "character-door-leaf-glb",
+      "path": "character/door-leaf.glb",
+      "kind": "model",
+      "category": "prop",
+      "source": "built in-repo by scripts/build-door-leaf-glb.py from the Poly Haven brown_planks_09 CC0 texture",
+      "author": "project",
+      "licence": "CC0-1.0",
+      "commercialUse": true,
+      "modificationAllowed": true,
+      "attributionRequired": false,
+      "bytes": 766668,
+      "format": "glb",
+      "sha256": "d1e13faa8ddad4b97c99393eea9e0b14f1cce1641f886889c4e2cd862557c2d5",
+      "engine": "filament-1.56.0",
+      "verifiedAt": "2026-12-29",
+      "note": "R-10.28: ضلفة الباب بحركة مخبوزة في الـGLB، وخامتها من brown_planks_09 (CC0)"
     }
   ],
   "rejectedSources": [
