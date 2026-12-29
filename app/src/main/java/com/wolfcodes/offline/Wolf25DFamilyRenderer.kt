@@ -95,7 +95,13 @@ internal object Wolf25DFamilyRenderer {
     val FAMILIES: List<Family> = listOf(
         Family("forest", "غابة", "story/backgrounds/forest.jpg", WolfUploadedImageEngine.Atmosphere.FOREST, 0.55f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.35, 0.55, 1.15, 0.66, 0.0, 6.0),
         Family("ruins", "أطلال", "story/backgrounds/ruins.jpg", WolfUploadedImageEngine.Atmosphere.GHOST, 0.62f, WolfUploadedImageEngine.CameraMove.REVEAL, 0.28, 0.48, 1.22, 0.58, 0.0, 4.0),
-        Family("cave", "كهف", "story/backgrounds/cave.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.70f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.22, 0.45, 1.26, 0.54, 0.0, 2.0),
+        // R-21.7: the cave carried the heaviest veil of the eight families (fog 0.70, alpha 105 of
+        // 138/152/176 over the lower 58% of the frame) over a plate that is a bright daytime
+        // panorama of a grey rock face. Run 52528188368's segment 3 came back as grey noise -
+        // mean 43.85, spread 84.2, the flattest of the four segments. The veil is cut to 0.34,
+        // the plate is left a little more light and contrast, and the lens looks 24 degrees off
+        // the rock at the middle of the panorama, where the cave mouth and its foliage are.
+        Family("cave", "كهف", "story/backgrounds/cave.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.34f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.24, 0.58, 1.24, 0.66, 24.0, 2.0),
         Family("cemetery", "مقبرة", "story/backgrounds/cemetery.jpg", WolfUploadedImageEngine.Atmosphere.CEMETERY, 0.60f, WolfUploadedImageEngine.CameraMove.LEFT_TRACK, 0.18, 0.42, 1.22, 0.54, 18.0, -6.0),
         Family("prison", "سجن", "story/backgrounds/prison.jpg", WolfUploadedImageEngine.Atmosphere.CORRIDOR, 0.52f, WolfUploadedImageEngine.CameraMove.SLOW_PULL, 0.30, 0.48, 1.20, 0.56, 0.0, 2.0),
         Family("hotel", "فندق", "story/backgrounds/hotel.jpg", WolfUploadedImageEngine.Atmosphere.DOOR, 0.45f, WolfUploadedImageEngine.CameraMove.SLOW_PUSH, 0.62, 0.62, 1.10, 0.70, 0.0, 0.0),
