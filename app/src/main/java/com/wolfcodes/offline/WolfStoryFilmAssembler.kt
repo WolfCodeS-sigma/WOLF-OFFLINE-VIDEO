@@ -64,13 +64,6 @@ internal object WolfStoryFilmAssembler {
         val fps = plan.fps
         require(fps > 0) { "معدل الإطارات غير صالح" }
 
-        val mixedAudio = if (narration != null && narration.isFile) {
-            onProgress?.invoke("تجهيز الصوت")
-            mixAudio(context, dir, plan, narration)
-        } else {
-            null
-        }
-
         onProgress?.invoke("تجميع الفيلم")
         if (output.exists()) output.delete()
         // R-1.3: the picture ends where the voice ends. The segments are rendered at the plan's
@@ -89,6 +82,16 @@ internal object WolfStoryFilmAssembler {
                 "R-1.3: narration ${narrationMs} ms, film cut at $limitFrames of " +
                     "${plan.totalFrames} frames"
             )
+        }
+        // The bed is built to the same length the join stops at, not to the plan's length: a
+        // 246 s bed under a 90 s picture made the container 286 s long with the picture ending
+        // three minutes early, which is what run 52696780536 wrote (video 2176 frames, audio
+        // 6169) before the test caught the duration.
+        val mixedAudio = if (narration != null && narration.isFile) {
+            onProgress?.invoke("تجهيز الصوت")
+            mixAudio(context, dir, plan, narration, limitFrames)
+        } else {
+            null
         }
         val writtenFrames = if (mixedAudio == null) {
             joinVideoOnly(dir, segmentFiles, fps, plan.totalFrames, output)
@@ -161,7 +164,8 @@ internal object WolfStoryFilmAssembler {
         context: Context,
         dir: File,
         plan: WolfStoryFilmPlan.Plan,
-        narration: File
+        narration: File,
+        limitFrames: Long
     ): File {
         val effectsBed = File(dir, "sfx-bed.m4a")
         runCatching {
@@ -175,7 +179,7 @@ internal object WolfStoryFilmAssembler {
                         ?: segment.spec.locationId.takeIf { it.isNotBlank() }
                         ?: segment.spec.environmentFamily
                 },
-                durationSeconds = plan.durationSeconds.coerceAtLeast(1),
+                durationSeconds = (limitFrames / plan.fps).toInt().coerceAtLeast(1),
                 output = effectsBed,
                 sceneFrameCounts = plan.segments.map { it.frames },
                 framesPerSecond = plan.fps,
@@ -197,7 +201,7 @@ internal object WolfStoryFilmAssembler {
             narrationUri = Uri.fromFile(narration),
             effectsFile = effectsBed.takeIf { it.isFile && it.length() > 0L },
             outputFile = mixed,
-            maxDurationUs = plan.totalFrames * 1_000_000L / plan.fps,
+            maxDurationUs = limitFrames * 1_000_000L / plan.fps,
             // The bed is the room, not a background hum: at the mixer's old 0.30 the effects
             // measured -47 dB in the gaps between lines, which is inaudible on a phone. The
             // mixer still ducks it by 7.5 dB under the voice, so it stays out of the narration's
