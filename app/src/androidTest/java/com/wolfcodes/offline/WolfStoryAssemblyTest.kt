@@ -220,7 +220,7 @@ class WolfStoryAssemblyTest {
         // directory with it - before the job can collect anything.
         assertEquals("assembled video frames", plan.totalFrames.toLong(), result.frames)
         WolfStoryFilmAssembler.publishFilm(context, result.film)
-        WolfStoryFilmAssembler.publishFilm(context, spoken.file)
+        spoken.file?.let { WolfStoryFilmAssembler.publishFilm(context, it) }
         assertTrue("the TTS film carries no audio track", result.hasAudio)
         assertTrue("the TTS film is empty", result.film.isFile && result.film.length() > 0L)
         android.util.Log.i(
