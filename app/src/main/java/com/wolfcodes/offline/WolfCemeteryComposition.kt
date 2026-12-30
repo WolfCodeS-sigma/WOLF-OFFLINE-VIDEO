@@ -2,11 +2,12 @@ package com.wolfcodes.offline
 
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
 import kotlin.math.abs
-import kotlin.math.sin
 
 /**
  * The graves the cemetery plate does not have (Mostafa, 30/12, item 2).
@@ -54,6 +55,7 @@ internal object WolfCemeteryComposition {
     private val stone = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val earth = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val hole = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val path = Path()
     private val rect = RectF()
 
@@ -125,8 +127,8 @@ internal object WolfCemeteryComposition {
 
         // The moon sits high and to the right in this shot: the right edge and the crown take a
         // thin cold highlight, and nothing else on the stone is lit.
-        rim.color = if (far) Color.argb(70, 150, 158, 172) else Color.argb(96, 176, 184, 198)
-        rim.strokeWidth = (stoneWidth * 0.045f).coerceAtLeast(1f)
+        rim.color = if (far) Color.argb(38, 150, 158, 172) else Color.argb(58, 176, 184, 198)
+        rim.strokeWidth = (stoneWidth * 0.028f).coerceAtLeast(1f)
         path.reset()
         path.moveTo(right + lean * 0.3f, top + stoneHeight * 0.30f)
         path.quadTo(right + lean * 0.3f, top, centreX + lean * 0.3f, top)
@@ -148,36 +150,74 @@ internal object WolfCemeteryComposition {
         val fade = (progress / 0.2f).coerceIn(0f, 1f)
         if (fade <= 0.01f) return
         val centreX = width * 0.46f + drift * 0.8f
-        val centreY = height * 0.86f
-        val halfWidth = width * 0.16f
-        val halfHeight = height * 0.075f
+        val centreY = height * 0.855f
+        val halfHeight = height * 0.085f
+        val farHalf = width * 0.115f
+        val nearHalf = width * 0.165f
+        val farY = centreY - halfHeight
+        val nearY = centreY + halfHeight
 
-        // The heaped earth first: a wider, slightly irregular ring around the hole.
-        earth.color = Color.argb((120 * fade).toInt(), 46, 38, 30)
-        rect.set(centreX - halfWidth * 1.22f, centreY - halfHeight * 1.35f, centreX + halfWidth * 1.22f, centreY + halfHeight * 1.35f)
-        canvas.drawOval(rect, earth)
-        earth.color = Color.argb((150 * fade).toInt(), 30, 24, 19)
-        rect.set(centreX - halfWidth * 1.05f, centreY - halfHeight * 1.05f, centreX + halfWidth * 1.05f, centreY + halfHeight * 1.05f)
-        canvas.drawOval(rect, earth)
-
-        // The hole itself: near black, with a lit lip on the moon side.
-        earth.color = Color.argb((225 * fade).toInt(), 4, 4, 5)
-        rect.set(centreX - halfWidth, centreY - halfHeight, centreX + halfWidth, centreY + halfHeight)
-        canvas.drawOval(rect, earth)
-        rim.color = Color.argb((90 * fade).toInt(), 168, 176, 190)
-        rim.strokeWidth = (height * 0.0035f).coerceAtLeast(1f)
-        canvas.drawOval(rect, rim)
-
-        // Two raised edges of dirt at the near rim, where the earth was thrown out.
-        earth.color = Color.argb((140 * fade).toInt(), 58, 47, 36)
-        val wobble = sin(progress * 6.28f) * height * 0.004f
+        // A grave is dug as a rectangle, and seen from standing height its near edge is wider
+        // than its far edge. The first cut of this was an ellipse and it read as a pool.
+        // The spoil comes first: loose earth thrown out on both long sides, lighter than the
+        // ground because it is earth turned over.
+        earth.color = Color.argb((125 * fade).toInt(), 54, 45, 34)
         path.reset()
-        path.moveTo(centreX - halfWidth * 1.05f, centreY + halfHeight * 1.05f + wobble)
-        path.quadTo(centreX, centreY + halfHeight * 1.35f - wobble, centreX + halfWidth * 1.05f, centreY + halfHeight * 1.05f + wobble)
-        path.lineTo(centreX + halfWidth * 1.05f, centreY + halfHeight * 1.25f)
-        path.quadTo(centreX, centreY + halfHeight * 1.55f, centreX - halfWidth * 1.05f, centreY + halfHeight * 1.25f)
+        path.moveTo(centreX - farHalf * 1.42f, farY - height * 0.010f)
+        path.lineTo(centreX + farHalf * 1.42f, farY - height * 0.010f)
+        path.lineTo(centreX + nearHalf * 1.38f, nearY + height * 0.028f)
+        path.lineTo(centreX - nearHalf * 1.38f, nearY + height * 0.028f)
         path.close()
         canvas.drawPath(path, earth)
+
+        // The hole: the near wall is in shadow and the far wall catches a little moonlight, so
+        // the pit has a direction instead of being a flat black shape.
+        hole.shader = LinearGradient(
+            centreX, nearY, centreX, farY,
+            Color.argb((245 * fade).toInt(), 3, 3, 4),
+            Color.argb((215 * fade).toInt(), 34, 31, 27),
+            Shader.TileMode.CLAMP
+        )
+        path.reset()
+        path.moveTo(centreX - farHalf, farY)
+        path.lineTo(centreX + farHalf, farY)
+        path.lineTo(centreX + nearHalf, nearY)
+        path.lineTo(centreX - nearHalf, nearY)
+        path.close()
+        canvas.drawPath(path, hole)
+        hole.shader = null
+
+        // The far lip, where the moon finds the edge of the cut.
+        rim.color = Color.argb((78 * fade).toInt(), 152, 160, 174)
+        rim.strokeWidth = (height * 0.0026f).coerceAtLeast(1f)
+        canvas.drawLine(centreX - farHalf * 0.90f, farY, centreX + farHalf * 0.90f, farY, rim)
+
+        // The raised edge in front of the camera: the earth that came out, heaped along the
+        // near side, with a lit crest line so it reads as a heap and not as a painted band.
+        val crest = height * 0.026f
+        earth.color = Color.argb((175 * fade).toInt(), 62, 51, 39)
+        path.reset()
+        path.moveTo(centreX - nearHalf * 1.26f, nearY + crest * 0.35f)
+        path.quadTo(centreX - nearHalf * 0.45f, nearY + crest * 1.10f, centreX + nearHalf * 0.20f, nearY + crest * 0.85f)
+        path.quadTo(centreX + nearHalf * 0.80f, nearY + crest * 0.65f, centreX + nearHalf * 1.26f, nearY + crest * 0.30f)
+        path.lineTo(centreX + nearHalf * 1.26f, nearY + crest * 1.75f)
+        path.lineTo(centreX - nearHalf * 1.26f, nearY + crest * 1.75f)
+        path.close()
+        canvas.drawPath(path, earth)
+
+        rim.color = Color.argb((72 * fade).toInt(), 140, 122, 98)
+        path.reset()
+        path.moveTo(centreX - nearHalf * 1.22f, nearY + crest * 0.42f)
+        path.quadTo(centreX - nearHalf * 0.45f, nearY + crest * 1.12f, centreX + nearHalf * 0.20f, nearY + crest * 0.88f)
+        path.quadTo(centreX + nearHalf * 0.80f, nearY + crest * 0.68f, centreX + nearHalf * 1.22f, nearY + crest * 0.38f)
+        canvas.drawPath(path, rim)
+
+        // Two clods on the far side, so the edge is broken rather than ruled.
+        earth.color = Color.argb((135 * fade).toInt(), 58, 48, 37)
+        rect.set(centreX - farHalf * 1.30f, farY - height * 0.020f, centreX - farHalf * 0.72f, farY + height * 0.004f)
+        canvas.drawOval(rect, earth)
+        rect.set(centreX + farHalf * 0.55f, farY - height * 0.017f, centreX + farHalf * 1.24f, farY + height * 0.006f)
+        canvas.drawOval(rect, earth)
     }
 
     /** True when this line is the one the owner asked the open grave to appear under. */
