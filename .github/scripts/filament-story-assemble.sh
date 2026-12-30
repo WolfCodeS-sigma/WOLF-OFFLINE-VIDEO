@@ -51,9 +51,20 @@ LOGCAT_PID=$!
 # to 5,938 frames, then rendered every one of them on the emulator. Run 52631109133 was killed
 # at 9,000 s with the join long finished and that test still rendering; run 52593547568 lost the
 # same way. The join is what this job is for.
+# R-10.10 rides in the same invocation. It used to be a second gradle call, and that call never
+# found its inputs: `connectedDebugAndroidTest` reinstalls the app, and reinstalling wipes the
+# external files directory the script had just pushed the segments and the plan into, so run
+# 52665578091's TTS pass died with "الخطة plan.json مش في الأصول ولا في مجلد التطبيق" after the
+# main film had already been written. Two methods in one run means one install and one push.
+# The app-path smoke test stays out: it is the whole engine, not the join.
+ASSEMBLY_METHODS="com.wolfcodes.offline.WolfStoryAssemblyTest#assembleTheFilmOnTheDevice"
+if [ "${WANTS_NARRATION}" = "yes" ]; then
+  ASSEMBLY_METHODS="${ASSEMBLY_METHODS},com.wolfcodes.offline.WolfStoryAssemblyTest#theSameFilmIsSpokenByTheDevice"
+fi
 timeout --signal=KILL 9000 gradle --no-daemon :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest#assembleTheFilmOnTheDevice \
-  -Pandroid.testInstrumentationRunnerArguments.plan=plan.json || STATUS=$?
+  -Pandroid.testInstrumentationRunnerArguments.class="${ASSEMBLY_METHODS}" \
+  -Pandroid.testInstrumentationRunnerArguments.plan=plan.json \
+  -Pandroid.testInstrumentationRunnerArguments.tts="${WANTS_NARRATION}" || STATUS=$?
 echo "assembly test exit status: ${STATUS}"
 # What the assembler itself said, straight into the job log. The numbers that decide whether a
 # join is short are in the app's own log, and until now they only existed inside the device's
@@ -72,13 +83,7 @@ fi
 # R-10.10: the second version of the same film - spoken by the device instead of the recording,
 # with the same script and the same dictionary - so the owner compares the voice and nothing else.
 if [ "${WANTS_NARRATION}" = "yes" ]; then
-  TTS_STATUS=0
-  # The TTS version is a second full join of the same film, so it gets the same 90 minutes.
-  timeout --signal=KILL 7200 gradle --no-daemon :app:connectedDebugAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest#theSameFilmIsSpokenByTheDevice \
-    -Pandroid.testInstrumentationRunnerArguments.plan=plan.json \
-    -Pandroid.testInstrumentationRunnerArguments.tts=yes || TTS_STATUS=$?
-  echo "tts assembly test exit status: ${TTS_STATUS}"
+  # The join above already produced this one, in the same install (see the note there).
   TTS_NAME=$(python3 -c "import json;n=json.load(open('${PLAN_FILE}')).get('outputName','WOLF-story-16x9.mp4');print(n.replace('.mp4','-tts.mp4'))")
   timeout 300 adb pull "${EXT}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
   timeout 120 adb pull "${EXT}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
