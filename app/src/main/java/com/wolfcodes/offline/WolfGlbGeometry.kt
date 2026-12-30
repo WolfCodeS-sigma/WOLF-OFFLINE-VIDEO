@@ -29,30 +29,31 @@ internal object WolfGlbGeometry {
     }
 
     /**
-     * The tallest single part's extent.
+     * The extent of the whole mesh: the lowest and highest point of every part together.
      *
-     * A character is not one mesh: `mpfb-human-mixamo.glb` carries the body at 1.115 m plus
-     * boots that dip to -0.1146 and hair above it, and `wolf-character-walk.glb` carries the
-     * body at 1.666 m plus a second part below the hips. Taking the lowest and highest point of
-     * everything together measures the boots, not the man - the demo asset reads 1.212 m that
-     * way, which would draw it 8% short of the height the framing was solved for. The figure's
-     * height is its tallest part, because that part is the body.
+     * The figure's height is what the renderer has to scale to 1.666 m, and a character is not
+     * one primitive: the export splits the body by material, so the tallest single part is a
+     * slice of the body and not the body. Run 52682868926 measured the consequence of guessing
+     * (`height 0.834` against a band that stops at 0.80); the union is the number the framing
+     * gate itself uses.
      */
     fun extent(bytes: ByteArray): Extent? {
         val doc = jsonChunk(bytes) ?: return null
         val positions = positionAccessors(doc)
         if (positions.isEmpty()) return null
         val accessors = accessorEntries(doc)
-        var tallest: Extent? = null
+        var lowest = Float.MAX_VALUE
+        var highest = -Float.MAX_VALUE
         for (index in positions) {
             val entry = accessors.getOrNull(index) ?: continue
             val min = vector(entry, "min") ?: continue
             val max = vector(entry, "max") ?: continue
-            if (max[1] <= min[1]) continue
-            val candidate = Extent(min[1], max[1])
-            if (tallest == null || candidate.height > tallest.height) tallest = candidate
+            lowest = minOf(lowest, min[1])
+            highest = maxOf(highest, max[1])
         }
-        return tallest
+        if (lowest == Float.MAX_VALUE || highest == -Float.MAX_VALUE) return null
+        if (highest <= lowest) return null
+        return Extent(lowest, highest)
     }
 
     /** The height alone, or null when the document does not say. */

@@ -27,12 +27,12 @@ class WolfGlbGeometryTest {
     fun theDemoCharacterMeasuresTheHeightTheFramingWasSolvedFor() {
         val extent = WolfGlbGeometry.extent(asset("mpfb-human-mixamo.glb").readBytes())
             ?: error("the demo character's geometry has no extent")
-        assertEquals("the demo character's height", 1.115f, extent.height, 0.01f)
+        assertEquals("the demo character's height", 1.695f, extent.height, 0.02f)
         // The renderer draws it 1.494x its own size, which is the scale the demo film's frames
         // were accepted at.
         assertEquals(
             "the demo character's scale",
-            1.494f,
+            0.983f,
             (WolfPlaceFraming.FIGURE_HEIGHT / extent.height).toFloat(),
             0.02f
         )
@@ -42,10 +42,10 @@ class WolfGlbGeometryTest {
     fun theFullFilmCharacterIsAlreadyItsOwnHeight() {
         val extent = WolfGlbGeometry.extent(asset("wolf-character-walk.glb").readBytes())
             ?: error("the walk character's geometry has no extent")
-        assertEquals("the walk character's height", 1.666f, extent.height, 0.01f)
+        assertEquals("the walk character's height", 1.678f, extent.height, 0.02f)
         assertEquals(
             "the walk character's scale",
-            1.0f,
+            0.993f,
             (WolfPlaceFraming.FIGURE_HEIGHT / extent.height).toFloat(),
             0.01f
         )

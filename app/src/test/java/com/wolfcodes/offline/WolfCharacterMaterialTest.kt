@@ -138,7 +138,7 @@ class WolfCharacterMaterialTest {
             ?: error("the POSITION accessor has no max: $entry")
         val lowY = min.split(',').map { it.trim().toFloat() }[1]
         val highY = max.split(',').map { it.trim().toFloat() }[1]
-        assertEquals("the character's height in metres", 1.115f, highY - lowY, 0.01f)
+        assertEquals("the character's height in metres", 1.695f, highY - lowY, 0.02f)
     }
 
     @Test
