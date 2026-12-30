@@ -52,14 +52,34 @@ class WolfStoryAssemblyTest {
         // A plan that declares `narration: false` has no voice to mux: the test sequence is
         // four shots from four different scenes, so the film's opening lines would be laid
         // over pictures they do not describe.
-        val narration = File(dir, "narration-shakir.mp3")
+        // Where the voice comes from is the plan's own declaration. The recorded MP3 in the tree
+        // is the ninety-second demo's script; a longer plan has no recording, and handing it that
+        // MP3 cut the full film at 2,176 of its 6,876 frames (run 52696780536). A plan that says
+        // `tts` gets the device's own engine, which is R-10.10's default source anyway.
+        val recorded = File(dir, "narration-shakir.mp3")
+        val spokenForPlan = if (plan.narration && plan.narrationSource.equals("tts", true)) {
+            val script = plan.storyParagraphs.joinToString("\n").trim()
+            WolfNarrator.synthesize(
+                context = context,
+                text = script,
+                output = File(dir, "narration-plan-tts.wav"),
+                lexicon = WolfNarrationLexicon.load(context)
+            )
+        } else {
+            null
+        }
+        assertTrue(
+            "the plan asks for the device's voice and the device did not speak: ${spokenForPlan?.failure}",
+            spokenForPlan == null || spokenForPlan.ok
+        )
+        val narration = spokenForPlan?.file ?: recorded.takeIf { plan.narration && it.isFile }
         val result = WolfStoryFilmAssembler.assemble(
             context = context,
             dir = dir,
             plan = plan,
             segmentFiles = segmentFiles,
             output = output,
-            narration = narration.takeIf { plan.narration && it.isFile },
+            narration = narration,
             publishToDownloads = true
         )
 
@@ -179,6 +199,10 @@ class WolfStoryAssemblyTest {
             ?: WolfStoryFilmPlan.DEFAULT_PLAN_ASSET
         val plan = WolfStoryFilmPlan.read(context, planAsset)
         Assume.assumeTrue("this plan declares no narration", plan.narration)
+        Assume.assumeTrue(
+            "this plan is already voiced by the device, so there is no second voice to compare",
+            !plan.narrationSource.equals("tts", true)
+        )
 
         val segmentFiles = plan.segments.map { segment ->
             File(dir, "segment-%02d.mp4".format(segment.index))

@@ -39,7 +39,16 @@ internal object WolfStoryFilmPlan {
          * scene says (a door creak, footsteps, a heartbeat), so the assembler needs the words
          * and not just the place id: a place id carries no fear in it.
          */
-        val storyParagraphs: List<String> = emptyList()
+        val storyParagraphs: List<String> = emptyList(),
+        /**
+         * Where this film's voice comes from: `recording` (the MP3 in `media/`) or `tts` (the
+         * device's own engine, R-10.10).
+         *
+         * The recorded narration in the tree is the ninety-second demo's script. A plan whose
+         * story is a different, longer script has no recording to play, and handing it the demo's
+         * MP3 cut the full film at 2,176 of its 6,876 frames (run 52696780536).
+         */
+        val narrationSource: String = "recording"
     ) {
         val durationSeconds: Int get() = if (fps > 0) totalFrames / fps else 0
 
@@ -105,6 +114,7 @@ internal object WolfStoryFilmPlan {
             totalFrames = totalFrames,
             aspectRatio = aspectRatio,
             narration = root.optBoolean("narration", true),
+            narrationSource = root.optString("narrationSource", "recording"),
             outputName = root.optString("outputName", "WOLF-story-16x9.mp4"),
             segments = segments,
             storyParagraphs = paragraphs

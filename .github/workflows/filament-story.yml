@@ -23,6 +23,10 @@ on:
       segments_run_id:
         description: 'run id whose story-segment-* artifacts are joined'
         required: true
+      plan:
+        description: 'plan asset to join (defaults to story-render.json, then story/scene-plan.json)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -221,8 +225,15 @@ jobs:
           set -euo pipefail
           plan="${{ needs.prepare.outputs.plan }}"
           if [ -z "$plan" ]; then
+            plan="${{ inputs.plan }}"
+          fi
+          if [ -z "$plan" ] && [ -f story-render.json ]; then
             plan=$(python3 -c "import json;print(json.load(open('story-render.json')).get('plan','story/scene-plan.json'))")
           fi
+          if [ -z "$plan" ]; then
+            plan="story/scene-plan.json"
+          fi
+          test -f "app/src/main/assets/$plan"
           echo "WOLF_STORY_PLAN=$plan" >> "$GITHUB_ENV"
           echo "plan: $plan"
 
