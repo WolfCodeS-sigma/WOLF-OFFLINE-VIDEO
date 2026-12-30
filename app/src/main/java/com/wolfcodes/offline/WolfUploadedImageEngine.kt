@@ -217,12 +217,12 @@ object WolfUploadedImageEngine {
         if (width <= 0 || height <= 0 || prepared.source.isRecycled) return safeFrame(canvas, width, height)
         return try {
             val layers = prepared.layers
-            if (layers == null || !layers.safeForParallax) {
+            val t = progress.coerceIn(0f, 1f)
+            val plan = planMotion(caption, sceneIndex, shotIndex, t)
+            val result = if (layers == null || !layers.safeForParallax) {
                 drawOriginalStill(canvas, width, height, prepared.source)
                 Result.ORIGINAL_IMAGE
             } else {
-                val t = progress.coerceIn(0f, 1f)
-                val plan = planMotion(caption, sceneIndex, shotIndex, t)
                 val rendered = renderImage(canvas, width, height, sceneIndex, shotIndex, t, plan, prepared)
                 if (rendered) {
                     drawAtmosphere(canvas, width, height, sceneIndex, shotIndex, t, plan)
@@ -231,6 +231,17 @@ object WolfUploadedImageEngine {
                     Result.ORIGINAL_IMAGE
                 }
             }
+            // Mostafa (30/12, item 2): the cemetery plate is a dirt road with one stone in it.
+            // The row of graves and the open pit are drawn over whichever path produced the
+            // picture, so the composition is the same whether the depth layers survived or the
+            // shot fell back to the original still.
+            if (plan.atmosphere == Atmosphere.CEMETERY) {
+                WolfCemeteryComposition.draw(
+                    canvas, width, height, t,
+                    WolfCemeteryComposition.speaksOfTheOpenGrave(caption)
+                )
+            }
+            result
         } catch (_: OutOfMemoryError) {
             try {
                 canvas.drawColor(Color.BLACK)
