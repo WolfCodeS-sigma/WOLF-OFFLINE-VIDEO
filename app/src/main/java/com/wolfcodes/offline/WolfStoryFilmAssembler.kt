@@ -51,6 +51,12 @@ internal object WolfStoryFilmAssembler {
         output: File,
         narration: File?,
         publishToDownloads: Boolean = false,
+        // R-10.10: the two versions of the film are the same film with two voices, so the TTS
+        // pass keeps the plan's own length even when the device speaks the script faster. The
+        // recorded narration is 90,096 ms for a 90 s plan and the device's voice is 71,060 ms;
+        // cutting the picture to the voice there would hand the owner two different films to
+        // compare, and the second one 19 s short.
+        capToNarration: Boolean = true,
         onProgress: ((String) -> Unit)? = null
     ): Result {
         require(segmentFiles.isNotEmpty()) { "مفيش مقاطع مجمّعة" }
@@ -72,7 +78,7 @@ internal object WolfStoryFilmAssembler {
         // silence after the last word (owner's review, 28/12: twenty seconds). The join stops at
         // the frame the narration's own length reaches.
         val narrationMs = narration?.takeIf { it.isFile }?.let { readDurationMs(it) } ?: 0L
-        val limitFrames = if (narrationMs > 0L) {
+        val limitFrames = if (narrationMs > 0L && capToNarration) {
             minOf(plan.totalFrames.toLong(), WolfFilmTiming.targetFrames(narrationMs, fps).toLong())
         } else {
             plan.totalFrames.toLong()
@@ -493,6 +499,19 @@ internal object WolfStoryFilmAssembler {
     }
 
     /** Connected tests uninstall the app when the run ends, so the CI pulls files from here. */
+    /**
+     * Puts one finished file where a person - and the CI job that collects the evidence - can
+     * reach it.
+     *
+     * The app's external files directory is gone by the time `connectedDebugAndroidTest`
+     * returns: Gradle uninstalls the package it tested, and the uninstall takes that directory
+     * with it. Run 52665578091's own film only survived because the publish step had already
+     * copied it to Downloads, and the TTS film - assembled with `publishToDownloads = false` so
+     * its pack cannot overwrite the recorded-voice pack - was lost that way. The test publishes
+     * that one file with this.
+     */
+    internal fun publishFilm(context: Context, file: File) = publish(context, file)
+
     private fun publish(context: Context, file: File) {
         if (!file.exists() || file.length() == 0L) return
         // MediaStore.Downloads arrived in API 29 and the app's minSdk is 26, so an older device

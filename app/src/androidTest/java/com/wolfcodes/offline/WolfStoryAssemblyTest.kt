@@ -210,9 +210,17 @@ class WolfStoryAssemblyTest {
             segmentFiles = segmentFiles,
             output = output,
             narration = spoken.file,
-            publishToDownloads = false
+            publishToDownloads = false,
+            capToNarration = false
         )
+        // The device speaks the script in 71,060 ms where the recording takes 90,096 ms, and this
+        // version is the same film, not a shorter one: the picture keeps the plan's length and the
+        // voice simply ends first. The pass also publishes its own film and the spoken file to
+        // Downloads, because the test runner uninstalls the app - and the external files
+        // directory with it - before the job can collect anything.
         assertEquals("assembled video frames", plan.totalFrames.toLong(), result.frames)
+        WolfStoryFilmAssembler.publishFilm(context, result.film)
+        WolfStoryFilmAssembler.publishFilm(context, spoken.file)
         assertTrue("the TTS film carries no audio track", result.hasAudio)
         assertTrue("the TTS film is empty", result.film.isFile && result.film.length() > 0L)
         android.util.Log.i(
