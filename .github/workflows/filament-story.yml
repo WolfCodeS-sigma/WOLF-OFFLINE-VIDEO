@@ -15,6 +15,14 @@ on:
       - 'milestone/**'
     paths:
       - 'story-render.json'
+  # Assembly only: join segments a previous run already rendered. The join is a minute and a
+  # half; the render of the four demo segments is an hour, and every assembly fix so far cost
+  # that hour again just to see whether the join worked (runs 52665578091 and 52681130341).
+  workflow_dispatch:
+    inputs:
+      segments_run_id:
+        description: 'run id whose story-segment-* artifacts are joined'
+        required: true
 
 permissions:
   contents: write
@@ -22,6 +30,8 @@ permissions:
 jobs:
   prepare:
     name: Read which segments to render
+    # Nothing is rendered on a dispatch: the segments already exist in another run.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -46,6 +56,7 @@ jobs:
   render-segment:
     name: Render story segment ${{ matrix.segment }}
     needs: [prepare]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -191,16 +202,29 @@ jobs:
   assemble:
     name: Assemble the film on the device
     needs: [prepare, render-segment]
+    # A dispatch has no prepare and no render jobs to wait for, and a skipped dependency would
+    # otherwise skip the join as well.
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.render-segment.result == 'success')
     runs-on: ubuntu-latest
     # Two joins of 2160 frames at up to 150 minutes each, plus the emulator's boot.
     timeout-minutes: 330
-    env:
-      WOLF_STORY_PLAN: ${{ needs.prepare.outputs.plan }}
     steps:
       - name: Check out branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref_name }}
+
+      - name: Resolve the plan
+        # On a push the prepare job already read it out of story-render.json; on a dispatch there
+        # is no prepare job, so the same file is read here.
+        run: |
+          set -euo pipefail
+          plan="${{ needs.prepare.outputs.plan }}"
+          if [ -z "$plan" ]; then
+            plan=$(python3 -c "import json;print(json.load(open('story-render.json')).get('plan','story/scene-plan.json'))")
+          fi
+          echo "WOLF_STORY_PLAN=$plan" >> "$GITHUB_ENV"
+          echo "plan: $plan"
 
       - name: Check the delivery path for outside media tools
         run: bash scripts/check-no-external-tools.sh
@@ -260,11 +284,22 @@ jobs:
           exit 1
 
       - name: Download every rendered segment
+        if: github.event_name == 'push'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: story-segment-*
           merge-multiple: true
           path: evidence/story
+
+      - name: Download every rendered segment from the run that rendered them
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: story-segment-*
+          merge-multiple: true
+          path: evidence/story
+          run-id: ${{ inputs.segments_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Assemble the film on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
