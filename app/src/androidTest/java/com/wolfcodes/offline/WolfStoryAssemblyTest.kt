@@ -85,7 +85,7 @@ class WolfStoryAssemblyTest {
 
         // R-1.3: with a narration the film is as long as the voice, so the expectation is the
         // plan's own frames capped by the narration's measured length, not the plan alone.
-        val narrationMs = if (narration.isFile) {
+        val narrationMs = if (narration != null && narration.isFile) {
             val retriever = android.media.MediaMetadataRetriever()
             try {
                 retriever.setDataSource(narration.absolutePath)
