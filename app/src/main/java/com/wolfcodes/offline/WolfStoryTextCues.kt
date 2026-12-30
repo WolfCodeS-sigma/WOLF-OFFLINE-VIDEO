@@ -24,6 +24,16 @@ object WolfStoryTextCues {
     /** A cue shorter than this is not readable, so it is merged into its neighbour. */
     const val MIN_CUE_FRAMES = 24
 
+    /**
+     * Frames of empty screen between one line and the next (Mostafa, 30/12).
+     *
+     * The lines are laid end to end, so the last frame of a line and the first frame of the next
+     * shared an edge and the film read as two lines printed on top of each other at 00:00. Six
+     * frames is a quarter of a second: long enough for the eye to see the line leave, short
+     * enough that the gap is not a pause in the narration.
+     */
+    const val CUE_GAP_FRAMES = 6
+
     /** Sentence enders used by the Arabic story text. */
     private val SENTENCE_ENDERS = charArrayOf('.', '؟', '!', '…', '؛', '?')
 
@@ -74,10 +84,13 @@ object WolfStoryTextCues {
                     }
                     val length = share.coerceAtLeast(0)
                     if (length >= MIN_CUE_FRAMES) {
+                        // The gap is taken off the tail, so it may never push a line below the
+                        // readable minimum: a tight line gives up only the frames it can spare.
+                        val gap = CUE_GAP_FRAMES.coerceAtMost(length - MIN_CUE_FRAMES)
                         cues += WolfHorrorTypographyEngine.Cue(
                             text = line,
                             startFrame = cursor,
-                            endFrameExclusive = cursor + length,
+                            endFrameExclusive = cursor + length - gap,
                             placement = placementFor(cues.size),
                             motion = motionFor(line)
                         )

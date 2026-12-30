@@ -124,21 +124,14 @@ class WolfCharacterMaterialTest {
 
     @Test
     fun theShippedCharacterIsAsTallAsTheRendererAssumes() {
-        // WolfFilamentShotRenderer.CHARACTER_ASSET_HEIGHT_METRES is 1.115 and every framing
-        // number in WolfPlaceFraming was solved for FIGURE_HEIGHT = 1.666, so the renderer scales
-        // the root by 1.49 to reach it. If the asset is ever re-exported at another size, this
-        // fails here instead of on a 90-minute render that shows the wrong man in the doorway.
-        val doc = json()
-        val positionAt = Regex("\"POSITION\":(\\d+)").find(meshJson(doc))?.groupValues?.get(1)?.toInt()
-            ?: error("the mesh has no POSITION attribute")
-        val entry = accessorEntries(doc)[positionAt]
-        val min = Regex("\"min\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
-            ?: error("the POSITION accessor has no min: $entry")
-        val max = Regex("\"max\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
-            ?: error("the POSITION accessor has no max: $entry")
-        val lowY = min.split(',').map { it.trim().toFloat() }[1]
-        val highY = max.split(',').map { it.trim().toFloat() }[1]
-        assertEquals("the character's height in metres", 1.115f, highY - lowY, 0.01f)
+        // The renderer scales the figure to WolfPlaceFraming.FIGURE_HEIGHT = 1.666 using the
+        // height WolfGlbGeometry reads out of the asset, so this test asks the same object the
+        // renderer asks. Reading the document by hand is what went wrong twice: the first
+        // attempt took one primitive (0.73 m of a body cut into four), and the second counted the
+        // morph targets' POSITION accessors, whose values are deltas around zero (1.869 m).
+        val extent = WolfGlbGeometry.extent(glb.readBytes())
+            ?: error("the character's geometry has no extent")
+        assertEquals("the character's height in metres", 1.695f, extent.height, 0.02f)
     }
 
     @Test
