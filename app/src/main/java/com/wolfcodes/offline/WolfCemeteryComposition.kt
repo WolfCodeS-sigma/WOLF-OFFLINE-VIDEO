@@ -52,22 +52,6 @@ internal object WolfCemeteryComposition {
         0.86f, 0.044f, 0.068f, 1f
     )
 
-    /**
-     * Where the thrown-out earth sits around the pit: side (-1 left, 1 right), how far along the
-     * pit from the far edge to the near one (0..1), how far out from the rim, and the clod's
-     * own radii as fractions of the frame's width and height.
-     */
-    private val SPOIL = floatArrayOf(
-        -1f, 0.05f, 1.10f, 0.070f, 0.020f,
-        1f, 0.02f, 1.08f, 0.060f, 0.018f,
-        -1f, 0.35f, 1.12f, 0.062f, 0.019f,
-        1f, 0.32f, 1.10f, 0.068f, 0.021f,
-        -1f, 0.68f, 1.16f, 0.074f, 0.023f,
-        1f, 0.66f, 1.14f, 0.078f, 0.024f,
-        -1f, 0.95f, 1.22f, 0.086f, 0.026f,
-        1f, 0.92f, 1.20f, 0.090f, 0.027f
-    )
-
     private val stone = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val earth = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -166,79 +150,72 @@ internal object WolfCemeteryComposition {
         val fade = (progress / 0.2f).coerceIn(0f, 1f)
         if (fade <= 0.01f) return
         val centreX = width * 0.46f + drift * 0.8f
-        val centreY = height * 0.855f
-        val halfHeight = height * 0.085f
-        val farHalf = width * 0.115f
-        val nearHalf = width * 0.165f
+        val centreY = height * 0.845f
+        val halfHeight = height * 0.075f
+        val farHalf = width * 0.105f
+        val nearHalf = width * 0.150f
         val farY = centreY - halfHeight
         val nearY = centreY + halfHeight
 
-        // A grave is dug as a rectangle, and seen from standing height its near edge is wider
-        // than its far edge. The first cut of this was an ellipse and it read as a pool.
-        //
-        // The spoil is heaped, not poured: it is built out of overlapping clods of turned earth
-        // around the rim. A single band around the hole looked like a wooden frame in the test
-        // frame, which is exactly the kind of flat shape that reads as a graphic and not as a
-        // place.
-        val clods = SPOIL
-        var clodIndex = 0
-        while (clodIndex + 4 < clods.size) {
-            val side = if (clods[clodIndex] < 0.5f) -1f else 1f
-            val along = clods[clodIndex + 1]
-            val half = farHalf + (nearHalf - farHalf) * along
-            val y = farY + (nearY - farY) * along
-            val cx = centreX + side * half * clods[clodIndex + 2]
-            val rx = width * clods[clodIndex + 3]
-            val ry = height * clods[clodIndex + 4]
-            earth.color = Color.argb((86 * fade).toInt(), 48, 40, 30)
-            rect.set(cx - rx, y - ry, cx + rx, y + ry)
-            canvas.drawOval(rect, earth)
-            clodIndex += 5
-        }
+        // The test frame that went to the owner had the pit built out of scattered translucent
+        // ovals and it read as flat plastic discs lying on the road. What makes a hole read as a
+        // hole is the order of four simple bands, not texture: a contact shadow on the ground
+        // around the cut, a ring of thrown-out earth on top of that shadow, the pit itself in
+        // near-black, and one thin line of moonlight on the far lip.
+        drawPit(canvas, centreX, farY, nearY, farHalf, nearHalf, 1.16f, Color.argb((120 * fade).toInt(), 0, 0, 0))
+        drawPit(canvas, centreX, farY, nearY, farHalf, nearHalf, 1.09f, Color.argb((125 * fade).toInt(), 50, 42, 32))
 
-        // The hole: the near wall is in shadow and the far wall catches a little moonlight, so
-        // the pit has a direction instead of being a flat black shape.
+        // The pit: the near wall is in shadow, the far wall catches a little moonlight.
         hole.shader = LinearGradient(
             centreX, nearY, centreX, farY,
-            Color.argb((245 * fade).toInt(), 3, 3, 4),
-            Color.argb((220 * fade).toInt(), 54, 49, 41),
+            Color.argb((250 * fade).toInt(), 2, 2, 3),
+            Color.argb((225 * fade).toInt(), 40, 36, 30),
             Shader.TileMode.CLAMP
         )
-        path.reset()
-        path.moveTo(centreX - farHalf, farY)
-        path.lineTo(centreX + farHalf, farY)
-        path.lineTo(centreX + nearHalf, nearY)
-        path.lineTo(centreX - nearHalf, nearY)
-        path.close()
-        canvas.drawPath(path, hole)
+        drawPit(canvas, centreX, farY, nearY, farHalf, nearHalf, 1f, null)
         hole.shader = null
 
-        // The far lip, where the moon finds the edge of the cut.
-        rim.color = Color.argb((78 * fade).toInt(), 152, 160, 174)
-        rim.strokeWidth = (height * 0.0026f).coerceAtLeast(1f)
-        canvas.drawLine(centreX - farHalf * 0.90f, farY, centreX + farHalf * 0.90f, farY, rim)
+        // The far lip: the one line the moon finds on the edge of the cut.
+        rim.color = Color.argb((92 * fade).toInt(), 154, 162, 176)
+        rim.strokeWidth = (height * 0.0028f).coerceAtLeast(1f)
+        canvas.drawLine(centreX - farHalf * 0.94f, farY, centreX + farHalf * 0.94f, farY, rim)
 
-        // The raised edge in front of the camera: the earth that came out, heaped along the
-        // near side, with a lit crest line so it reads as a heap and not as a painted band.
-        val crest = height * 0.026f
-        earth.color = Color.argb((120 * fade).toInt(), 44, 36, 27)
+        // The near lip stays dark, so the hole keeps its depth against the ground in front of it.
+        rim.color = Color.argb((110 * fade).toInt(), 78, 66, 50)
+        rim.strokeWidth = (height * 0.0030f).coerceAtLeast(1f)
+        canvas.drawLine(centreX - nearHalf * 0.96f, nearY, centreX + nearHalf * 0.96f, nearY, rim)
+
+        // Two small clods thrown clear of the rim, so the edge is broken and not ruled.
+        earth.color = Color.argb((110 * fade).toInt(), 58, 48, 37)
+        rect.set(centreX - farHalf * 1.55f, farY - height * 0.012f, centreX - farHalf * 1.10f, farY + height * 0.014f)
+        canvas.drawOval(rect, earth)
+        rect.set(centreX + nearHalf * 1.18f, nearY - height * 0.016f, centreX + nearHalf * 1.62f, nearY + height * 0.012f)
+        canvas.drawOval(rect, earth)
+    }
+
+    /** One trapezoid of the pit, grown by [grow] around the same centre, filled with [colour]. */
+    private fun drawPit(
+        canvas: Canvas,
+        centreX: Float,
+        farY: Float,
+        nearY: Float,
+        farHalf: Float,
+        nearHalf: Float,
+        grow: Float,
+        colour: Int?
+    ) {
         path.reset()
-        path.moveTo(centreX - nearHalf * 1.26f, nearY + crest * 0.35f)
-        path.quadTo(centreX - nearHalf * 0.45f, nearY + crest * 1.10f, centreX + nearHalf * 0.20f, nearY + crest * 0.85f)
-        path.quadTo(centreX + nearHalf * 0.80f, nearY + crest * 0.65f, centreX + nearHalf * 1.26f, nearY + crest * 0.30f)
-        path.lineTo(centreX + nearHalf * 1.26f, nearY + crest * 1.75f)
-        path.lineTo(centreX - nearHalf * 1.26f, nearY + crest * 1.75f)
+        path.moveTo(centreX - farHalf * grow, farY - (nearY - farY) * (grow - 1f) * 0.5f)
+        path.lineTo(centreX + farHalf * grow, farY - (nearY - farY) * (grow - 1f) * 0.5f)
+        path.lineTo(centreX + nearHalf * grow, nearY + (nearY - farY) * (grow - 1f) * 0.5f)
+        path.lineTo(centreX - nearHalf * grow, nearY + (nearY - farY) * (grow - 1f) * 0.5f)
         path.close()
-        canvas.drawPath(path, earth)
-
-        hole.color = Color.argb((170 * fade).toInt(), 6, 6, 7)
-        canvas.drawLine(centreX - nearHalf, nearY, centreX + nearHalf, nearY, hole)
-        rim.color = Color.argb((46 * fade).toInt(), 126, 109, 88)
-        path.reset()
-        path.moveTo(centreX - nearHalf * 1.22f, nearY + crest * 0.42f)
-        path.quadTo(centreX - nearHalf * 0.45f, nearY + crest * 1.12f, centreX + nearHalf * 0.20f, nearY + crest * 0.88f)
-        path.quadTo(centreX + nearHalf * 0.80f, nearY + crest * 0.68f, centreX + nearHalf * 1.22f, nearY + crest * 0.38f)
-        canvas.drawPath(path, rim)
+        if (colour != null) {
+            earth.color = colour
+            canvas.drawPath(path, earth)
+        } else {
+            canvas.drawPath(path, hole)
+        }
     }
 
     /** True when this line is the one the owner asked the open grave to appear under. */
