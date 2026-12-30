@@ -551,12 +551,19 @@ internal class WolfFilamentShotRenderer(
     /**
      * How much the character asset is scaled to reach the height the framing was solved for.
      *
-     * [WolfPlaceFraming.FIGURE_HEIGHT] is 1.666 m and the shipped asset measures 1.115 m
-     * (`WolfCharacterMaterialTest` reads that number out of the GLB), so the figure is drawn
+     * [WolfPlaceFraming.FIGURE_HEIGHT] is 1.666 m and the demo asset measures 1.115 m
+     * (`WolfCharacterMaterialTest` reads that number out of the GLB), so that figure is drawn
      * 1.49x its own size. Nothing else changes: the feet stay on the floor because the scale
      * multiplies the root's basis, not its translation.
+     *
+     * The height is the asset's own, read from the GLB the plan named (R-4.3-هـ). It used to be
+     * the demo asset's number written here, and `scene-plan.json` names
+     * `character/wolf-character-walk.glb`, which measures 1.666 m: the same scale drew that
+     * figure 2.49 m tall, and run 52682868926's framing gate measured it at 0.834 of the frame
+     * against an acceptance band that stops at 0.80.
      */
-    private val CHARACTER_ASSET_HEIGHT_METRES: Float = 1.115f
+    private val CHARACTER_ASSET_HEIGHT_METRES: Float =
+        WolfGlbGeometry.height(characterPayload) ?: 1.115f
 
     private val CHARACTER_SCALE: Float =
         (WolfPlaceFraming.FIGURE_HEIGHT / CHARACTER_ASSET_HEIGHT_METRES).toFloat()
@@ -2033,6 +2040,11 @@ internal class WolfFilamentShotRenderer(
             }
         }
         characterWalkDuration = if (animator.animationCount > 0) animator.getAnimationDuration(0) else 0f
+        Log.i(
+            TAG,
+            "stage: character geometry ${CHARACTER_ASSET_HEIGHT_METRES} m tall, " +
+                "drawn at scale ${CHARACTER_SCALE} to reach ${WolfPlaceFraming.FIGURE_HEIGHT} m"
+        )
         Log.i(
             TAG,
             "stage: character loaded, ${asset.entities.size} entities, " +
