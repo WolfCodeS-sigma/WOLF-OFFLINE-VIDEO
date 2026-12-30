@@ -85,8 +85,12 @@ fi
 if [ "${WANTS_NARRATION}" = "yes" ]; then
   # The join above already produced this one, in the same install (see the note there).
   TTS_NAME=$(python3 -c "import json;n=json.load(open('${PLAN_FILE}')).get('outputName','WOLF-story-16x9.mp4');print(n.replace('.mp4','-tts.mp4'))")
-  timeout 300 adb pull "${EXT}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
-  timeout 120 adb pull "${EXT}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
+  # Downloads, not the app's external files directory: the test runner uninstalls the package
+  # when the instrumentation run ends, and the uninstall takes that directory with it. Run
+  # 52681130341 assembled the TTS film and then found nothing to pull, which read like the pass
+  # had produced no film at all.
+  timeout 300 adb pull "${PUBLIC}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
+  timeout 120 adb pull "${PUBLIC}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
 fi
 
 kill "$LOGCAT_PID" 2>/dev/null || true
