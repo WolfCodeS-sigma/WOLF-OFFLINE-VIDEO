@@ -46,8 +46,13 @@ LOGCAT_PID=$!
 # 40 minutes was not enough: run 52528188368's assembly was killed at 2400 s with 1719 of
 # 2160 frames written (AssertionError: expected 2160 but was 1719), so the join of a 90-second
 # film - 2160 frames through MediaMuxer on the emulator - needs about 50 minutes and gets 90.
+# One method, not the class. Running the class also ran `theAppRunPathProducesTheFilm`, which
+# takes the whole app path: it synthesised a 246,850 ms narration and re-timed the film from 24
+# to 5,938 frames, then rendered every one of them on the emulator. Run 52631109133 was killed
+# at 9,000 s with the join long finished and that test still rendering; run 52593547568 lost the
+# same way. The join is what this job is for.
 timeout --signal=KILL 9000 gradle --no-daemon :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.wolfcodes.offline.WolfStoryAssemblyTest#assembleTheFilmOnTheDevice \
   -Pandroid.testInstrumentationRunnerArguments.plan=plan.json || STATUS=$?
 echo "assembly test exit status: ${STATUS}"
 # What the assembler itself said, straight into the job log. The numbers that decide whether a
