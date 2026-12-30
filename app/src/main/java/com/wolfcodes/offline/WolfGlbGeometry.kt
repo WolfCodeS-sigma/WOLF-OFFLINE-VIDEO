@@ -79,9 +79,43 @@ internal object WolfGlbGeometry {
         return null
     }
 
-    /** The accessor index each mesh primitive uses for POSITION, in document order. */
-    private fun positionAccessors(doc: String): List<Int> =
-        Regex("\"POSITION\"\\s*:\\s*(\\d+)").findAll(doc).map { it.groupValues[1].toInt() }.toList()
+    /**
+     * The accessor index each mesh primitive uses for POSITION.
+     *
+     * Only `primitives[].attributes` counts: the same document also names POSITION inside every
+     * morph target's `targets[]`, and those accessors hold deltas around zero, not geometry. A
+     * plain search for the word measured the demo asset at 1.869 m and failed its own test.
+     */
+    private fun positionAccessors(doc: String): List<Int> {
+        val found = mutableListOf<Int>()
+        var cursor = 0
+        while (true) {
+            val at = doc.indexOf("\"attributes\"", cursor)
+            if (at < 0) break
+            val open = doc.indexOf('{', at)
+            if (open < 0) break
+            var depth = 0
+            var end = open
+            for (index in open until doc.length) {
+                when (doc[index]) {
+                    '{' -> depth += 1
+                    '}' -> {
+                        depth -= 1
+                        if (depth == 0) {
+                            end = index
+                            break
+                        }
+                    }
+                }
+            }
+            val block = doc.substring(open, (end + 1).coerceAtMost(doc.length))
+            Regex("\"POSITION\"\\s*:\\s*(\\d+)").find(block)?.let {
+                found += it.groupValues[1].toInt()
+            }
+            cursor = end + 1
+        }
+        return found
+    }
 
     /** Every accessor object, in accessor order. */
     private fun accessorEntries(doc: String): List<String> {

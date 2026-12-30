@@ -124,20 +124,27 @@ class WolfCharacterMaterialTest {
 
     @Test
     fun theShippedCharacterIsAsTallAsTheRendererAssumes() {
-        // WolfFilamentShotRenderer.CHARACTER_ASSET_HEIGHT_METRES is 1.115 and every framing
-        // number in WolfPlaceFraming was solved for FIGURE_HEIGHT = 1.666, so the renderer scales
-        // the root by 1.49 to reach it. If the asset is ever re-exported at another size, this
-        // fails here instead of on a 90-minute render that shows the wrong man in the doorway.
+        // WolfFilamentShotRenderer scales the figure to WolfPlaceFraming.FIGURE_HEIGHT = 1.666
+        // using the height WolfGlbGeometry reads out of the asset, so the asset's own rest height
+        // is what every framing number lands on. The body is cut into one primitive per material,
+        // so the height is the union of all of them: the re-rigged export (PR #167) puts the head
+        // and the boots in different primitives, and the first one alone measures 0.73 m.
         val doc = json()
-        val positionAt = Regex("\"POSITION\":(\\d+)").find(meshJson(doc))?.groupValues?.get(1)?.toInt()
-            ?: error("the mesh has no POSITION attribute")
-        val entry = accessorEntries(doc)[positionAt]
-        val min = Regex("\"min\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
-            ?: error("the POSITION accessor has no min: $entry")
-        val max = Regex("\"max\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
-            ?: error("the POSITION accessor has no max: $entry")
-        val lowY = min.split(',').map { it.trim().toFloat() }[1]
-        val highY = max.split(',').map { it.trim().toFloat() }[1]
+        val mesh = meshJson(doc)
+        val accessors = accessorEntries(doc)
+        val positions = Regex("\"POSITION\":(\\d+)").findAll(mesh).map { it.groupValues[1].toInt() }.toList()
+        assertTrue("the mesh has no POSITION attribute", positions.isNotEmpty())
+        var lowY = Float.MAX_VALUE
+        var highY = -Float.MAX_VALUE
+        for (index in positions) {
+            val entry = accessors[index]
+            val min = Regex("\"min\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
+                ?: error("the POSITION accessor has no min: $entry")
+            val max = Regex("\"max\":\\[([^\\]]+)\\]").find(entry)?.groupValues?.get(1)
+                ?: error("the POSITION accessor has no max: $entry")
+            lowY = minOf(lowY, min.split(',').map { it.trim().toFloat() }[1])
+            highY = maxOf(highY, max.split(',').map { it.trim().toFloat() }[1])
+        }
         assertEquals("the character's height in metres", 1.695f, highY - lowY, 0.02f)
     }
 
