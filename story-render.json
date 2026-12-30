@@ -1,5 +1,5 @@
 {
   "segments": [4],
   "plan": "story/demo-90s-plan.json",
-  "note": "Diagnostic only: one 2.5D segment so the assembly path runs quickly. The point is the R-1.3 line in the job log (narration ms and the frame limit), not the film."
+  "note": "Diagnostic after R-1.5-د: one 2.5D segment, and the assembly job now runs only the join method instead of the whole class."
 }
