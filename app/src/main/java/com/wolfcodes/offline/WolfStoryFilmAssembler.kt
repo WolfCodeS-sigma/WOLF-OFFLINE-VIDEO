@@ -541,6 +541,9 @@ internal object WolfStoryFilmAssembler {
                     when (file.extension.lowercase()) {
                         "mp4" -> "video/mp4"
                         "png" -> "image/png"
+                        // Without this the device stores the spoken script as .wav.txt, and the
+                        // job that collects it looks for narration-tts.wav.
+                        "wav" -> "audio/wav"
                         else -> "text/plain"
                     }
                 )

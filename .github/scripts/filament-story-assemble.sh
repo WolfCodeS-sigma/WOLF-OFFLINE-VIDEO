@@ -89,8 +89,17 @@ if [ "${WANTS_NARRATION}" = "yes" ]; then
   # when the instrumentation run ends, and the uninstall takes that directory with it. Run
   # 52681130341 assembled the TTS film and then found nothing to pull, which read like the pass
   # had produced no film at all.
-  timeout 300 adb pull "${PUBLIC}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
-  timeout 120 adb pull "${PUBLIC}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
+  # A plan that is already voiced by the device has no second voice to compare, so the
+  # comparison pass is skipped on purpose (the test says so with an assumption) and there is no
+  # file to collect. Run 52719727560 joined the whole film, published it, and was still reported
+  # as a failed job because this pull missed a file that was never supposed to exist.
+  PLAN_VOICE=$(python3 -c "import json;print(json.load(open('${PLAN_FILE}')).get('narrationSource','recording'))")
+  if [ "${PLAN_VOICE}" = "tts" ]; then
+    echo "the plan's own voice is the device; no separate comparison pass"
+  else
+    timeout 300 adb pull "${PUBLIC}/${TTS_NAME}" "${EVIDENCE}/${TTS_NAME}" || STATUS=1
+    timeout 120 adb pull "${PUBLIC}/narration-tts.wav" "${EVIDENCE}/narration-tts.wav" || true
+  fi
 fi
 
 kill "$LOGCAT_PID" 2>/dev/null || true
