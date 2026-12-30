@@ -84,10 +84,13 @@ object WolfStoryTextCues {
                     }
                     val length = share.coerceAtLeast(0)
                     if (length >= MIN_CUE_FRAMES) {
+                        // The gap is taken off the tail, so it may never push a line below the
+                        // readable minimum: a tight line gives up only the frames it can spare.
+                        val gap = CUE_GAP_FRAMES.coerceAtMost(length - MIN_CUE_FRAMES)
                         cues += WolfHorrorTypographyEngine.Cue(
                             text = line,
                             startFrame = cursor,
-                            endFrameExclusive = cursor + length - CUE_GAP_FRAMES.coerceAtMost(length / 4),
+                            endFrameExclusive = cursor + length - gap,
                             placement = placementFor(cues.size),
                             motion = motionFor(line)
                         )
