@@ -155,6 +155,14 @@ internal object Wolf25DFamilyRenderer {
             )
         }
 
+        /** True while the line on screen is the one that says the grave is open. */
+        private var openGrave: Boolean = false
+
+        /** Called per frame by the exporter, so the pit is on screen with its own sentence. */
+        fun setOpenGrave(on: Boolean) {
+            openGrave = on
+        }
+
         /** The last frame's subject box, when the plate has one: the 2.5D path has no figure. */
         fun lastSubjectBox(): FloatArray? = null
 
@@ -180,6 +188,13 @@ internal object Wolf25DFamilyRenderer {
             Wolf25DCinematicImageEngine.render(
                 canvas, WIDTH, HEIGHT, 0, 0, progress, plan, layers, source
             )
+            // Mostafa (30/12, item 2): the cemetery plate is a dirt road with a single stone in
+            // it, so the row of graves and the open pit are drawn here - inside the plate's own
+            // camera transform, so they drift with the shot, and before the haze and the
+            // vignette, so the night falls on them like it falls on the photograph.
+            if (family.id == "cemetery") {
+                WolfCemeteryComposition.draw(canvas, WIDTH, HEIGHT, progress, openGrave)
+            }
             canvas.restore()
             // The haze goes on after the camera pass: it is the room's air, not part of the
             // plate, and it drifts with the shot instead of sitting still on the still.

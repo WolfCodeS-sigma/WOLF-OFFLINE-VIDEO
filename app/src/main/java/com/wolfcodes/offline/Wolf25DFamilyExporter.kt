@@ -95,6 +95,10 @@ internal object Wolf25DFamilyExporter {
                 rgba.clear()
                 renderer.renderFrame(frame, frames, fps, rgba)
                 val cue = if (textOverlay == null) null else WolfStoryTextCues.cueAt(textCues, frame)
+                // The open grave is on screen while its own sentence is (Mostafa, 30/12).
+                renderer.setOpenGrave(
+                    cue?.text?.let { WolfCemeteryComposition.speaksOfTheOpenGrave(it) } == true
+                )
                 if (textOverlay != null && cue != null) {
                     // A plate has no figure to keep the line away from, so the band is the
                     // bottom one: the placement the 3D path uses when nothing stands there.

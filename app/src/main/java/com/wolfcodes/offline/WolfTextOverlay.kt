@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Shader
 import android.graphics.Typeface
 import java.nio.ByteBuffer
@@ -142,6 +144,16 @@ class WolfTextOverlay(
                 column.toFloat(), baseline + length, dripPaint
             )
         }
+        // Mostafa (30/12): the last letters of a line vanished where the ink ramps to its dark
+        // end over a dark wall. A soft near-black copy of the same glyphs sits behind them,
+        // offset by a pixel and a half, so every letter keeps a floor to sit on. It is a copy of
+        // the rasterised line, not an outline: Arabic joins are already shaped by the time the
+        // glyphs exist, and stroking them would thicken the joins as well as the edges.
+        val shadow = Paint().apply {
+            colorFilter = PorterDuffColorFilter(0xFF060404.toInt(), PorterDuff.Mode.SRC_IN)
+            alpha = 150
+        }
+        canvas.drawBitmap(glyphs, 1.5f, 1.5f, shadow)
         canvas.drawBitmap(glyphs, 0f, 0f, null)
         glyphs.recycle()
         paint.shader = null
